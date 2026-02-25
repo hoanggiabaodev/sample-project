@@ -1,3 +1,4 @@
+import { IMAGES } from "@/constants/images";
 import Image from "next/image";
 import React from "react";
 
@@ -13,8 +14,8 @@ export default function Loading(props) {
                 alt="loading"
                 width={400}
                 height={400}
-                src="/loading-test.gif"
-                className="3xl:h-44 h-36 w-auto aspect-1"
+                src={IMAGES.logoViethung}
+                className="3xl:h-44 h-36 w-auto object-contain"
                 priority
             />
         </div>

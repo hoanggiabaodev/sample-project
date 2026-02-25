@@ -1196,12 +1196,12 @@ const Header = () => {
 
   return (
     <>
-      <header className='fixed z-[990] w-full bg-[#003DA0] top-0 xl:h-[72px] h-[62px] flex items-center justify-between 3xl:px-6 2xl:px-4 px-5 py-4'>
+      <header className='fixed z-[990] w-full bg-[#025FCA] top-0 xl:h-[72px] h-[62px] flex items-center justify-between 3xl:px-6 2xl:px-4 px-5 py-4'>
         <div className='flex items-center flex-row gap-x-4'>
           <Link href='/' className='relative '>
             <Image
               alt=''
-              src={IMAGES.logoViethung}
+              src={IMAGES.logoViethungWhite}
               width={100}
               height={45}
               quality={100}
@@ -1247,7 +1247,7 @@ const Header = () => {
         </div>
 
         <div className='flex items-center gap-2 xl:gap-4 2xl:gap-6'>
-          <Tooltip title={'Ứng dụng'} arrow theme='dark'>
+          {/* <Tooltip title={'Ứng dụng'} arrow theme='dark'>
             <a
               href='/application'
               target='_blank'
@@ -1263,7 +1263,7 @@ const Header = () => {
               />
               {(!authState?.is_upgrade || isWideScreen) && <p className='font-semibold text-sm leading-5 text-[#003DA0] truncate pr-1'>Ứng dụng</p>}
             </a>
-          </Tooltip>
+          </Tooltip> */}
           {authState?.is_upgrade && (
             <button
               className='py-1 px-2 rounded-full bg-blue-fmrp flex items-center gap-2'
@@ -1292,112 +1292,6 @@ const Header = () => {
             </button>
           )}
           <div className='flex items-center gap-3'>
-            <Tooltip
-              key={showQRHint ? 'qr-hint' : 'qr-normal'}
-              title={'Quét QR để đăng nhập app'}
-              arrow
-              theme='dark'
-              trigger={showQRHint ? 'manual' : 'mouseenter'}
-              open={showQRHint ? true : undefined}
-              distance={20}
-              shown={tip => {
-                if (showQRHint) {
-                  tip?.popper?.querySelector('.tippy-tooltip')?.classList?.add('qr-tooltip-bounce');
-                }
-              }}
-              hidden={tip => {
-                tip?.popper?.querySelector('.tippy-tooltip')?.classList?.remove('qr-tooltip-bounce');
-              }}
-              html={showQRHint ? <div className='text-sm font-medium text-white'>Quét QR để đăng nhập app</div> : undefined}
-            >
-              <button
-                type='button'
-                onClick={() =>
-                  dispatch({
-                    type: 'statePopupGlobal',
-                    payload: {
-                      open: true,
-                      children: <PopupQRCodeHeader />,
-                      allowOutsideClick: true,
-                      allowEscape: true,
-                    },
-                  })
-                }
-                className='2xl:size-6 xl:size-5 size-3 shink-0 cursor-pointer flex items-center justify-center rounded-full opacity-80'
-              >
-                <Image
-                  alt='qr-code'
-                  src='/icon/icon-qr.png'
-                  width={24}
-                  height={24}
-                  quality={100}
-                  className='object-contain transition size-6'
-                  priority
-                  crossOrigin='anonymous'
-                  blurDataURL='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
-                />
-              </button>
-            </Tooltip>
-            {/* <Dropdown data={ListQuyTrinh} type='procedure' className='popover-quytrinh' position={'bottom'} classNameTrigger={'2xl:!p-0 !p-0'}>
-            <div className='2xl:size-5 xl:size-4 size-3 shink-0'>
-              <Image
-                alt=''
-                src='/icon/header/right/quytrinh.png'
-                width={18}
-                height={18}
-                quality={100}
-                className='object-contain w-full h-full transition'
-                loading='lazy'
-                crossOrigin='anonymous'
-                blurDataURL='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
-              />
-            </div>
-          </Dropdown> */}
-
-            <DropdownThongBao notiRead={checkNotiRead} position={'bottom center'}>
-              <div className='2xl:size-5 xl:size-4 size-3 shink-0'>
-                <Image
-                  alt=''
-                  src='/icon/header/right/thongbao.png'
-                  width={18}
-                  height={18}
-                  quality={100}
-                  className='object-contain w-full h-full transition'
-                  // loading='lazy'
-                  priority
-                  crossOrigin='anonymous'
-                  blurDataURL='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
-                />
-              </div>
-            </DropdownThongBao>
-
-            <Tooltip title={'Hướng dẫn phần mềm'} className='cursor-pointer' arrow theme='dark'>
-              <motion.div
-                className='cursor-pointer 2xl:size-6 xl:size-5 size-4 shink-0'
-                onClick={() => window.open('https://help.fmrp.vn')}
-                initial={{ rotate: 0 }}
-                animate={{ rotate: [0, -10, 10, -10, 10, 0] }}
-                transition={{
-                  duration: 0.6,
-                  repeat: Infinity,
-                  repeatDelay: 2,
-                  ease: 'easeInOut',
-                }}
-              >
-                <Image
-                  alt=''
-                  src='/icon/header/right/question.png'
-                  width={18}
-                  height={18}
-                  quality={100}
-                  className='object-contain w-full h-full transition'
-                  // loading='lazy'
-                  priority
-                  crossOrigin='anonymous'
-                  blurDataURL='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
-                />
-              </motion.div>
-            </Tooltip>
             <Tooltip title={'Cài đặt'} arrow className='cursor-pointer' theme='dark'>
               <div className='2xl:size-6 xl:size-5 size-4 shink-0'>
                 <Image
@@ -1586,31 +1480,31 @@ export const DropdownAvatar = React.memo(({ typeArrow = 'light' }) => {
         });
       },
     },
-    {
-      name: 'Góp ý',
-      icon: <ChatIcon className='size-4 text-neutral-03 group-hover:text-neutral-07' />,
-      group: 1,
-      onClick: () => {
-        dispatch({
-          type: 'statePopupGlobal',
-          payload: {
-            open: true,
-            allowOutsideClick: false,
-            allowEscape: false,
-            children: (
-              <PopupFeelsCustomer
-                onClose={() =>
-                  dispatch({
-                    type: 'statePopupGlobal',
-                    payload: { open: false },
-                  })
-                }
-              />
-            ),
-          },
-        });
-      },
-    },
+    // {
+    //   name: 'Góp ý',
+    //   icon: <ChatIcon className='size-4 text-neutral-03 group-hover:text-neutral-07' />,
+    //   group: 1,
+    //   onClick: () => {
+    //     dispatch({
+    //       type: 'statePopupGlobal',
+    //       payload: {
+    //         open: true,
+    //         allowOutsideClick: false,
+    //         allowEscape: false,
+    //         children: (
+    //           <PopupFeelsCustomer
+    //             onClose={() =>
+    //               dispatch({
+    //                 type: 'statePopupGlobal',
+    //                 payload: { open: false },
+    //               })
+    //             }
+    //           />
+    //         ),
+    //       },
+    //     });
+    //   },
+    // },
     // Nhóm 2
     // ...(auth?.is_upgrade === false ? [{
     ...(auth?.is_upgrade
@@ -1724,7 +1618,7 @@ export const DropdownAvatar = React.memo(({ typeArrow = 'light' }) => {
           <div className='flex flex-col gap-1'>
             <div className='flex gap-2'>
               <h5 className='font-semibold text-sm text-[#141522]'>{auth?.user_full_name}</h5>
-              {auth?.is_upgrade === false && (
+              {/* {auth?.is_upgrade === false && (
                 <div
                   style={{
                     background: 'radial-gradient(circle at top right, #1FC583, #1F9285)',
@@ -1735,7 +1629,7 @@ export const DropdownAvatar = React.memo(({ typeArrow = 'light' }) => {
                 >
                   Pro
                 </div>
-              )}
+              )} */}
             </div>
             <h6 className='text-[#9295A4] font-normal text-sm '>{dataSetting?.company_name}</h6>
           </div>

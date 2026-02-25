@@ -19,6 +19,7 @@ export const IMAGES = {
   // k
   // l
   logoViethung: '/logo/logoViethung.png',
+  logoViethungWhite: '/logo/logoViethungWhite.png',
   // m
   mess: '/dashboard/mess.png',
   // n

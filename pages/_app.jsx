@@ -186,7 +186,7 @@ function MainPage({ Component, pageProps }) {
             <Customscrollbar className='relative h-screen text-customize'>
                 <ApplicationLayout dataLang={data}>
                     <Component dataLang={data} {...pageProps} />
-                    <SupportZalo />
+                    {/* <SupportZalo /> */}
                 </ApplicationLayout>
             </Customscrollbar>
         )
@@ -197,7 +197,7 @@ function MainPage({ Component, pageProps }) {
             <Layout dataLang={data}>
                 <Component dataLang={data} {...pageProps} />
                 <ReusableSheet dataLang={data} />
-                <SupportZalo />
+                {/* <SupportZalo /> */}
             </Layout>
         </Customscrollbar>
     );
