@@ -48,7 +48,7 @@ const Index = props => {
         <React.Fragment>
             <QueryClientProvider client={queryClient}>
                 <Head>
-                    <link rel='shortcut icon' href='/faicon-nobg.png' />
+                    <link rel='shortcut icon' href='/faicon-nobg1.png' />
                     {/* <link rel="shortcut icon" href="/Favicon.png" /> */}
                 </Head>
                 <Suspense fallback={<LoadingPage />}>
