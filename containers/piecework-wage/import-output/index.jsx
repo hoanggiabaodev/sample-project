@@ -371,7 +371,7 @@ const ImportOutput = () => {
         <Link href='/' className='relative flex items-center gap-5'>
           <Image
             alt=''
-            src='/LOGO_HEADER.png'
+            src={IMAGES.logoViethung}
             width={100}
             height={45}
             quality={100}

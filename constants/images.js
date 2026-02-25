@@ -18,6 +18,7 @@ export const IMAGES = {
   // j
   // k
   // l
+  logoViethung: '/logo/logoViethung.png',
   // m
   mess: '/dashboard/mess.png',
   // n

@@ -25,6 +25,7 @@ import AvatarText from '../UI/common/user/AvatarText';
 import { Dropdown } from '../UI/dropdown';
 import DropdownThongBao from '../UI/notificationDropdown';
 import PopupUpgradeProfessional from '../UI/popup/PopupUpgradeProfessional';
+import { IMAGES } from '@/constants/images';
 
 const IMAGE_APPLICATION = '/application/application.gif';
 
@@ -1200,7 +1201,7 @@ const Header = () => {
           <Link href='/' className='relative '>
             <Image
               alt=''
-              src='/LOGO_HEADER.png'
+              src={IMAGES.logoViethung}
               width={100}
               height={45}
               quality={100}
