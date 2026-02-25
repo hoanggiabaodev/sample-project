@@ -49,7 +49,7 @@ const Index = props => {
             <QueryClientProvider client={queryClient}>
                 <Head>
                     <link rel='shortcut icon' href='/faicon-nobg1.png' />
-                    {/* <link rel="shortcut icon" href="/Favicon.png" /> */}
+                    <link rel='icon' type='image/x-icon' href='/favicon.ico' />
                 </Head>
                 <Suspense fallback={<LoadingPage />}>
                     <Provider store={store}>
