@@ -15,7 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import { I3Square, Add as IconAdd, Maximize4 as IconMax } from 'iconsax-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
-import { PiPaperclip } from 'react-icons/pi';
+import { BsImage } from "react-icons/bs";
 import { useDispatch, useSelector } from 'react-redux';
 import Select from 'react-select';
 import { v4 as uddidV4 } from 'uuid';
@@ -125,10 +125,10 @@ const DraggableItem = React.memo(
                 <button
                   type='button'
                   onClick={() => onOpenAttachmentPopup && onOpenAttachmentPopup(value.id)}
-                  className='relative inline-flex items-center gap-1.5 p-1.5 text-xs rounded-lg border border-transparent text-[#0F4F9E] hover:border-[#0F4F9E] hover:bg-[#e2f0fe] transition-colors'
+                  className={`relative inline-flex items-center gap-1.5 p-1.5 text-xs rounded-lg border border-transparent hover:border-[#0F4F9E] hover:bg-[#e2f0fe] transition-colors ${attachmentsCount > 0 ? 'text-[#0F4F9E]' : 'text-gray-500 opacity-50 hover:text-[#0F4F9E] hover:opacity-100'}`}
                   title='Tài liệu / hình ảnh công đoạn'
                 >
-                  <PiPaperclip className='size-4' />
+                  <BsImage className='size-4' />
                   {attachmentsCount > 0 && (
                     <>
                       <span className='absolute -top-2 -right-2 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center'>

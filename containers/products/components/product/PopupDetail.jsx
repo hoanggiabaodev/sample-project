@@ -21,6 +21,7 @@ import { TickCircle as IconTick, UserEdit as IconUserEdit } from 'iconsax-react'
 import Image from 'next/image';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { BsImage } from 'react-icons/bs';
 import { useProductDetail } from '../../hooks/product/useProductDetail';
 import { useProductDetailStage } from '../../hooks/product/useProductDetailStage';
 import Popup_Bom from './popupBom';
@@ -75,11 +76,36 @@ const Popup_Detail = React.memo(props => {
   const [isMoreSelectOpen, setIsMoreSelectOpen] = useState(false);
   const [moreDropdownPos, setMoreDropdownPos] = useState({ top: 0, left: 0 });
 
+  // popup xem tệp đính kèm theo công đoạn (read-only)
+  const [openStageAttachmentId, setOpenStageAttachmentId] = useState(null);
+
   // dữ liệu chi tiết thành  phẩm
   const { data: list, isFetching, isLoading } = useProductDetail(open, props.id);
 
   // dữ liệu công đoạn
   const { data: dataStage, isFetching: isFetchingStage, isLoading: isLoadingStage, refetch: refetchStage } = useProductDetailStage(open, props.id);
+
+  const currentStageForAttachment = useMemo(() => {
+    if (!openStageAttachmentId) return null;
+    return (dataStage || []).find(s => String(s?.id) === String(openStageAttachmentId)) || null;
+  }, [dataStage, openStageAttachmentId]);
+
+  const currentStageAttachments = useMemo(() => {
+    const files = Array.isArray(currentStageForAttachment?.files) ? currentStageForAttachment.files : [];
+    return files.map(file => {
+      const sizeKb = file?.file_size ? (Number(file.file_size) / 1024).toFixed(1) : null;
+      const isImage = file?.file_type === 'image' || file?.mime_type?.startsWith('image/');
+      const url = file?.file_url || (file?.file_path ? `/${file.file_path}` : null);
+      return {
+        id: file?.id ?? `${file?.file_name || 'file'}_${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        isImage,
+        sizeKb,
+        url,
+        previewUrl: isImage ? url : null,
+      };
+    });
+  }, [currentStageForAttachment]);
 
   // dữ liệu định mức BOM
   const {
@@ -782,42 +808,66 @@ const Popup_Detail = React.memo(props => {
                     {dataStage?.length > 0 ? (
                       <>
                         <div className='space-y-0.5 min-h-[384px]'>
-                        <HeaderTablePopup gridCols={10}>
-                          <ColumnTablePopup>{props.dataLang?.no || 'no'}</ColumnTablePopup>
-                          <ColumnTablePopup colSpan={2}>{props.dataLang?.stage_finishedProduct}</ColumnTablePopup>
-                          <ColumnTablePopup colSpan={2}>
-                            <span className='flex items-center gap-2 justify-center'>
-                              Đơn giá
-                              <InfoTooltip content='Đơn giá là số tiền trả cho từng công đoạn cụ thể trong quá trình làm ra một sản phẩm khi công đoạn đó hoàn thành, làm căn cứ tính lương và sản lượng.' position='bottom' />
-                            </span>
-                          </ColumnTablePopup>
-                          <ColumnTablePopup colSpan={3}>{props.dataLang?.check_first_stage_finishedProduct}</ColumnTablePopup>
-                          <ColumnTablePopup colSpan={2}>{props.dataLang?.stage_last_finishedProduct}</ColumnTablePopup>
-                        </HeaderTablePopup>
-                        <Customscrollbar className='min-h-[250px] max-h-[450px]'>
-                          <div className='divide-y divide-slate-200'>
-                            {dataStage?.map((e, index) => (
-                              <div key={e?.id ? e?.id.toString() : index} className='grid grid-cols-10 gap-2 px-2 py-2.5 items-center hover:bg-slate-50'>
-                                {/* STT */}
-                                <h6 className='px-2 text-xs text-center xl:text-base'>{index + 1}</h6>
+                          <HeaderTablePopup gridCols={12}>
+                            <ColumnTablePopup>{props.dataLang?.no || 'no'}</ColumnTablePopup>
+                            <ColumnTablePopup colSpan={2}>{props.dataLang?.stage_finishedProduct}</ColumnTablePopup>
+                            <ColumnTablePopup colSpan={2}>
+                              <span className='flex items-center gap-2 justify-center'>
+                                Đơn giá
+                                <InfoTooltip content='Đơn giá là số tiền trả cho từng công đoạn cụ thể trong quá trình làm ra một sản phẩm khi công đoạn đó hoàn thành, làm căn cứ tính lương và sản lượng.' position='bottom' />
+                              </span>
+                            </ColumnTablePopup>
+                            <ColumnTablePopup colSpan={3} className='!whitespace-normal'>{props.dataLang?.check_first_stage_finishedProduct}</ColumnTablePopup>
+                            <ColumnTablePopup colSpan={2}>{props.dataLang?.stage_last_finishedProduct}</ColumnTablePopup>
+                            <ColumnTablePopup colSpan={2}>Tệp đính kèm</ColumnTablePopup>
+                          </HeaderTablePopup>
+                          <Customscrollbar className='min-h-[250px] max-h-[450px]'>
+                            <div className='divide-y divide-slate-200'>
+                              {dataStage?.map((e, index) => {
+                                const attachmentsCount = Array.isArray(e?.files) ? e.files.length : 0;
+                                return (
+                                  <div key={e?.id ? e?.id.toString() : index} className='grid grid-cols-12 gap-2 px-2 py-2.5 items-center hover:bg-slate-50'>
+                                    {/* STT */}
+                                    <h6 className='px-2 text-xs text-center xl:text-base'>{index + 1}</h6>
 
-                                {/* Tên công đoạn */}
-                                <h6 className='col-span-2 px-2 text-xs xl:text-base truncate'>{e?.stage_name}</h6>
+                                    {/* Tên công đoạn */}
+                                    <h6 className='col-span-2 px-2 text-xs xl:text-base truncate'>{e?.stage_name}</h6>
 
-                                {/* Đơn giá */}
-                                <h6 className='col-span-2 px-2 text-xs text-center xl:text-sm 2xl:text-base'>
-                                  {formatMoney(Number(e?.price_stage ?? 0))} <span className='text-[10px] text-slate-500'>/ đơn vị</span>
-                                </h6>
+                                    {/* Đơn giá */}
+                                    <h6 className='col-span-2 px-2 text-xs text-center xl:text-sm 2xl:text-base'>
+                                      {formatMoney(Number(e?.price_stage ?? 0))} <span className='text-[10px] text-slate-500'>/ đơn vị</span>
+                                    </h6>
 
-                                {/* Công đoạn đầu tiên */}
-                                <h6 className='col-span-3 px-2 text-xs xl:text-base flex justify-center text-green-600'>{e?.type == '2' && <IconTick />}</h6>
+                                    {/* Công đoạn đầu tiên */}
+                                    <h6 className='col-span-3 px-2 text-xs xl:text-base flex justify-center text-green-600'>{e?.type == '2' && <IconTick />}</h6>
 
-                                {/* Công đoạn cuối cùng */}
-                                <h6 className='col-span-2 px-2 text-xs xl:text-base flex justify-center text-green-600'>{e?.final_stage == '1' && <IconTick />}</h6>
-                              </div>
-                            ))}
-                          </div>
-                        </Customscrollbar>
+                                    {/* Công đoạn cuối cùng */}
+                                    <h6 className='col-span-2 px-2 text-xs xl:text-base flex justify-center text-green-600'>{e?.final_stage == '1' && <IconTick />}</h6>
+
+                                    {/* Tệp đính kèm */}
+                                    <div className='col-span-2 px-2 flex justify-center'>
+                                      <button
+                                        type='button'
+                                        onClick={() => {
+                                          if (!attachmentsCount) return;
+                                          setOpenStageAttachmentId(e?.id);
+                                        }}
+                                        className={`relative inline-flex items-center gap-1.5 p-1.5 text-xs rounded-lg border border-transparent hover:border-[#0F4F9E] hover:bg-[#e2f0fe] transition-colors ${attachmentsCount > 0 ? 'text-[#0F4F9E]' : 'text-gray-500 opacity-50 cursor-not-allowed'}`}
+                                        title='Tệp đính kèm công đoạn'
+                                      >
+                                        <BsImage className='size-4' />
+                                        {attachmentsCount > 0 && (
+                                          <span className='absolute -top-2 -right-2 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center'>
+                                            {attachmentsCount}
+                                          </span>
+                                        )}
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </Customscrollbar>
                         </div>
                         <div className='flex items-center justify-end space-x-3'>
                           <Popup_GiaiDoan
@@ -841,6 +891,78 @@ const Popup_Detail = React.memo(props => {
           </React.Fragment>
         )}
       </div>
+
+      {/* Popup xem tệp đính kèm theo công đoạn (read-only) */}
+      {openStageAttachmentId && (
+        <PopupCustom
+          title={`Tệp đính kèm - ${currentStageForAttachment?.stage_name || ''}`}
+          button={null}
+          open={true}
+          onClose={() => setOpenStageAttachmentId(null)}
+          classNameBtn='hidden'
+        >
+          <div className='py-4 w-[600px]'>
+            <div className='rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4'>
+              <div className='flex items-center justify-between'>
+                <div>
+                  <p className='text-sm font-medium text-[#101828]'>Danh sách tệp đính kèm</p>
+                  <p className='text-xs text-[#667085]'>
+                    {currentStageAttachments.length > 0 ? `${currentStageAttachments.length} tệp` : 'Chưa có tệp đính kèm.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className='max-h-[320px] overflow-y-auto rounded-lg space-y-2'>
+                {currentStageAttachments.length === 0 ? (
+                  <div className='flex flex-col items-center justify-center py-8 text-center border border-dashed border-slate-300 rounded-lg bg-white/60'>
+                    <div className='mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-xs font-medium text-slate-500'>
+                      FILE
+                    </div>
+                    <p className='text-sm font-medium text-[#101828]'>Chưa có tệp đính kèm</p>
+                  </div>
+                ) : (
+                  currentStageAttachments.map(item => {
+                    const displayName = item?.file?.file_name || 'Tệp đính kèm';
+                    const sizeLabel = item.sizeKb ? `${item.sizeKb} KB` : null;
+
+                    return (
+                      <div
+                        key={String(item.id)}
+                        className='flex items-center gap-3 px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#0F4F9E] hover:bg-[#f5f8ff] transition-colors'
+                      >
+                        {item.isImage && item.previewUrl ? (
+                          <img src={item.previewUrl} alt={displayName} className='w-10 h-10 rounded-md object-cover flex-shrink-0' />
+                        ) : (
+                          <div className='w-10 h-10 flex items-center justify-center bg-slate-100 rounded-md text-[10px] font-medium text-slate-500 flex-shrink-0'>
+                            FILE
+                          </div>
+                        )}
+                        <div className='flex-1 min-w-0'>
+                          <p className='text-xs font-medium text-[#101828] truncate' title={displayName}>
+                            {displayName}
+                          </p>
+                          <p className='mt-0.5 text-[11px] text-[#667085]'>{sizeLabel}</p>
+                        </div>
+                        {item.url && (
+                          <a
+                            href={item.url}
+                            target='_blank'
+                            rel='noreferrer'
+                            className='ml-2 inline-flex items-center justify-center px-2 py-1 rounded-lg border border-[#0F4F9E] text-[#0F4F9E] hover:bg-[#e2f0fe] transition-colors text-xs whitespace-nowrap'
+                            title='Mở / tải xuống'
+                          >
+                            Xem
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        </PopupCustom>
+      )}
     </PopupCustom>
   );
 });
