@@ -346,7 +346,7 @@ const SalesOrder = (props) => {
       // href: "/",
     },
     {
-      label: `${dataLang?.sales_product_list || 'sales_product_list'}`,
+      label: `Đơn đặt hàng`,
     },
   ]
 
@@ -355,7 +355,7 @@ const SalesOrder = (props) => {
       <LayOutTableDynamic
         head={
           <Head>
-            <title>{dataLang?.sales_product_list || 'sales_product_list'} </title>
+            <title>Đơn đặt hàng</title>
           </Head>
         }
         breadcrumb={
@@ -372,7 +372,7 @@ const SalesOrder = (props) => {
         titleButton={
           <>
             <h2 className="text-title-section text-[#52575E] capitalize font-medium">
-              {dataLang?.sales_product_list || 'sales_product_list'}
+              Đơn đặt hàng
             </h2>
             <div className={` flex justify-end items-center`}>
               <ButtonAddNew

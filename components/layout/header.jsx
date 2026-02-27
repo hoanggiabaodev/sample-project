@@ -269,7 +269,7 @@ const Header = () => {
             {
               viewOwn: auth?.orders?.is_view_own,
               view: auth?.orders?.is_view,
-              name: 'Đơn hàng bán',
+              name: 'Đơn đặt hàng',
               link: '/sales-export-product/sales-order',
             },
             {

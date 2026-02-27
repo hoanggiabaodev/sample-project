@@ -810,14 +810,14 @@ const Popup_Detail = React.memo(props => {
                         <div className='space-y-0.5 min-h-[384px]'>
                           <HeaderTablePopup gridCols={12}>
                             <ColumnTablePopup>{props.dataLang?.no || 'no'}</ColumnTablePopup>
-                            <ColumnTablePopup colSpan={2}>{props.dataLang?.stage_finishedProduct}</ColumnTablePopup>
+                            <ColumnTablePopup colSpan={3}>{props.dataLang?.stage_finishedProduct}</ColumnTablePopup>
                             <ColumnTablePopup colSpan={2}>
                               <span className='flex items-center gap-2 justify-center'>
                                 Đơn giá
                                 <InfoTooltip content='Đơn giá là số tiền trả cho từng công đoạn cụ thể trong quá trình làm ra một sản phẩm khi công đoạn đó hoàn thành, làm căn cứ tính lương và sản lượng.' position='bottom' />
                               </span>
                             </ColumnTablePopup>
-                            <ColumnTablePopup colSpan={3} className='!whitespace-normal'>{props.dataLang?.check_first_stage_finishedProduct}</ColumnTablePopup>
+                            <ColumnTablePopup colSpan={2} className='!whitespace-normal'>{props.dataLang?.check_first_stage_finishedProduct}</ColumnTablePopup>
                             <ColumnTablePopup colSpan={2}>{props.dataLang?.stage_last_finishedProduct}</ColumnTablePopup>
                             <ColumnTablePopup colSpan={2}>Tệp đính kèm</ColumnTablePopup>
                           </HeaderTablePopup>
@@ -831,7 +831,7 @@ const Popup_Detail = React.memo(props => {
                                     <h6 className='px-2 text-xs text-center xl:text-base'>{index + 1}</h6>
 
                                     {/* Tên công đoạn */}
-                                    <h6 className='col-span-2 px-2 text-xs xl:text-base truncate'>{e?.stage_name}</h6>
+                                    <h6 className='col-span-3 px-2 text-xs xl:text-base truncate'>{e?.stage_name}</h6>
 
                                     {/* Đơn giá */}
                                     <h6 className='col-span-2 px-2 text-xs text-center xl:text-sm 2xl:text-base'>
@@ -839,7 +839,7 @@ const Popup_Detail = React.memo(props => {
                                     </h6>
 
                                     {/* Công đoạn đầu tiên */}
-                                    <h6 className='col-span-3 px-2 text-xs xl:text-base flex justify-center text-green-600'>{e?.type == '2' && <IconTick />}</h6>
+                                    <h6 className='col-span-2 px-2 text-xs xl:text-base flex justify-center text-green-600'>{e?.type == '2' && <IconTick />}</h6>
 
                                     {/* Công đoạn cuối cùng */}
                                     <h6 className='col-span-2 px-2 text-xs xl:text-base flex justify-center text-green-600'>{e?.final_stage == '1' && <IconTick />}</h6>

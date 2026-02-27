@@ -958,11 +958,11 @@ const SalesOrderForm = props => {
       label: `${dataLang?.returnSales_title || 'returnSales_title'}`,
     },
     {
-      label: `${dataLang?.sales_product_list || 'sales_product_list'}`,
+      label: `Đơn đặt hàng`,
       href: routerSalesOrder.home,
     },
     {
-      label: `${id ? dataLang?.sales_product_edit_order || 'sales_product_edit_order' : dataLang?.sales_product_add_order || 'sales_product_add_order'}`,
+      label: `${id ? 'Sửa đơn đặt hàng' : 'Thêm đơn đặt hàng'}`,
     },
   ];
 
@@ -1039,9 +1039,9 @@ const SalesOrderForm = props => {
   return (
     <LayoutOrderManagement
       dataLang={dataLang}
-      titleHead={id ? dataLang?.sales_product_edit_order || 'sales_product_edit_order' : dataLang?.sales_product_add_order || 'sales_product_add_order'}
+      titleHead={id ? "Sửa đơn đặt hàng" : "Thêm đơn đặt hàng"}
       breadcrumbItems={breadcrumbItems}
-      titleLayout={id ? dataLang?.sales_product_edit_order || 'sales_product_edit_order' : dataLang?.sales_product_add_order || 'sales_product_add_order'}
+      titleLayout={id ? "Sửa đơn đặt hàng" : "Thêm đơn đặt hàng"}
       searchBar={
         <div className='w-full'>
           <SelectSearch
