@@ -182,7 +182,6 @@ export const CustomDropdownRadioGroup = ({
 
   // Lọc dữ liệu theo search trên phía client
   const filteredData = useMemo(() => {
-    console.log({ data });
 
     // Nếu parent đã điều khiển search và gọi API server-side, không lọc thêm phía client
     if (!isSearchable || onSearchChange) return data || [];

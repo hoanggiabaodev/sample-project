@@ -392,11 +392,11 @@ const Popup_Stage = React.memo(props => {
       return;
     }
 
-    const validStageCount = option.filter(item => item.name !== null).length;
-    if (validStageCount < 2) {
-      isShow('error', props.dataLang?.stage_minimum_two || 'Vui lòng thêm ít nhất 2 công đoạn');
-      return;
-    }
+    // const validStageCount = option.filter(item => item.name !== null).length;
+    // if (validStageCount < 2) {
+    //   isShow('error', props.dataLang?.stage_minimum_two || 'Vui lòng thêm ít nhất 2 công đoạn');
+    //   return;
+    // }
 
     const firstStages = option.filter(item => item.radio1 === 1 && item.name);
     const lastStages = option.filter(item => item.radio2 === 1 && item.name);
@@ -406,17 +406,17 @@ const Popup_Stage = React.memo(props => {
       return;
     }
 
-    if (firstStages[0].id === lastStages[0].id) {
-      isShow('error', props.dataLang?.stage_first_last_not_same || 'Công đoạn bắt đầu và công đoạn cuối không thể trùng nhau');
-      return;
-    }
+    // if (firstStages[0].id === lastStages[0].id) {
+    //   isShow('error', props.dataLang?.stage_first_last_not_same || 'Công đoạn bắt đầu và công đoạn cuối không thể trùng nhau');
+    //   return;
+    // }
 
-    const firstIndex = option.findIndex(item => item.id === firstStages[0].id);
-    const lastIndex = option.findIndex(item => item.id === lastStages[0].id);
-    if (firstIndex === -1 || lastIndex === -1 || firstIndex >= lastIndex) {
-      isShow('error', props.dataLang?.stage_first_before_last || 'Công đoạn bắt đầu phải nằm trên công đoạn cuối');
-      return;
-    }
+    // const firstIndex = option.findIndex(item => item.id === firstStages[0].id);
+    // const lastIndex = option.findIndex(item => item.id === lastStages[0].id);
+    // if (firstIndex === -1 || lastIndex === -1 || firstIndex >= lastIndex) {
+    //   isShow('error', props.dataLang?.stage_first_before_last || 'Công đoạn bắt đầu phải nằm trên công đoạn cuối');
+    //   return;
+    // }
 
     sErrName(false);
     sOnSending(true);

@@ -6,7 +6,7 @@ import Loading from '@/components/UI/loading/loading';
 import NoData from '@/components/UI/noData/nodata';
 import { default as formatNumber } from '@/utils/helpers/formatnumber';
 import Image from 'next/image';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FiPlus } from 'react-icons/fi';
 import { IoIosAlert } from 'react-icons/io';
 import { Tooltip } from 'react-tippy';
@@ -20,6 +20,7 @@ const createUniqueRowId = () => `lot-row-${Date.now()}-${Math.random().toString(
 const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, classNameButton, po_id, refreshKey, isVisible = true }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [lotRows, setLotRows] = useState([]);
+  const autoSelectedRef = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -85,6 +86,18 @@ const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, cl
         }))
       : [];
     
+    // Nếu sản phẩm đã được chọn (từ parent) thì đánh dấu đã auto-select để không ép chọn lại
+    if (product.selected) {
+      autoSelectedRef.current = true;
+    }
+
+    // Mới load/được thêm kho lần đầu: auto chọn (chỉ khi có kho, không phải semi_products)
+    // Tránh trường hợp user đã tự bỏ chọn rồi mà bị auto chọn lại.
+    if (!autoSelectedRef.current && lotRows.length > 0 && !product.selected && product.type_origin !== 'semi_products') {
+      autoSelectedRef.current = true;
+      handleSelectProduct(index, true);
+    }
+
     // Tự động bỏ chọn sản phẩm nếu xóa hết lotRows (trừ semi_products)
     if (lotRows.length === 0 && product.selected && product.type_origin !== 'semi_products') {
       handleSelectProduct(index, false);
@@ -276,13 +289,6 @@ const PopupExportMaterialsTabCurrent = ({
       acc.push({ product, index });
       return acc;
     }, []);
-
-    // Ưu tiên sản phẩm có kho (warehouses) lên trên
-    filteredWithIndex.sort((a, b) => {
-      const hasWarehouseA = (a.product.warehouses?.length ?? 0) > 0;
-      const hasWarehouseB = (b.product.warehouses?.length ?? 0) > 0;
-      return Number(hasWarehouseB) - Number(hasWarehouseA);
-    });
 
     return filteredWithIndex;
   }, [products, isProductVisible]);
