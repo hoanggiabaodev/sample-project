@@ -51,7 +51,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { v4 as uddid } from 'uuid';
 import { useProductionOrdersCombobox } from '../../hooks/useProductionOrdersCombobox';
 import { useProductionOrdersComboboxDetail } from '../../hooks/useProductionOrdersComboboxDetail';
-import ModalDetail from '../modal/modalDetail';
 import PopupCompleteCommand from '../popup/PopupCompleteCommand';
 import PopupPrintTemProduct from '../popup/PopupPrintTemProduct';
 import PopupRecallMaterials from '../popup/PopupRecallMaterials';
@@ -60,6 +59,7 @@ import SheetProductionsOrderDetail from '../sheet/SheetProductionsOrderDetail';
 import DetailProductionOrderList from '../ui/DetailProductionOrderList';
 import PlaningProductionOrder from '../ui/PlaningProductionOrder';
 import TabKeepStock from '../ui/tabKeepStock';
+import TabMaterialOutputHistory from '../ui/TabMaterialOutputHistory';
 import TabPieceworkWage from '../ui/TabPieceworkWage';
 import { listDropdownCompleteStage, listLsxStatus } from './constants/listData';
 
@@ -241,32 +241,50 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
     return stepsMap;
   }, [dataProductionOrderDetail?.process]);
 
-  const listLsxTab = [
-    {
-      id: '2323',
-      name: 'Thông tin',
-      count: null,
-      type: 'products',
-    },
-    {
-      id: '43434',
-      name: 'Kế hoạch BTP & NVL',
-      count: 0,
-      type: 'semiProduct',
-    },
-    {
-      id: '3',
-      name: 'Giữ kho & Mua hàng',
-      count: keepStockPurchaseCount,
-      type: 'keepStock',
-    },
-    {
-      id: '4',
-      name: 'Lương Sản Lượng',
-      count: dataProductionOrderDetail?.count_input_timesheet || 0,
-      type: 'pieceworkWage',
-    },
-  ];
+  const listLsxTab = useMemo(() => {
+    const tabs = [
+      {
+        id: '2323',
+        name: 'Thông tin',
+        count: null,
+        type: 'products',
+      },
+      {
+        id: '43434',
+        name: 'Kế hoạch BTP & NVL',
+        count: 0,
+        type: 'semiProduct',
+      },
+      {
+        id: '3',
+        name: 'Giữ kho & Mua hàng',
+        count: keepStockPurchaseCount,
+        type: 'keepStock',
+      },
+      // Lịch sử xuất NVL/ BTP
+      {
+        id: 'history_material_output',
+        name: 'Lịch sử xuất NVL/ BTP',
+        count:
+          isStateProvider?.productionsOrders?.dataProductionOrderDetail?.data_exports?.count ??
+          isStateProvider?.productionsOrders?.dataProductionOrderDetail?.data_exports?.items?.length ??
+          0,
+        type: 'materialOutputHistory',
+      },
+      {
+        id: '4',
+        name: 'Lương Sản Lượng',
+        count: dataProductionOrderDetail?.count_input_timesheet || 0,
+        type: 'pieceworkWage',
+      },
+    ];
+
+    return tabs.filter(tab => !tab.hidden);
+  }, [
+    keepStockPurchaseCount,
+    dataProductionOrderDetail?.count_input_timesheet,
+    isStateProvider?.productionsOrders?.dataProductionOrderDetail?.data_exports?.count,
+  ]);
 
   const listPrintTask = useMemo(
     () => [
@@ -1749,6 +1767,13 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                 />
               )}
               {isStateProvider?.productionsOrders?.isTabList?.type == 'keepStock' && <TabKeepStock {...shareProps} />}
+              {isStateProvider?.productionsOrders?.isTabList?.type == 'materialOutputHistory' && (
+                <TabMaterialOutputHistory
+                  dataLang={dataLang}
+                  items={isStateProvider?.productionsOrders?.dataProductionOrderDetail?.data_exports?.items || []}
+                  count={isStateProvider?.productionsOrders?.dataProductionOrderDetail?.data_exports?.count || 0}
+                />
+              )}
               {isStateProvider?.productionsOrders?.isTabList?.type == 'pieceworkWage' && (
                 <TabPieceworkWage
                   {...shareProps}
