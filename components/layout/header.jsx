@@ -66,7 +66,12 @@ const Header = () => {
               name: 'Nhóm khách hàng',
               link: '/clients/groups',
             },
-
+            // {
+            //   viewOwn: auth?.client_group?.is_view_own,
+            //   view: auth?.client_group?.is_view,
+            //   name: 'Khu vực khách hàng',
+            //   link: '/clients/area',
+            // },
             // {
             //     name: "Danh sách liên hệ",
             //     link: "/clients/contact",
