@@ -384,28 +384,28 @@ const Client = (props) => {
             <Customscrollbar className="h-full overflow-y-auto ">
               <div className="w-full">
                 <HeaderTable gridCols={12}>
-                  <ColumnTable colSpan={1} textAlign={"center"}>
+                  <ColumnTable colSpan={1}>
                     {dataLang?.client_list_namecode}
                   </ColumnTable>
-                  <ColumnTable colSpan={2} textAlign={"left"}>
+                  <ColumnTable colSpan={2}>
                     {dataLang?.client_list_name}
                   </ColumnTable>
-                  <ColumnTable colSpan={1} textAlign={"left"}>
+                  <ColumnTable colSpan={1}>
                     {dataLang?.client_list_taxtcode}
                   </ColumnTable>
                   <ColumnTable colSpan={1} textAlign={"center"}>
                     {dataLang?.client_list_phone}
                   </ColumnTable>
-                  <ColumnTable colSpan={1} textAlign={"left"}>
+                  <ColumnTable colSpan={1}>
                     {dataLang?.client_list_adress}
                   </ColumnTable>
                   <ColumnTable colSpan={2} textAlign={"center"}>
-                    {dataLang?.client_list_charge}
+                    Khu vực khách hàng
                   </ColumnTable>
-                  <ColumnTable colSpan={2} textAlign={"left"}>
+                  <ColumnTable colSpan={2}>
                     {dataLang?.client_list_group}
                   </ColumnTable>
-                  <ColumnTable colSpan={1} textAlign={"left"}>
+                  <ColumnTable colSpan={1}>
                     {dataLang?.client_list_brand}
                   </ColumnTable>
                   <ColumnTable colSpan={1} textAlign={"center"}>
@@ -418,7 +418,7 @@ const Client = (props) => {
                   <div className="divide-y divide-slate-200 h-[100%]">
                     {data?.rResult?.map((e) => (
                       <RowTable gridCols={12} key={e.id.toString()}>
-                        <RowItemTable colSpan={1} textAlign={"center"}>
+                        <RowItemTable colSpan={1}>
                           {/* {e.code} */}
                           <Popup_chitiet
                             dataLang={dataLang}
@@ -427,7 +427,7 @@ const Client = (props) => {
                             id={e?.id}
                           />
                         </RowItemTable>
-                        <RowItemTable colSpan={2} textAlign={"left"}>
+                        <RowItemTable colSpan={2}>
                           {/* <Popup_chitiet
                             dataLang={dataLang}
                             className="3xl:text-base 2xl:text-[12.5px] xl:text-[11px] font-medium text-[9px] px-2 py-0.5  rounded-md text-left text-[#0F4F9E] hover:text-blue-600 transition-all ease-linear"
@@ -436,44 +436,20 @@ const Client = (props) => {
                           /> */}
                           {e.name}
                         </RowItemTable>
-                        <RowItemTable colSpan={1} textAlign={"left"}>
+                        <RowItemTable colSpan={1}>
                           {e.tax_code}
                         </RowItemTable>
                         <RowItemTable colSpan={1} textAlign={"center"}>
                           {e.phone_number}
                         </RowItemTable>
-                        <RowItemTable colSpan={1} textAlign={"left"}>
+                        <RowItemTable colSpan={1}>
                           {e.address}
                         </RowItemTable>
                         <RowItemTable
                           colSpan={2}
                           className="flex flex-wrap items-center justify-center object-cover gap-2"
                         >
-                          {e?.staff_charge
-                            ? e.staff_charge?.map((d) => {
-                              return (
-                                <Tooltip
-                                  title={d.full_name}
-                                  arrow
-                                  key={d?.id}
-                                  theme="dark"
-                                >
-                                  {d?.profile_image ? (
-                                    <ImageErrors
-                                      src={d.profile_image}
-                                      width={40}
-                                      height={40}
-                                      defaultSrc="/user-placeholder.jpg"
-                                      alt="Image"
-                                      className="min-w-8 max-w-8 min-h-8 max-h-8 h-8 w-8 object-cover rounded-[100%] text-left cursor-pointer"
-                                    />
-                                  ) : (
-                                    <AvatarText fullName={d?.full_name} />
-                                  )}
-                                </Tooltip>
-                              );
-                            })
-                            : ""}
+                          {e?.customer_region_name || ""}
                         </RowItemTable>
                         <RowItemTable
                           colSpan={2}
