@@ -1,10 +1,13 @@
 import InPutNumericFormat from "@/components/UI/inputNumericFormat/inputNumericFormat";
+import { useProvinceNew, useWardNew } from "@/hooks/common/useAddressNew";
 import useToast from "@/hooks/useToast";
 import { isAllowedNumberThanWarning } from "@/utils/helpers/common";
 import Select from "react-select";
 
-const Form = ({ dataLang, dataWard, dataGroup, isState, queryState, dataDitrict, dataChar }) => {
-  const isShow = useToast()
+const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion }) => {
+  const isShow = useToast();
+  const { data: dataProvince = [] } = useProvinceNew(true);
+  const { data: dataWard = [] } = useWardNew(isState.valueCt?.value, !!isState.valueCt?.value);
   return (
     <div className="w-[50vw]  p-2 ">
       <div className="flex flex-wrap justify-between ">
@@ -157,16 +160,14 @@ const Form = ({ dataLang, dataWard, dataGroup, isState, queryState, dataDitrict,
             )}
           </div>
           <label className="text-[#344054] font-normal text-sm mb-1 ">
-            {dataLang?.client_popup_char || 'client_popup_char'}
+            Khu vực khách hàng
           </label>
           <Select
-            closeMenuOnSelect={false}
-            placeholder={dataLang?.client_popup_char || 'client_popup_char'}
-            options={dataChar}
+            placeholder={'Khu vực khách hàng'}
+            options={dataRegion}
             isSearchable={true}
-            onChange={(e) => queryState({ valueChar: e })}
-            isMulti
-            value={isState.valueChar}
+            onChange={(e) => queryState({ valueRegion: e })}
+            value={isState.valueRegion}
             maxMenuHeight="200px"
             isClearable={true}
             theme={(theme) => ({
@@ -181,17 +182,10 @@ const Form = ({ dataLang, dataWard, dataGroup, isState, queryState, dataDitrict,
             noOptionsMessage={() => "Không có dữ liệu"}
             menuPortalTarget={document.body}
             styles={{
-              placeholder: (base) => ({
-                ...base,
-                color: "#cbd5e1",
-              }),
-              menuPortal: (base) => ({
-                ...base,
-                zIndex: 9999,
-                position: "absolute",
-              }),
+              placeholder: (base) => ({ ...base, color: "#cbd5e1" }),
+              menuPortal: (base) => ({ ...base, zIndex: 9999, position: "absolute" }),
             }}
-            className={` placeholder:text-slate-300 w-full  text-[#52575E] font-normal border outline-none mb-2 rounded-[5.5px] bg-white border-none xl:text-base text-[14.5px]`}
+            className="placeholder:text-slate-300 w-full text-[#52575E] font-normal border outline-none mb-2 rounded-[5.5px] bg-white border-none xl:text-base text-[14.5px]"
           />
           <label className="text-[#344054] font-normal text-sm mb-1 ">
             {dataLang?.client_list_group || 'client_popup_char'}
@@ -230,7 +224,7 @@ const Form = ({ dataLang, dataWard, dataGroup, isState, queryState, dataDitrict,
             }}
             className="rounded-[5.5px] py-0.5 mb-2 bg-white border-none xl:text-base text-[14.5px] "
           />
-           <label className="text-[#344054] font-normal text-sm mb-1 ">
+          <label className="text-[#344054] font-normal text-sm mb-1 ">
             {dataLang?.client_popup_period}
           </label>
           <InPutNumericFormat
@@ -296,76 +290,27 @@ const Form = ({ dataLang, dataWard, dataGroup, isState, queryState, dataDitrict,
           </div>
           <div>
             <label className="text-[#344054] font-normal text-sm mb-1 ">
-              {dataLang?.client_popup_city || 'client_popup_days'}
+              {dataLang?.client_popup_city || 'Tỉnh / Thành phố'}
             </label>
             <Select
-              placeholder={dataLang?.client_popup_city || 'client_popup_days'}
-              options={isState.dataCity}
+              placeholder={dataLang?.client_popup_city || 'Tỉnh / Thành phố'}
+              options={dataProvince}
               value={isState.valueCt}
-              onChange={(e) => queryState({ valueCt: e })}
+              onChange={(e) => queryState({ valueCt: e, valueWa: null })}
               isSearchable={true}
               maxMenuHeight="200px"
               isClearable={true}
               noOptionsMessage={() => "Không có dữ liệu"}
               theme={(theme) => ({
                 ...theme,
-                colors: {
-                  ...theme.colors,
-                  primary25: "#EBF5FF",
-                  primary50: "#92BFF7",
-                  primary: "#0F4F9E",
-                },
+                colors: { ...theme.colors, primary25: "#EBF5FF", primary50: "#92BFF7", primary: "#0F4F9E" },
               })}
               menuPortalTarget={document.body}
               styles={{
-                placeholder: (base) => ({
-                  ...base,
-                  color: "#cbd5e1",
-                }),
-                menuPortal: (base) => ({
-                  ...base,
-                  zIndex: 9999,
-                  position: "absolute",
-                }),
+                placeholder: (base) => ({ ...base, color: "#cbd5e1" }),
+                menuPortal: (base) => ({ ...base, zIndex: 9999, position: "absolute" }),
               }}
               className="rounded-[5.5px] py-0.5 mb-1 bg-white border-none xl:text-base text-[14.5px] "
-            />
-          </div>
-          <div className="mb-2">
-            <label className="text-[#344054] font-normal text-sm mb-1 ">
-              {dataLang?.client_popup_district}
-            </label>
-            <Select
-              placeholder={dataLang?.client_popup_district}
-              options={dataDitrict}
-              value={isState.valueDitrict}
-              onChange={(e) => queryState({ valueDitrict: e })}
-              isSearchable={true}
-              maxMenuHeight="200px"
-              isClearable={true}
-              theme={(theme) => ({
-                ...theme,
-                colors: {
-                  ...theme.colors,
-                  primary25: "#EBF5FF",
-                  primary50: "#92BFF7",
-                  primary: "#0F4F9E",
-                },
-              })}
-              noOptionsMessage={() => "Không có dữ liệu"}
-              menuPortalTarget={document.body}
-              styles={{
-                placeholder: (base) => ({
-                  ...base,
-                  color: "#cbd5e1",
-                }),
-                menuPortal: (base) => ({
-                  ...base,
-                  zIndex: 9999,
-                  position: "absolute",
-                }),
-              }}
-              className="rounded-[5.5px] py-0.5 bg-white border-none xl:text-base text-[14.5px] "
             />
           </div>
           <div>

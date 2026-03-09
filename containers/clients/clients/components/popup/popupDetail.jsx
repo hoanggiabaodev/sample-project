@@ -182,44 +182,10 @@ const Popup_chitiet = (props) => {
                                         <div className="w-[50%] bg-slate-100/40">
                                             <div className="mb-4 min-h-[50px] max-h-[auto] flex  p-2 justify-between  items-center flex-wrap">
                                                 <span className="text-sm text-slate-400">
-                                                    {
-                                                        props.dataLang
-                                                            ?.client_popup_char
-                                                    }
-                                                    :
+                                                    Khu vực khách hàng:
                                                 </span>
                                                 <span className="flex flex-wrap">
-                                                    {data?.staff_charge
-                                                        ? data?.staff_charge?.map((e) => {
-                                                            return (
-                                                                <span className="ml-1 font-normal capitalize">
-                                                                    <Tooltip
-                                                                        title={
-                                                                            e?.full_name
-                                                                        }
-                                                                        arrow
-                                                                        theme="dark"
-                                                                    >
-                                                                        {
-                                                                            e?.profile_image
-                                                                                ?
-                                                                                <ImageErrors
-                                                                                    src={e.profile_image}
-                                                                                    width={40}
-                                                                                    height={40}
-                                                                                    defaultSrc="/user-placeholder.jpg"
-                                                                                    alt="Image"
-                                                                                    className="object-cover min-w-8 max-w-8 min-h-8 max-h-8 h-8 w-8 rounded-[100%] text-left"
-                                                                                />
-                                                                                :
-                                                                                <AvatarText fullName={e?.full_name} />
-                                                                        }
-                                                                    </Tooltip>
-                                                                </span>
-                                                            );
-                                                        }
-                                                        )
-                                                        : ""}
+                                                    {data?.customer_region_name}
                                                 </span>
                                             </div>
                                             <div className="flex flex-wrap items-center justify-between p-2 mb-4">
@@ -325,15 +291,11 @@ const Popup_chitiet = (props) => {
                                                     :
                                                 </span>{" "}
                                                 <span className="font-normal capitalize">
-                                                    {data?.city != ""
-                                                        ? data?.city.type +
-                                                        " " +
-                                                        data?.city.name
-                                                        : ""}
+                                                    {data?.city ? data?.city.name : ""}
                                                 </span>
                                             </div>
                                             <div className="flex items-center justify-between p-2 mb-4">
-                                                <span className="text-sm text-slate-400">
+                                                {/* <span className="text-sm text-slate-400">
                                                     {
                                                         props.dataLang
                                                             ?.client_popup_district
@@ -347,7 +309,7 @@ const Popup_chitiet = (props) => {
                                                         data?.district.name
                                                         : ""}
                                                 </span>
-                                                ,
+                                                , */}
                                                 <span className="text-sm text-slate-400">
                                                     {
                                                         props.dataLang
@@ -356,11 +318,7 @@ const Popup_chitiet = (props) => {
                                                     :
                                                 </span>
                                                 <span className="font-normal capitalize">
-                                                    {data?.ward != ""
-                                                        ? data?.ward.type +
-                                                        " " +
-                                                        data?.ward.name
-                                                        : ""}
+                                                    {data?.ward ? data?.ward.name : ""}
                                                 </span>
                                             </div>
                                         </div>

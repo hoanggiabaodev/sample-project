@@ -1,12 +1,13 @@
-import apiGroup from '@/Api/apiClients/group/apiGroup';
+import apiArea from '@/Api/apiClients/area/apiArea';
 import { PlusIcon } from '@/components/icons';
 import EditIcon from '@/components/icons/common/EditIcon';
 import PopupCustom from '@/components/UI/popup';
-import { useProvinceList, useWardList } from '@/hooks/common/useAddress';
 import useToast from '@/hooks/useToast';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import Select from 'react-select';
+import { useProvinceNew, useWardNew } from '../../../../hooks/common/useAddressNew';
+import { useAreaClientDetail } from '../hooks/useGroupClientList';
 
 const initialState = {
   open: false,
@@ -20,22 +21,41 @@ const initialState = {
   errInputCode: false,
 };
 
-const Popup_areaKh = props => {
+const PopupCustomerRegion = props => {
   const isShow = useToast();
   const [isState, sIsState] = useState(initialState);
   const queryState = key => sIsState(prev => ({ ...prev, ...key }));
 
+  // Lấy chi tiết khu vực khi chỉnh sửa
+  const { data: detail } = useAreaClientDetail(isState.open ? props.id : null);
+
   // Load dữ liệu khi mở popup
   useEffect(() => {
     if (!isState.open) return;
-    queryState({
-      code: props.code || '',
-      name: props.name || '',
-      description: props.description || '',
-      valueProvince: props.valueProvince || null,
-      valueWard: props.valueWard || null,
-    });
-  }, [isState.open]);
+    if (props.id && detail) {
+      // Chỉnh sửa: dùng dữ liệu từ API detail
+      queryState({
+        code: detail.region_code || '',
+        name: detail.region_name || '',
+        description: detail.region_description || '',
+        valueProvince: detail.province_code
+          ? { value: detail.province_code, label: detail.province_name }
+          : null,
+        valueWard: detail.ward_code
+          ? { value: detail.ward_code, label: detail.ward_name }
+          : null,
+      });
+    } else if (!props.id) {
+      // Tạo mới: reset form
+      queryState({
+        code: '',
+        name: '',
+        description: '',
+        valueProvince: null,
+        valueWard: null,
+      });
+    }
+  }, [isState.open, detail]);
 
   // Reset ward khi thay đổi tỉnh
   useEffect(() => {
@@ -55,26 +75,25 @@ const Popup_areaKh = props => {
 
 
   // Danh sách tỉnh thành
-  const { data: listProvince = [] } = useProvinceList({ enabled: isState.open });
+  const { data: listProvince = [] } = useProvinceNew(isState.open);
+  // Danh sách phường xã — dùng code tỉnh để fetch
+  const provinceCode = isState.valueProvince?.value;
+  const { data: listWard = [] } = useWardNew(provinceCode, isState.open && !!provinceCode);
 
-  // Danh sách phường xã
-  const { data: listWard = [] } = useWardList(isState.valueProvince, null, isState.open && !!isState.valueProvince);
-
-  const handingGroup = useMutation({
-    mutationFn: data => {
-      return apiGroup.apiHandingGroup(data, props.id);
-    },
+  const handingArea = useMutation({
+    mutationFn: data => apiArea.apiSaveCustomerRegion(data),
   });
 
   const _ServerSending = async () => {
     let data = new FormData();
-    data.append('code', isState.code);
-    data.append('name', isState.name);
-    data.append('province', isState.valueProvince?.value || '');
-    data.append('ward', isState.valueWard?.value || '');
-    data.append('description', isState.description);
+    if (props.id) data.append('id', props.id);
+    data.append('region_code', isState.code);
+    data.append('region_name', isState.name);
+    data.append('province_code', isState.valueProvince?.value || '');
+    data.append('ward_code', isState.valueWard?.value || '');
+    data.append('region_description', isState.description);
 
-    handingGroup.mutate(data, {
+    handingArea.mutate(data, {
       onSuccess: ({ isSuccess, message }) => {
         if (isSuccess) {
           isShow('success', props.dataLang?.[message] || message);
@@ -262,4 +281,4 @@ const Popup_areaKh = props => {
   );
 };
 
-export default Popup_areaKh;
+export default PopupCustomerRegion;
