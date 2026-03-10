@@ -1,6 +1,7 @@
 import { Customscrollbar } from "@/components/UI/common/Customscrollbar";
 import TagBranch from "@/components/UI/common/Tag/TagBranch";
 import AvatarText from "@/components/UI/common/user/AvatarText";
+import AvatarStack from "@/components/UI/common/user/AvatarStack";
 import ImageErrors from "@/components/UI/imageErrors";
 import Loading from "@/components/UI/loading/loading";
 import PopupCustom from "@/components/UI/popup";
@@ -188,6 +189,21 @@ const Popup_chitiet = (props) => {
                                                     {data?.customer_region_name}
                                                 </span>
                                             </div>
+                                            {data?.managers?.length > 0 && (
+                                                <div className="mb-4 min-h-[50px] flex p-2 justify-between items-center flex-wrap">
+                                                    <span className="text-sm text-slate-400">
+                                                        NV phụ trách KV:
+                                                    </span>
+                                                    <AvatarStack
+                                                        people={data.managers.map((m) => ({
+                                                            id: m.staffid,
+                                                            name: m.staff_full_name,
+                                                            avatarUrl: m.profile_image,
+                                                        }))}
+                                                        size={30}
+                                                    />
+                                                </div>
+                                            )}
                                             <div className="flex flex-wrap items-center justify-between p-2 mb-4">
                                                 <span className="text-sm text-slate-400">
                                                     {

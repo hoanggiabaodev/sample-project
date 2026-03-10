@@ -15,6 +15,7 @@ import {
   LayOutTableDynamic
 } from "@/components/UI/common/layout";
 import AvatarText from "@/components/UI/common/user/AvatarText";
+import AvatarStack from "@/components/UI/common/user/AvatarStack";
 import DropdowLimit from "@/components/UI/dropdowLimit/dropdowLimit";
 import ExcelFileComponent from "@/components/UI/filterComponents/excelFilecomponet";
 import SearchComponent from "@/components/UI/filterComponents/searchComponent";
@@ -44,10 +45,12 @@ import Popup_dskh from "./components/popup/popupAdd";
 import Popup_chitiet from "./components/popup/popupDetail";
 import { useClientGroup } from "./hooks/useClientGroup";
 import { useClientList } from "./hooks/useClientList";
+import { useCustomerRegionLookup } from "./hooks/useCustomerRegionLookup";
 
 const initalState = {
   keySearch: "",
   idBranch: null,
+  idArea: null,
 };
 const Client = (props) => {
   // show toast
@@ -99,6 +102,10 @@ const Client = (props) => {
       isState.idBranch?.length > 0
         ? isState.idBranch.map((e) => e.value)
         : null,
+    "filter[customer_region_ids]":
+      isState.idArea?.length > 0
+        ? isState.idArea.map((e) => e.value)
+        : null,
   };
 
   // danh sách chi nhánh
@@ -112,6 +119,9 @@ const Client = (props) => {
 
   //  danh sách khách hàng
   const { data, isLoading, isFetching, refetch } = useClientList(params);
+
+  // danh sách khu vực
+  const { data: listArea = [] } = useCustomerRegionLookup();
 
   // bộ lọc tìm kiếm
   const _HandleOnChangeKeySearch = debounce(({ target: { value } }) => {
@@ -335,12 +345,6 @@ const Client = (props) => {
                 />
                 <SelectComponent
                   options={[
-                    {
-                      value: "",
-                      label:
-                        dataLang?.price_quote_branch || "price_quote_branch",
-                      isDisabled: true,
-                    },
                     ...listBr,
                   ]}
                   onChange={(e) => queryState({ idBranch: e })}
@@ -348,6 +352,16 @@ const Client = (props) => {
                   placeholder={
                     dataLang?.price_quote_branch || "price_quote_branch"
                   }
+                  colSpan={3}
+                  components={{ MultiValue }}
+                  isMulti={true}
+                  closeMenuOnSelect={false}
+                />
+                <SelectComponent
+                  options={listArea}
+                  onChange={(e) => queryState({ idArea: e })}
+                  value={isState.idArea}
+                  placeholder="Khu vực"
                   colSpan={3}
                   components={{ MultiValue }}
                   isMulti={true}
@@ -399,10 +413,13 @@ const Client = (props) => {
                   <ColumnTable colSpan={1}>
                     {dataLang?.client_list_adress}
                   </ColumnTable>
-                  <ColumnTable colSpan={2} textAlign={"center"}>
+                  <ColumnTable colSpan={1} textAlign={"center"}>
                     Khu vực khách hàng
                   </ColumnTable>
-                  <ColumnTable colSpan={2}>
+                  <ColumnTable colSpan={1.5} textAlign={"center"}>
+                    NV phụ trách KV
+                  </ColumnTable>
+                  <ColumnTable colSpan={1.5}>
                     {dataLang?.client_list_group}
                   </ColumnTable>
                   <ColumnTable colSpan={1}>
@@ -446,10 +463,25 @@ const Client = (props) => {
                           {e.address}
                         </RowItemTable>
                         <RowItemTable
-                          colSpan={2}
-                          className="flex flex-wrap items-center justify-center object-cover gap-2"
+                          colSpan={1}
+                          className="flex items-center justify-center"
                         >
                           {e?.customer_region_name || ""}
+                        </RowItemTable>
+                        <RowItemTable
+                          colSpan={1}
+                          className="flex items-center justify-center"
+                        >
+                          {e?.managers?.length > 0 && (
+                            <AvatarStack
+                              people={e.managers.map((m) => ({
+                                id: m.staffid,
+                                name: m.staff_full_name,
+                                avatarUrl: m.profile_image,
+                              }))}
+                              size={28}
+                            />
+                          )}
                         </RowItemTable>
                         <RowItemTable
                           colSpan={2}
