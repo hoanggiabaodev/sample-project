@@ -429,14 +429,14 @@ const SalesOrder = (props) => {
                 <>
                   <button
                     onClick={() => { setExportMode(false); setSelectedOrderIds([]) }}
-                    className='xl:px-3 px-2 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] text-gray-600 border border-gray-300 rounded hover:bg-gray-100 transition'
+                    className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] text-gray-600 border border-gray-300 rounded hover:bg-gray-100 transition'
                   >
                     Huỷ
                   </button>
                   <button
                     onClick={handleExport}
                     disabled={isExporting || selectedOrderIds.length === 0}
-                    className='xl:px-3 px-2 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 transition'
+                    className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 transition'
                   >
                     <DocumentDownload size={16} />
                     {isExporting ? 'Đang xuất...' : `Xuất (${selectedOrderIds.length})`}
