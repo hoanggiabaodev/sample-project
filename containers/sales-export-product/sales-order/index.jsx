@@ -38,7 +38,7 @@ import { formatMoment } from '@/utils/helpers/formatMoment'
 import formatMoney from '@/utils/helpers/formatMoney'
 import { useMutation } from '@tanstack/react-query'
 import vi from 'date-fns/locale/vi'
-import { Grid6 } from 'iconsax-react'
+import { DocumentDownload, Grid6 } from 'iconsax-react'
 import { debounce } from 'lodash'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
@@ -97,11 +97,62 @@ const SalesOrder = (props) => {
 
   const toggleShowAll = () => setIsExpanded(!isExpanded)
 
+  // Export mode
+  const [exportMode, setExportMode] = useState(false)
+  const [selectedOrderIds, setSelectedOrderIds] = useState([])
+  const [isExporting, setIsExporting] = useState(false)
+
   const _HandleChangeInput = (id, checkedUn, type, value) => {
     handleQueryId({
       status: true,
       initialKey: { id, checkedUn, type, value },
     })
+  }
+
+  const toggleSelectOrder = (id) => {
+    setSelectedOrderIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    )
+  }
+
+  const toggleSelectAll = () => {
+    const allIds = data?.rResult?.map((e) => e.id) ?? []
+    if (selectedOrderIds.length === allIds.length) {
+      setSelectedOrderIds([])
+    } else {
+      setSelectedOrderIds(allIds)
+    }
+  }
+
+  const handleExport = async () => {
+    if (selectedOrderIds.length === 0) {
+      isShow('error', 'Vui lòng chọn ít nhất 1 đơn hàng để xuất')
+      return
+    }
+    setIsExporting(true)
+    try {
+      const result = await apiSalesOrder.apiExportExcel({
+        start_date: valueChange.valueDate?.startDate ?? null,
+        end_date: valueChange.valueDate?.endDate ?? null,
+        order_ids: selectedOrderIds,
+      })
+      if (result?.isSuccess !== false && result?.data) {
+        const { filename, base64 } = result.data
+        const link = document.createElement('a')
+        link.href = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${base64}`
+        link.download = filename || 'don-hang.xlsx'
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        setExportMode(false)
+        setSelectedOrderIds([])
+      } else {
+        isShow('error', result?.message || 'Xuất thất bại')
+      }
+    } catch (e) {
+      isShow('error', 'Có lỗi khi xuất Excel')
+    }
+    setIsExporting(false)
   }
 
   const handleSaveStatus = () => {
@@ -285,7 +336,6 @@ const SalesOrder = (props) => {
         },
         { value: `${e?.process ? e?.process : ''}` },
         { value: `${e?.note ? e?.note : ''}` },
-
         { value: `${e?.branch_name ? e?.branch_name : ''}` },
       ]),
     },
@@ -374,7 +424,33 @@ const SalesOrder = (props) => {
             <h2 className="text-title-section text-[#52575E] capitalize font-medium">
               Đơn đặt hàng
             </h2>
-            <div className={` flex justify-end items-center`}>
+            <div className={` flex justify-end items-center gap-2`}>
+              {exportMode ? (
+                <>
+                  <button
+                    onClick={() => { setExportMode(false); setSelectedOrderIds([]) }}
+                    className='xl:px-3 px-2 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] text-gray-600 border border-gray-300 rounded hover:bg-gray-100 transition'
+                  >
+                    Huỷ
+                  </button>
+                  <button
+                    onClick={handleExport}
+                    disabled={isExporting || selectedOrderIds.length === 0}
+                    className='xl:px-3 px-2 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 transition'
+                  >
+                    <DocumentDownload size={16} />
+                    {isExporting ? 'Đang xuất...' : `Xuất (${selectedOrderIds.length})`}
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => setExportMode(true)}
+                  className='xl:px-3 px-2 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-[#e8f5e9] text-green-700 border border-green-300 rounded hover:bg-green-100 transition'
+                >
+                  <DocumentDownload size={16} />
+                  <span>Xuất Excel</span>
+                </button>
+              )}
               <ButtonAddNew
                 onClick={() => {
                   if (role) {
@@ -481,7 +557,7 @@ const SalesOrder = (props) => {
               <div className="col-span-1 xl:col-span-2 lg:col-span-2">
                 <div className="flex items-center justify-end gap-2">
                   <OnResetData sOnFetching={() => { }} onClick={refetch.bind(this)} />
-                  {role == true || checkExport ? (
+                  {/* {role == true || checkExport ? (
                     <div className={``}>
                       {data?.rResult?.length > 0 && (
                         <ExcelFileComponent
@@ -500,18 +576,27 @@ const SalesOrder = (props) => {
                       <Grid6 className="scale-75 2xl:scale-100 xl:scale-100" size={18} />
                       <span>{dataLang?.client_list_exportexcel}</span>
                     </button>
-                  )}
-                  <div></div>
+                  )} */}
                 </div>
               </div>
             </div>
             <Customscrollbar className="h-full overflow-y-auto ">
               <div className="w-full">
-                <HeaderTable gridCols={13}>
+                <HeaderTable gridCols={exportMode ? 14.5 : 14}>
+                  {exportMode && (
+                    <ColumnTable colSpan={0.5} textAlign={'center'}>
+                      <input
+                        type='checkbox'
+                        className='cursor-pointer w-4 h-4'
+                        checked={selectedOrderIds.length === data?.rResult?.length && data?.rResult?.length > 0}
+                        onChange={toggleSelectAll}
+                      />
+                    </ColumnTable>
+                  )}
                   <ColumnTable colSpan={0.5} textAlign={'center'}>
                     {dataLang?.stt || 'STT'}
                   </ColumnTable>
-                  <ColumnTable colSpan={1} textAlign={'left'} className={'whitespace-nowrap'}>
+                  <ColumnTable colSpan={1} textAlign={'left'}>
                     {dataLang?.sales_product_date || 'sales_product_date'}
                   </ColumnTable>
                   <ColumnTable colSpan={1} textAlign={'left'}>
@@ -536,6 +621,9 @@ const SalesOrder = (props) => {
                   <ColumnTable colSpan={1} textAlign={'left'}>
                     {dataLang?.branch || 'branch'}
                   </ColumnTable>
+                  <ColumnTable colSpan={1} textAlign={'center'} className={'whitespace-nowrap'}>
+                    Trạng thái
+                  </ColumnTable>
                   <ColumnTable colSpan={4} textAlign={'center'}>
                     {dataLang?.sales_product_order_process || 'sales_product_order_process'}
                   </ColumnTable>
@@ -550,7 +638,17 @@ const SalesOrder = (props) => {
                   <>
                     <div className="divide-y divide-slate-200 min:h-[400px] h-[100%] max:h-[800px] ">
                       {data?.rResult?.map((e, index) => (
-                        <RowTable gridCols={13} key={`data-${e.id.toString()}`}>
+                        <RowTable gridCols={exportMode ? 14.5 : 14} key={`data-${e.id.toString()}`}>
+                          {exportMode && (
+                            <RowItemTable colSpan={0.5} textAlign={'center'}>
+                              <input
+                                type='checkbox'
+                                className='cursor-pointer w-4 h-4'
+                                checked={selectedOrderIds.includes(e.id)}
+                                onChange={() => toggleSelectOrder(e.id)}
+                              />
+                            </RowItemTable>
+                          )}
                           <RowItemTable colSpan={0.5} textAlign={'center'}>
                             {index + 1}
                           </RowItemTable>
@@ -599,8 +697,11 @@ const SalesOrder = (props) => {
                               ))}
                           </RowItemTable>
                           <RowItemTable colSpan={1}>{e?.branch_name}</RowItemTable>
+                          <RowItemTable colSpan={1} textAlign="center" className={`${e?.late_items_count > 0 ? 'bg-red-100' : ''} !text-red-500 font-medium p-1 rounded`}>
+                            {e?.late_items_count > 0 && 'Có ' + e?.late_items_count + '/' + e?.count_items + ' mặt hàng trễ'}
+                          </RowItemTable>
 
-                          <RowItemTable colSpan={4} className="overflow-visible pr-6 2xl:pr-7">
+                          <RowItemTable colSpan={4} className="overflow-visible ">
                             <div className="flex items-start py-2 gap-0 w-full overflow-visible">
                               {e?.process
                                 .filter((item) => !['keep_stock', 'import_outsourcing'].includes(item?.code))
@@ -742,7 +843,7 @@ const SalesOrder = (props) => {
         }
         total={
           <>
-            <ContainerTotal className={'grid-cols-26'}>
+            <ContainerTotal className={'grid-cols-28'}>
               <RowItemTable colSpan={2.5} textAlign={'end'} className="p-2"></RowItemTable>
               <RowItemTable colSpan={1} textAlign={'start'} className="p-2">
                 {dataLang?.total_outside || 'total_outside'}

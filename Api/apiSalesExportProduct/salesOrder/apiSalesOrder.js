@@ -83,5 +83,9 @@ const apiSalesOrder = {
         const response = await axiosCustom('POST', `/api_web/Api_print/Print_DeliverytWeb?csrf_protection=true`, data)
         return response.data
     },
+    async apiExportExcel(data) {
+        const response = await axiosCustom('POST', `/api_web/orders/export?csrf_protection=true`, { data })
+        return response.data
+    },
 }
 export default apiSalesOrder
