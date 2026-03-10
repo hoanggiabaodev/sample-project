@@ -445,7 +445,7 @@ const SalesOrder = (props) => {
               ) : (
                 <button
                   onClick={() => setExportMode(true)}
-                  className='xl:px-3 px-2 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-[#e8f5e9] text-green-700 border border-green-300 rounded hover:bg-green-100 transition'
+                  className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-[#e8f5e9] text-green-700 border border-green-300 rounded hover:bg-green-100 transition'
                 >
                   <DocumentDownload size={16} />
                   <span>Xuất Excel</span>

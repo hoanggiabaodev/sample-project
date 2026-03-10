@@ -469,7 +469,7 @@ const Client = (props) => {
                           {e?.customer_region_name || ""}
                         </RowItemTable>
                         <RowItemTable
-                          colSpan={1}
+                          colSpan={1.5}
                           className="flex items-center justify-center"
                         >
                           {e?.managers?.length > 0 && (
@@ -484,7 +484,7 @@ const Client = (props) => {
                           )}
                         </RowItemTable>
                         <RowItemTable
-                          colSpan={2}
+                          colSpan={1.5}
                           className="flex flex-col items-start justify-start gap-y-1"
                         >
                           {e.client_group?.map((h) => {
