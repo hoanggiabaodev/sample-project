@@ -272,7 +272,7 @@ const SalesOrderForm = props => {
         price_after_discount: +e?.price_after_discount,
         note: e?.note,
         total_amount: +e?.price_after_discount * (1 + +e?.tax_rate / 100) * +e?.quantity,
-        delivery_date: moment(e?.delivery_date).toDate(),
+        delivery_date: moment(e?.delivery_date, 'YYYY-MM-DD').toDate(),
       }));
 
       setItemsAll(
@@ -332,7 +332,7 @@ const SalesOrderForm = props => {
       setDataItems(result);
 
       setOnFetchingItemsAll(false);
-    } catch (error) {}
+    } catch (error) { }
   };
 
   const handleFetchingItem = async () => {
@@ -353,7 +353,7 @@ const SalesOrderForm = props => {
           setDataItems(result);
 
           setOnFetchingItem(false);
-        } catch (error) {}
+        } catch (error) { }
       } else {
         try {
           const {
@@ -363,7 +363,7 @@ const SalesOrderForm = props => {
           setDataItems(result);
 
           setOnFetchingItem(false);
-        } catch (error) {}
+        } catch (error) { }
       }
     } else if (typeOrder === '0') {
       try {
@@ -374,7 +374,7 @@ const SalesOrderForm = props => {
         setDataItems(result);
 
         setOnFetchingItem(false);
-      } catch (error) {}
+      } catch (error) { }
     }
   };
 
@@ -394,18 +394,6 @@ const SalesOrderForm = props => {
       return newOption;
     });
   }, [totalTax]);
-
-  useEffect(() => {
-    if (deliveryDate == null) return;
-    setOption(prevOption => {
-      const newOption = [...prevOption];
-
-      newOption.forEach(item => {
-        item.delivery_date = deliveryDate || null;
-      });
-      return newOption;
-    });
-  }, [deliveryDate]);
 
   // Set hàng loạt % Chiết khẩu
   useEffect(() => {
@@ -861,28 +849,25 @@ const SalesOrderForm = props => {
     }
 
     if (typeOrder === '0') {
-      if (startDate === null || selectedCustomer === null || selectedBranch === null || selectedStaff == null || deliveryDate === null || deliveryDateInOption === true) {
+      if (startDate === null || selectedCustomer === null || selectedBranch === null || selectedStaff == null || deliveryDateInOption === true) {
         startDate === null && setErrDate(true);
         selectedCustomer === null && sErrCustomer(true);
         selectedBranch === null && setErrBranch(true);
         selectedStaff == null && setErrStaff(true);
-        deliveryDate === null && setErrDeliveryDate(true);
-        deliveryDateInOption === true && setErrDeliveryDate(true);
-        isShow('error', `${dataLang?.required_field_null}`);
+        deliveryDateInOption === true && isShow('error', 'Vui lòng chọn ngày cần hàng cho từng mặt hàng');
+        if (!deliveryDateInOption) isShow('error', `${dataLang?.required_field_null}`);
       } else {
         setOnSending(true);
       }
     } else if (typeOrder === '1') {
-      if (startDate === null || selectedCustomer === null || selectedBranch === null || selectedStaff == null || deliveryDate === null || deliveryDateInOption === true || quote === null) {
+      if (startDate === null || selectedCustomer === null || selectedBranch === null || selectedStaff == null || deliveryDateInOption === true || quote === null) {
         startDate === null && setErrDate(true);
         selectedCustomer === null && sErrCustomer(true);
         selectedBranch === null && setErrBranch(true);
         selectedStaff == null && setErrStaff(true);
-        deliveryDate === null && setErrDeliveryDate(true);
-        deliveryDateInOption === true && setErrDeliveryDate(true);
+        deliveryDateInOption === true && isShow('error', 'Vui lòng chọn ngày cần hàng cho từng mặt hàng');
         quote === null && setErrQuote(true);
-
-        isShow('error', `${dataLang?.required_field_null}`);
+        if (!deliveryDateInOption) isShow('error', `${dataLang?.required_field_null}`);
       } else {
         setOnSending(true);
       }
@@ -941,7 +926,7 @@ const SalesOrderForm = props => {
           isShow('error', dataLang && dataLang[message] ? dataLang[message] : message);
         }
         setOnSending(false);
-      } catch (error) {}
+      } catch (error) { }
     } else {
       isShow('error', newDataOption?.length === 0 ? `Chưa chọn thông tin mặt hàng!` : 'Có lỗi trong thông tin mặt hàng, vui lòng kiểm tra lại!');
       setOnSending(false);
@@ -1063,7 +1048,7 @@ const SalesOrderForm = props => {
           ) : (
             <div>
               {/* Thông tin mặt hàng Header */}
-              <div className='grid items-center grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,0.2fr)] 2xl:gap-x-6 gap-x-4 sticky top-0 py-2 border-b border-gray-100'>
+              <div className='grid items-center grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,0.2fr)] gap-x-2 sticky top-0 py-2 border-b border-gray-100'>
                 <TableHeader className='text-left'>{dataLang?.sales_product_item || 'sales_product_item'}</TableHeader>
                 <TableHeader className='text-center'>{dataLang?.sales_product_quantity || 'sales_product_quantity'}</TableHeader>
                 <TableHeader className='text-center'>{dataLang?.sales_product_unit_price || 'sales_product_unit_price'}</TableHeader>
@@ -1072,6 +1057,7 @@ const SalesOrderForm = props => {
                 <TableHeader className='text-center'>{dataLang?.returns_sck || 'returns_sck'}</TableHeader>
                 {/* Chọn hàng loại % Thuế */}
                 <DropdownTax value={totalTax} onChange={value => handleOnChangeInput('total_tax', value)} dataLang={dataLang} taxOptions={taxOptions} />
+                <TableHeader className='text-center !whitespace-normal !overflow-visible'>Thời gian YC giao hàng</TableHeader>
                 <TableHeader className='text-right'>{dataLang?.sales_product_total_into_money || 'sales_product_total_into_money'}</TableHeader>
               </div>
               {/* Thông tin mặt hàng Body */}
@@ -1083,9 +1069,8 @@ const SalesOrderForm = props => {
 
                     return (
                       <div
-                        className={`grid items-center grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,0.2fr)] 2xl:gap-x-6 gap-x-4 py-1 ${
-                          isLast ? '' : 'border-b border-[#F3F3F4]'
-                        }`}
+                        className={`grid items-center grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,0.2fr)] gap-x-2 py-1 ${isLast ? '' : 'border-b border-[#F3F3F4]'
+                          }`}
                         key={e?.id}
                       >
                         {/* Mặt hàng */}
@@ -1126,9 +1111,8 @@ const SalesOrderForm = props => {
                         {/* Số lượng */}
                         <div className='flex items-center justify-center'>
                           <div
-                            className={`flex items-center justify-center h-8 2xl:h-10 3xl:p-2 xl:p-[2px] p-[1px] rounded-3xl cursor-text border ${
-                              e?.quantity <= 0 || e?.quantity == '' ? 'border-red-500' : 'focus:border-brand-color hover:border-brand-color border-neutral-N400'
-                            }`}
+                            className={`flex items-center justify-center h-8 2xl:h-10 3xl:p-2 xl:p-[2px] p-[1px] rounded-3xl cursor-text border ${e?.quantity <= 0 || e?.quantity == '' ? 'border-red-500' : 'focus:border-brand-color hover:border-brand-color border-neutral-N400'
+                              }`}
                           >
                             <button
                               onClick={() => handleDecrease(e?.id)}
@@ -1159,9 +1143,8 @@ const SalesOrderForm = props => {
                         </div>
                         {/* Đơn giá */}
                         <div
-                          className={`flex items-center rounded-lg h-8 2xl:h-10 py-1 px-2 2xl:px-3 border ${
-                            e?.price === '' || (e?.price === null ? 'border-red-500' : 'focus:border-brand-color hover:border-brand-color border-neutral-N400')
-                          }`}
+                          className={`flex items-center rounded-lg h-8 2xl:h-10 py-1 px-2 2xl:px-3 border ${e?.price === '' || (e?.price === null ? 'border-red-500' : 'focus:border-brand-color hover:border-brand-color border-neutral-N400')
+                            }`}
                         >
                           <InPutMoneyFormat
                             value={e?.price}
@@ -1199,10 +1182,10 @@ const SalesOrderForm = props => {
                             value={
                               e?.tax
                                 ? {
-                                    label: taxOptions.find(item => item.value === e?.tax?.value)?.label,
-                                    value: e?.tax?.value,
-                                    tax_rate: e?.tax?.tax_rate,
-                                  }
+                                  label: taxOptions.find(item => item.value === e?.tax?.value)?.label,
+                                  value: e?.tax?.value,
+                                  tax_rate: e?.tax?.tax_rate,
+                                }
                                 : null
                             }
                             onChange={value => handleOnChangeInputOption(e?.id, 'tax', value)}
@@ -1213,6 +1196,26 @@ const SalesOrderForm = props => {
                               </div>
                             )}
                           />
+                        </div>
+                        {/* Ngày cần hàng */}
+                        <div className='w-full'>
+                          <ConfigProvider locale={viVN}>
+                            <DatePicker
+                              className='sales-product-date h-8 2xl:h-10 w-full placeholder:text-secondary-color-text-disabled cursor-pointer'
+                              placeholder='Chọn ngày'
+                              format='DD/MM/YYYY'
+                              suffixIcon={null}
+                              value={e?.delivery_date ? dayjs(e?.delivery_date) : null}
+                              status={e?.delivery_date === null ? 'error' : ''}
+                              onChange={date => {
+                                if (date) {
+                                  handleOnChangeInputOption(e?.id, 'delivery_date', date.toDate().toString());
+                                } else {
+                                  handleOnChangeInputOption(e?.id, 'clear_delivery_date', null);
+                                }
+                              }}
+                            />
+                          </ConfigProvider>
                         </div>
                         {/* Thành tiền và nút xoá */}
                         <ItemTotalAndDelete
@@ -1282,36 +1285,7 @@ const SalesOrderForm = props => {
 
             {errDate && <label className='text-sm text-red-500'>{dataLang?.price_quote_errDate || 'price_quote_errDate'}</label>}
           </div>
-          {/* Ngày cần hàng */}
-          <div className='flex flex-col flex-wrap items-center gap-y-3 relative'>
-            <InfoFormLabel isRequired label={dataLang?.sales_product_item_date || 'sales_product_item_date'} />
-            <div className='w-full'>
-              <div className='relative flex flex-row custom-date-picker date-form'>
-                <span className='absolute left-3 top-1/2 transform -translate-y-1/2 z-10'>
-                  <CalendarIcon color='#7a7a7a' className='size-4 opacity-60' />
-                </span>
-                <ConfigProvider locale={viVN}>
-                  <DatePicker
-                    className='sales-product-date pl-8 placeholder:text-secondary-color-text-disabled cursor-pointer'
-                    placeholder='Chọn ngày'
-                    format='DD/MM/YYYY'
-                    suffixIcon={null}
-                    value={deliveryDate ? dayjs(deliveryDate) : null}
-                    onChange={date => {
-                      if (date) {
-                        const dateString = date.toDate().toString();
-                        setDeliveryDate(dateString);
-                      } else {
-                        setDeliveryDate(null); // Xử lý khi user xóa date
-                      }
-                    }}
-                    status={errDeliveryDate ? 'error' : ''}
-                  />
-                </ConfigProvider>
-              </div>
-              {errDeliveryDate && <label className='text-sm text-red-500'>{'Vui lòng chọn ngày cần hàng'}</label>}
-            </div>
-          </div>
+
           {/* Khách hàng */}
           <SelectWithRadio
             isRequired={true}
@@ -1329,6 +1303,28 @@ const SalesOrderForm = props => {
             dataLang={dataLang}
             icon={<LuBriefcase />}
           />
+
+          {/* Nhân viên */}
+          <div className='flex flex-col flex-wrap items-center gap-y-3'>
+            <InfoFormLabel isRequired label={dataLang?.sales_product_staff_in_charge || 'Nhân viên'} />
+            <div className='w-full'>
+              <div className='relative flex flex-row select-with-sort'>
+                <span className='absolute left-3 top-1/2 transform -translate-y-1/2 z-10'>
+                  <FiUser color='#7a7a7a' />
+                </span>
+                <SelectWithSort
+                  title={dataLang?.sales_product_staff_in_charge || 'Nhân viên'}
+                  placeholderText='Chọn nhân viên'
+                  options={!!flagStateChange ? [] : dataStaffs}
+                  value={selectedStaff ?? staff?.value}
+                  onChange={value => setSelectedStaff(value)}
+                  isError={errStaff}
+                />
+              </div>
+              {errStaff && <label className='text-sm text-red-500'>{dataLang?.sales_product_err_staff_in_charge || 'sales_product_err_staff_in_charge'}</label>}
+            </div>
+          </div>
+
           {/* Xem thêm thông tin */}
           <AnimatePresence initial={false}>
             {showMoreInfo && (
@@ -1341,26 +1337,6 @@ const SalesOrderForm = props => {
                 className='overflow-hidden'
               >
                 <React.Fragment>
-                  {/* Nhân viên */}
-                  <div className='flex flex-col flex-wrap items-center mb-4 gap-y-3'>
-                    <InfoFormLabel isRequired label={dataLang?.sales_product_staff_in_charge || 'Nhân viên'} />
-                    <div className='w-full'>
-                      <div className='relative flex flex-row select-with-sort'>
-                        <span className='absolute left-3 top-1/2 transform -translate-y-1/2 z-10'>
-                          <FiUser color='#7a7a7a' />
-                        </span>
-                        <SelectWithSort
-                          title={dataLang?.sales_product_staff_in_charge || 'Nhân viên'}
-                          placeholderText='Chọn nhân viên'
-                          options={!!flagStateChange ? [] : dataStaffs}
-                          value={selectedStaff ?? staff?.value}
-                          onChange={value => setSelectedStaff(value)}
-                          isError={errStaff}
-                        />
-                      </div>
-                      {errStaff && <label className='text-sm text-red-500'>{dataLang?.sales_product_err_staff_in_charge || 'sales_product_err_staff_in_charge'}</label>}
-                    </div>
-                  </div>
                   {/* Người liên lạc */}
                   <div className='flex flex-col flex-wrap items-center mb-4 gap-y-3'>
                     <InfoFormLabel label={dataLang?.contact_person || 'Người liên lạc'} />

@@ -1093,7 +1093,12 @@ const Import = (props) => {
             var formData = new FormData();
 
             formData.append("file", fileImport);
-            formData.append("actions", valueCheck);
+            if (tabPage == 7) {
+                // Tab 7 (Đơn hàng bán): dùng is_action với insert / update
+                formData.append("is_action", valueCheck === "edit" ? "update" : "insert");
+            } else {
+                formData.append("actions", valueCheck);
+            }
 
             Axios(
                 "POST",

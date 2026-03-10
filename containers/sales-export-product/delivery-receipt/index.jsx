@@ -473,7 +473,7 @@ const DeliveryReceipt = (props) => {
             <Customscrollbar className="h-full overflow-y-auto">
               {/* className="min:h-[200px] 3xl:h-[82%] 2xl:h-[82%] xl:h-[72%] lg:h-[82%] max:h-[400px] overflow-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100" */}
               <div className="w-full">
-                <HeaderTable gridCols={12}>
+                <HeaderTable gridCols={13}>
                   <ColumnTable colSpan={0.5} textAlign={'center'}>
                     {dataLang?.stt || 'stt'}
                   </ColumnTable>
@@ -503,6 +503,7 @@ const DeliveryReceipt = (props) => {
                   </ColumnTable>
                   <ColumnTable textAlign="left">{dataLang?.price_quote_note || 'price_quote_note'}</ColumnTable>
                   <ColumnTable textAlign="left">{dataLang?.price_quote_branch || 'price_quote_branch'}</ColumnTable>
+                  <ColumnTable textAlign="left">Trạng thái</ColumnTable>
                   <ColumnTable textAlign="center">
                     {dataLang?.price_quote_operations || 'price_quote_operations'}
                   </ColumnTable>
@@ -513,7 +514,7 @@ const DeliveryReceipt = (props) => {
                   <>
                     <div className="divide-y divide-slate-200 min:h-[400px] h-[100%] max:h-[800px] ">
                       {data?.rResult?.map((e, index) => (
-                        <RowTable key={e?.id} gridCols={12}>
+                        <RowTable key={e?.id} gridCols={13}>
                           <RowItemTable colSpan={0.5} textAlign={'center'}>
                             {index + 1}
                           </RowItemTable>
@@ -598,6 +599,9 @@ const DeliveryReceipt = (props) => {
                             {e?.name_branch}
                             {/* </TagBranch> */}
                           </RowItemTable>
+                          <RowItemTable colSpan={1} textAlign="center" className={`${e?.late_items_count > 0 ? 'bg-red-100' : ''} !text-red-500 font-medium rounded mx-1`}>
+                            {e?.late_items_count > 0 && 'Có ' + e?.late_items_count + '/' + e?.count_items + ' mặt hàng trễ'}
+                          </RowItemTable>
                           <RowItemTable colSpan={1} className="flex items-center justify-center ">
                             <BtnAction
                               onRefresh={refetch.bind(this)}
@@ -622,7 +626,7 @@ const DeliveryReceipt = (props) => {
         }
         showTotal={true}
         total={
-          <ContainerTotal>
+          <ContainerTotal className={'grid-cols-13'}>
             <RowItemTable colSpan={2.5} textAlign={'end'} className="px-5">
               {/* {dataLang?.total_outside || "total_outside"} */}
             </RowItemTable>
