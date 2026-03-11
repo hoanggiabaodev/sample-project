@@ -52,6 +52,7 @@ import { useSalesOrderFilterbar } from './hooks/useSalesOrderFilterbar'
 import { useSalesOrderList } from './hooks/useSalesOrderList'
 import ProcessStepIcon from '@/components/icons/common/ProcessStepIcon'
 import ProcessStepTooltip from '@/components/common/tooltip/ProcessStepTooltip'
+import ProgressCircle from '@/containers/manufacture/productions-orders/components/ui/ProgressCircle'
 registerLocale('vi', vi)
 
 const initialValue = {
@@ -424,19 +425,19 @@ const SalesOrder = (props) => {
             <h2 className="text-title-section text-[#52575E] capitalize font-medium">
               Đơn đặt hàng
             </h2>
-            <div className={` flex justify-end items-center gap-2`}>
+            <div className='flex justify-end items-center gap-2'>
               {exportMode ? (
                 <>
                   <button
                     onClick={() => { setExportMode(false); setSelectedOrderIds([]) }}
-                    className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] text-gray-600 border border-gray-300 rounded hover:bg-gray-100 transition'
+                    className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-100 transition'
                   >
                     Huỷ
                   </button>
                   <button
                     onClick={handleExport}
                     disabled={isExporting || selectedOrderIds.length === 0}
-                    className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 transition'
+                    className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition'
                   >
                     <DocumentDownload size={16} />
                     {isExporting ? 'Đang xuất...' : `Xuất (${selectedOrderIds.length})`}
@@ -445,7 +446,7 @@ const SalesOrder = (props) => {
               ) : (
                 <button
                   onClick={() => setExportMode(true)}
-                  className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-[#e8f5e9] text-green-700 border border-green-300 rounded hover:bg-green-100 transition'
+                  className='xl:px-3 px-2 2xl:py-3 xl:py-2 py-1.5 2xl:text-xs xl:text-xs text-[10px] flex items-center gap-1.5 bg-[#e8f5e9] text-green-700 border border-green-300 rounded-lg hover:bg-green-100 transition'
                 >
                   <DocumentDownload size={16} />
                   <span>Xuất Excel</span>
@@ -621,11 +622,11 @@ const SalesOrder = (props) => {
                   <ColumnTable colSpan={1} textAlign={'left'}>
                     {dataLang?.branch || 'branch'}
                   </ColumnTable>
-                  <ColumnTable colSpan={1} textAlign={'center'} className={'whitespace-nowrap'}>
-                    Trạng thái
-                  </ColumnTable>
                   <ColumnTable colSpan={4} textAlign={'center'}>
-                    {dataLang?.sales_product_order_process || 'sales_product_order_process'}
+                    Quy trình đơn hàng
+                  </ColumnTable>
+                  <ColumnTable colSpan={1} textAlign={'center'} className={'whitespace-nowrap'}>
+                    Tiến độ giao
                   </ColumnTable>
                   <ColumnTable colSpan={0.5} textAlign={'center'} className={'whitespace-nowrap'}>
                     {dataLang?.sales_product_action || 'sales_product_action'}
@@ -697,9 +698,6 @@ const SalesOrder = (props) => {
                               ))}
                           </RowItemTable>
                           <RowItemTable colSpan={1}>{e?.branch_name}</RowItemTable>
-                          <RowItemTable colSpan={1} textAlign="center" className={`${e?.late_items_count > 0 ? 'bg-red-100' : ''} !text-red-500 font-medium p-1 rounded`}>
-                            {e?.late_items_count > 0 && 'Có ' + e?.late_items_count + '/' + e?.count_items + ' mặt hàng trễ'}
-                          </RowItemTable>
 
                           <RowItemTable colSpan={4} className="overflow-visible ">
                             <div className="flex items-start py-2 gap-0 w-full overflow-visible">
@@ -801,6 +799,17 @@ const SalesOrder = (props) => {
                                   )
                                 })}
                             </div>
+                          </RowItemTable>
+                          <RowItemTable colSpan={1} textAlign="center" className="p-1">
+                            <ProgressCircle
+                              className=""
+                              title={`${e?.late_items_count > 0 ? 'Trễ' : 'An toàn'}`}
+                              name="mặt hàng"
+                              step={+e?.late_items_count || 0}
+                              total={+e?.count_items || 0}
+                              showStepWhenZero={false}
+                              useProgressColor={true}
+                            />
                           </RowItemTable>
                           <RowItemTable colSpan={0.5}>
                             <BtnAction
