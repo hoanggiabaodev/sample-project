@@ -48,6 +48,7 @@ import PopupDetail from './components/PopupDetail'
 import { useDeliveryReceipCombobox } from './hooks/useDeliveryReceipCombobox'
 import { useDeliveryReceiptFilterbar } from './hooks/useDeliveryReceiptFilterbar'
 import { useDeliveryReceiptList } from './hooks/useDeliveryReceiptList'
+import ProgressCircle from '@/containers/manufacture/productions-orders/components/ui/ProgressCircle'
 
 const initialState = {
   keySearch: '',
@@ -446,7 +447,7 @@ const DeliveryReceipt = (props) => {
               </div>
               <div className="col-span-1 xl:col-span-2 lg:col-span-2">
                 <div className="flex items-center justify-end gap-2">
-                  <OnResetData onClick={refetch.bind(this)} sOnFetching={(e) => {}} />
+                  <OnResetData onClick={refetch.bind(this)} sOnFetching={(e) => { }} />
                   {role == true || checkExport ? (
                     <div className={``}>
                       {data?.rResult?.length > 0 && (
@@ -503,7 +504,7 @@ const DeliveryReceipt = (props) => {
                   </ColumnTable>
                   <ColumnTable textAlign="left">{dataLang?.price_quote_note || 'price_quote_note'}</ColumnTable>
                   <ColumnTable textAlign="left">{dataLang?.price_quote_branch || 'price_quote_branch'}</ColumnTable>
-                  <ColumnTable textAlign="left">Trạng thái</ColumnTable>
+                  <ColumnTable textAlign="left">Tiến độ giao</ColumnTable>
                   <ColumnTable textAlign="center">
                     {dataLang?.price_quote_operations || 'price_quote_operations'}
                   </ColumnTable>
@@ -599,9 +600,16 @@ const DeliveryReceipt = (props) => {
                             {e?.name_branch}
                             {/* </TagBranch> */}
                           </RowItemTable>
-                          <RowItemTable colSpan={1} textAlign="center" className={`${e?.late_items_count > 0 ? 'bg-red-100' : ''} !text-red-500 font-medium rounded mx-1`}>
-                            {e?.late_items_count > 0 && 'Có ' + e?.late_items_count + '/' + e?.count_items + ' mặt hàng trễ'}
-                          </RowItemTable>
+                          <RowItemTable colSpan={1} textAlign="center">
+                            <ProgressCircle
+                              className=""
+                              title={`${e?.late_items_count > 0 ? 'Trễ' : 'An toàn'}`}
+                              name="mặt hàng"
+                              step={+e?.late_items_count || 0}
+                              total={+e?.count_items || 0}
+                              showStepWhenZero={false}
+                              useProgressColor={true}
+                            />                          </RowItemTable>
                           <RowItemTable colSpan={1} className="flex items-center justify-center ">
                             <BtnAction
                               onRefresh={refetch.bind(this)}
