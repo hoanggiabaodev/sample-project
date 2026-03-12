@@ -26,4 +26,10 @@ const routerSalesOrder = {
     form: `${url}/sales-order/form`,
 };
 
-export { routerReturnSales, routerDeliveryReceipt, routerPriceQuote, routerSalesOrder };
+
+const routerDiscount = {
+    home: `${url}/discount`,
+    form: `${url}/discount/form`,
+};
+
+export { routerReturnSales, routerDeliveryReceipt, routerPriceQuote, routerSalesOrder, routerDiscount };

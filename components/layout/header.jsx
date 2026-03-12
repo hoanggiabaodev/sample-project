@@ -197,6 +197,12 @@ const Header = () => {
               name: 'Trả lại hàng bán',
               link: '/sales-export-product/return-sales',
             },
+            {
+              viewOwn: auth?.returned_goods?.is_view_own,
+              view: auth?.returned_goods?.is_view,
+              name: 'Bảng giá, chiết khấu',
+              link: '/sales-export-product/discount',
+            },
           ],
         },
       ],
