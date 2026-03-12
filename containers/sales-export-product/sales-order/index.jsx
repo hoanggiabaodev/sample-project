@@ -801,14 +801,28 @@ const SalesOrder = (props) => {
                             </div>
                           </RowItemTable>
                           <RowItemTable colSpan={1} textAlign="center" className="p-1">
-                            <ProgressCircle
+                          <ProgressCircle
                               className=""
-                              title={`${e?.late_items_count > 0 ? 'Trễ' : 'An toàn'}`}
+                              title={`${e?.process?.some(
+                                (item) =>
+                                  item?.code === 'delivery' &&
+                                  item?.status === 'delivery_receipt_quantity_delivered_order'
+                              )
+                                ? 'Đúng hạn'
+                                : e?.late_items_count > 0
+                                  ? 'Trễ hạn'
+                                  : 'An toàn'
+                                }`}
                               name="mặt hàng"
                               step={+e?.late_items_count || 0}
                               total={+e?.count_items || 0}
                               showStepWhenZero={false}
                               useProgressColor={true}
+                              isOnTime={e?.process?.some(
+                                (item) =>
+                                  item?.code === 'delivery' &&
+                                  item?.status === 'delivery_receipt_quantity_delivered_order'
+                              )}
                             />
                           </RowItemTable>
                           <RowItemTable colSpan={0.5}>
