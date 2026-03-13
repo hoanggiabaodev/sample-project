@@ -1,24 +1,30 @@
 import ButtonDelete from '@/components/common/orderManagement/ButtonDelete';
 import InfoFormLabel from '@/components/common/orderManagement/InfoFormLabel';
-import LayoutForm from '@/components/layout/LayoutForm';
+import OrderFormTabs from '@/components/common/orderManagement/OrderFormTabs';
 import SelectSearch from '@/components/common/orderManagement/SelectSearch';
-import SelectWithRadio from '@/components/common/orderManagement/SelectWithRadio';
 import TableHeader from '@/components/common/orderManagement/TableHeader';
+import SelectSearchableRadio from '@/components/common/select/SelectSearchableRadio';
 import { CalendarIcon, UsersIcon } from '@/components/icons';
+import LayoutForm from '@/components/layout/LayoutForm';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
+import { TagColorProduct } from '@/components/UI/common/Tag/TagStatus';
 import EmptyData from '@/components/UI/emptyData';
 import InPutMoneyFormat from '@/components/UI/inputNumericFormat/inputMoneyFormat';
-import { useClientComboboxByFilterBranch } from '@/hooks/common/useClients';
+import InPutNumericFormat from '@/components/UI/inputNumericFormat/inputNumericFormat';
+import { useGroupClientList } from '@/containers/clients/groups/hooks/useGroupClientList';
+import { useSaveCustomerDiscountPriceList } from '@/containers/sales-export-product/discount/hooks/useSaveCustomerDiscountPriceList';
+import { useItemsVariant } from '@/containers/sales-export-product/sales-order/hooks/useItemsVariant';
+import { useClientCombobox } from '@/hooks/common/useClients';
 import useToast from '@/hooks/useToast';
-import { routerDeliveryReceipt } from '@/routers/sellingGoods';
+import { routerDiscount } from '@/routers/sellingGoods';
 import formatNumber from '@/utils/helpers/formatnumber';
 import { ConfigProvider, DatePicker } from 'antd';
 import viVN from 'antd/lib/locale/vi_VN';
 import dayjs from 'dayjs';
+import { debounce } from 'lodash';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 import { PiHash } from 'react-icons/pi';
-import formatMoney from '@/utils/helpers/formatMoney';
 
 const DiscountForm = (props) => {
   const router = useRouter()
@@ -26,60 +32,75 @@ const DiscountForm = (props) => {
   const dataLang = props?.dataLang
   const isShow = useToast()
 
+  const [priceCode, setPriceCode] = useState('')
   const [priceName, setPriceName] = useState('')
+  const [errPriceCode, setErrPriceCode] = useState(false)
+  const [errPriceName, setErrPriceName] = useState(false)
+  const [errClientGroup, setErrClientGroup] = useState(false)
+  const [errClient, setErrClient] = useState(false)
+  const [errEndDate, setErrEndDate] = useState(false)
   const [startDate, setStartDate] = useState(new Date())
   const [endDate, setEndDate] = useState(null)
-  const [idClient, setIdClient] = useState(null)
-  const [searchClient, setSearchClient] = useState(null)
+  const [searchGroup, setSearchGroup] = useState('')
+  const [searchCustomer, setSearchCustomer] = useState('')
+  const [searchItems, setSearchItems] = useState('')
+  const [clientType, setClientType] = useState('group')
+  const [clientGroupValue, setClientGroupValue] = useState(null)
+  const [clientValue, setClientValue] = useState(null)
+  const [note, setNote] = useState('')
   const [listData, setListData] = useState([])
-  const [itemAll, setItemAll] = useState([])
-  const mockItems = [
-    {
-      value: 1,
-      label: 'Áo thun Basic - ATB01',
-      basePrice: 120000,
-      e: {
-        name: 'Áo thun Basic',
-        code: 'ATB01',
-        product_variation: 'Size M - Trắng',
-        unit_name: 'Cái',
-        images: '/icon/noimagelogo.png',
-      },
-    },
-    {
-      value: 2,
-      label: 'Quần jeans Slimfit - QJS02',
-      basePrice: 250000,
-      e: {
-        name: 'Quần jeans Slimfit',
-        code: 'QJS02',
-        product_variation: 'Size 32 - Xanh đậm',
-        unit_name: 'Cái',
-        images: '/icon/noimagelogo.png',
-      },
-    },
-    {
-      value: 3,
-      label: 'Giày sneaker Classic - GSC03',
-      basePrice: 320000,
-      e: {
-        name: 'Giày sneaker Classic',
-        code: 'GSC03',
-        product_variation: 'Size 41 - Đen',
-        unit_name: 'Đôi',
-        images: '/icon/noimagelogo.png',
-      },
-    },
-  ]
 
-  const { data: dataClient = [] } = useClientComboboxByFilterBranch(null, {
-    ...(searchClient !== null && { search: searchClient }),
+  const { data: clientList = [] } = useClientCombobox(searchCustomer)
+  const { data } = useGroupClientList({
+    ...(searchGroup ? { search: searchGroup } : {}),
   })
+  const { data: itemsVariant = [] } = useItemsVariant(true, {
+    term: searchItems,
+    is_discount_price: 1
+  })
+
+  const { mutateAsync: saveDiscountPriceList } = useSaveCustomerDiscountPriceList()
+
+  const handleSearchItems = debounce((inputValue) => {
+    setSearchItems(inputValue)
+  }, 500)
+
+  const handleSearchGroup = debounce((inputValue) => {
+    setSearchGroup(inputValue)
+  }, 500)
+
+  const handleSearchCustomer = debounce((inputValue) => {
+    setSearchCustomer(inputValue)
+  }, 500)
+
+  const groupOptions = (data?.rResult || []).map((item) => ({
+    value: item?.id,
+    label: item?.name,
+  }))
+  const clientOptions = (clientList || []).map((item) => ({
+    value: item?.value,
+    label: item?.label,
+  }))
+  const itemsVariantOptions = (itemsVariant?.result || []).map(s => ({
+    value: s.id,
+    label: s.full_name || '',
+    e: s
+  }));
+
+  const getTypeDataKey = textType => {
+    const typeMap = {
+      products: 0,
+      material: 1,
+      semi_products: 2,
+    };
+    return typeMap[textType] ?? 0;
+  };
+
   const breadcrumbItems = [
     { label: `Bán & Xuất hàng`, },
     {
       label: `Bảng giá - chiết khấu`,
-      href: routerDeliveryReceipt.home,
+      href: routerDiscount.home,
     },
     {
       label: `${id
@@ -90,47 +111,27 @@ const DiscountForm = (props) => {
   ]
 
   const handleSelectItem = (value) => {
-    const selectedValue = value?.value ?? value
-    const selectedItem = mockItems.find((item) => item.value === selectedValue)
-
-    if (!selectedItem) {
-      setItemAll(value)
-      return
-    }
+    const selectedItems = Array.isArray(value) ? value : value ? [value] : []
 
     setListData((prev) => {
-      const exists = prev.some((item) => item?.matHang?.value === selectedItem.value)
-      if (exists) {
-        return prev
-      }
+      const prevMap = new Map(prev.map((item) => [item?.matHang?.value, item]))
 
-      return [
-        ...prev,
-        {
+      return selectedItems.map((selectedItem) => {
+        const existing = prevMap.get(selectedItem.value)
+        if (existing) return existing
+
+        const basePrice = +selectedItem?.e?.price_sell || 0
+        return {
           id: selectedItem.value,
           matHang: selectedItem,
-          child: [
-            {
-              id: Date.now(),
-              note: '',
-              warehouse: null,
-              dataWarehouse: [],
-              quantity: 1,
-              quantityDelive: 0,
-              quantityStock: 0,
-              price: 0,
-              discount: 0,
-              discountType: 'price',
-              minQuantity: 0,
-              basePrice: selectedItem.basePrice ?? 0,
-              tax: { tax_rate: 0, label: '0%' },
-            },
-          ],
-        },
-      ]
+          price: 0,
+          discount: 0,
+          discountType: 'price',
+          minQuantity: 0,
+          basePrice,
+        }
+      })
     })
-
-    setItemAll(selectedItem)
   }
 
   const handleChangeDiscountType = (itemId, type) => {
@@ -139,11 +140,8 @@ const DiscountForm = (props) => {
         if (item.id !== itemId) return item
         return {
           ...item,
-          child: item.child.map((child) => ({
-            ...child,
-            discountType: type,
-            ...(type === 'price' ? { discount: 0 } : { price: 0 }),
-          })),
+          discountType: type,
+          ...(type === 'price' ? { discount: 0 } : { price: 0 }),
         }
       })
     )
@@ -158,10 +156,7 @@ const DiscountForm = (props) => {
         if (item.id !== itemId) return item
         return {
           ...item,
-          child: item.child.map((child) => ({
-            ...child,
-            [field]: normalizedValue,
-          })),
+          [field]: normalizedValue,
         }
       })
     )
@@ -187,7 +182,7 @@ const DiscountForm = (props) => {
   }
 
   const handleDiscountPercentBlur = (itemId) => {
-    const current = Number(listData.find((item) => item.id === itemId)?.child?.[0]?.discount || 0)
+    const current = Number(listData.find((item) => item.id === itemId)?.discount || 0)
     if (current > 100) {
       isShow('error', 'Giá trị % không được lớn hơn 100')
       handleChangeDiscountValue(itemId, 'discount', 100)
@@ -212,25 +207,97 @@ const DiscountForm = (props) => {
     handleChangeDiscountValue(itemId, 'minQuantity', numericValue)
   }
 
-  const totals = listData.reduce(
-    (acc, item) => {
-      const child = item?.child?.[0]
-      if (!child) return acc
+  const selectItemsLabel = option => (
+    <div className='flex p-2 rounded-md cursor-pointer items-center justify-between font-deca'>
+      <div className='flex gap-2 items-center w-[calc(100%-80px)]'>
+        <img src={option.e?.images ?? '/icon/noimagelogo.png'} alt={option.e?.name} className='xl:size-16 size-12 object-cover rounded-md' />
+        <div className='flex flex-col 3xl:text-[10px] text-[9px] overflow-hidden w-full'>
+          <div className='font-semibold responsive-text-sm truncate text-black'>{option.e?.name}</div>
+          <div className='text-blue-600 truncate'>
+            {option.e?.code} - {option.e?.product_variation}
+          </div>
+          <div className='text-gray-500'>
+            ĐVT: {option.e?.unit_name} - Tồn sẵn: {formatNumber(option.e?.qty_warehouse)}
+          </div>
+          {option.e?.text_type && <TagColorProduct dataLang={dataLang} dataKey={getTypeDataKey(option.e?.text_type)} name={option.e?.text_type} className='!px-1' textSize='text-[11px]' />}
+        </div>
+      </div>
+      <div className='text-red-500 responsive-text-sm min-w-[80px] text-right whitespace-nowrap'>{formatNumber(+option.e?.price_sell)} đ</div>
+    </div>
+  );
 
-      const basePrice = child?.basePrice ?? 0
-      const discountAmount = child?.discountType === 'price'
-        ? Number(child?.price || 0)
-        : basePrice * (Number(child?.discount || 0) / 100)
-      const finalPrice = Math.max(basePrice - discountAmount, 0)
+  const buildPayload = () => {
+    const applyTypeMap = {
+      all: 1,
+      client: 2,
+      group: 3,
+    }
+
+    const applyType = applyTypeMap[clientType] || 1
+
+    const customerIds = clientType === 'client' && clientValue?.value ? [clientValue.value] : []
+    const customerGroupIds = clientType === 'group' && clientGroupValue?.value ? [clientGroupValue.value] : []
+
+    const lines = listData.map((item) => {
+      const typeItem = String(item?.matHang?.value || '').split('__').pop() || ''
+      const discountType = item?.discountType === 'percent' ? 1 : 2
+      const discountValue = item?.discountType === 'percent'
+        ? Number(item?.discount || 0)
+        : Number(item?.price || 0)
 
       return {
-        baseTotal: acc.baseTotal + basePrice,
-        finalTotal: acc.finalTotal + finalPrice,
-        discountTotal: acc.discountTotal + Math.max(basePrice - finalPrice, 0),
+        type_item: typeItem,
+        item_id: item?.matHang?.value,
+        min_quantity: Number(item?.minQuantity || 0),
+        discount_type: discountType,
+        discount_value: discountValue,
       }
-    },
-    { baseTotal: 0, finalTotal: 0, discountTotal: 0 }
-  )
+    })
+
+    return {
+      price_list_code: priceCode?.trim(),
+      price_list_name: priceName?.trim(),
+      apply_type: applyType,
+      customer_group_ids: customerGroupIds,
+      customer_ids: customerIds,
+      start_date: startDate ? dayjs(startDate).format('YYYY-MM-DD') : null,
+      end_date: endDate ? dayjs(endDate).format('YYYY-MM-DD') : null,
+      notes: note?.trim(),
+      is_active: 1,
+      lines,
+    }
+  }
+
+  const handleSave = async () => {
+    const isPriceCodeValid = !!priceCode?.trim()
+    const isPriceNameValid = !!priceName?.trim()
+    const isClientGroupValid = clientType !== 'group' || !!clientGroupValue?.value
+    const isClientValid = clientType !== 'client' || !!clientValue?.value
+    const isEndDateValid = !endDate || dayjs(endDate).isAfter(dayjs(startDate), 'day')
+
+    setErrPriceCode(!isPriceCodeValid)
+    setErrPriceName(!isPriceNameValid)
+    setErrClientGroup(!isClientGroupValid)
+    setErrClient(!isClientValid)
+    setErrEndDate(!isEndDateValid)
+
+    if (!isPriceCodeValid || !isPriceNameValid || !isClientGroupValid || !isClientValid || !isEndDateValid) {
+      return
+    }
+
+    try {
+      const payload = buildPayload()
+      const response = await saveDiscountPriceList(payload)
+      if (response?.isSuccess) {
+        isShow('success', response?.message || 'Lưu thành công')
+        router.push(routerDiscount.home)
+      } else {
+        isShow('error', response?.message || 'Lưu thất bại')
+      }
+    } catch (error) {
+      isShow('error', 'Có lỗi xảy ra, vui lòng thử lại')
+    }
+  }
 
   return (
     <LayoutForm
@@ -238,7 +305,7 @@ const DiscountForm = (props) => {
       heading={id ? 'Sửa bảng giá - chiết khấu' : 'Thêm bảng giá - chiết khấu'}
       breadcrumbItems={breadcrumbItems}
       onExit={() => router.back()}
-      onSave={() => { }}
+      onSave={handleSave}
       loading={false}
       leftContent={
         <>
@@ -246,13 +313,13 @@ const DiscountForm = (props) => {
             <h2 className='responsive-text-xl font-medium text-brand-color w-full capitalize'>Thông tin mặt hàng</h2>
             <div className="w-full">
               <SelectSearch
-                options={mockItems}
+                options={itemsVariantOptions}
                 onChange={handleSelectItem}
-                value={itemAll}
+                value={listData?.map(item => item?.matHang)}
                 placeholder={'Chọn nhanh mặt hàng'}
                 noDataMessage={'Không có dữ liệu'}
-                showCheckbox={false}
-                multiple={false}
+                formatOptionLabel={option => selectItemsLabel(option)}
+                setSearch={handleSearchItems}
               />
             </div>
           </div>
@@ -264,14 +331,13 @@ const DiscountForm = (props) => {
                 <TableHeader className="col-span-7">{dataLang?.import_from_items || 'import_from_items'}</TableHeader>
                 <TableHeader className="col-span-3">Loại</TableHeader>
                 <TableHeader className="text-center col-span-4">Giá trị</TableHeader>
-                <TableHeader className="text-center col-span-3">Số lượng tối thiểu</TableHeader>
+                <TableHeader className="text-center col-span-3">SL tối thiểu</TableHeader>
                 <TableHeader className="text-right col-span-3">Giá gốc</TableHeader>
                 <TableHeader className="text-right col-span-3">Giá sau CK</TableHeader>
                 <TableHeader className="text-right">
                 </TableHeader>
               </div>
 
-              {/* Thông tin mặt hàng Body */}
               <Customscrollbar className="max-h-[780px] pb-2">
                 <div className="w-full h-full">
                   {false ? (
@@ -280,12 +346,11 @@ const DiscountForm = (props) => {
                     <>
                       {listData?.map((e, index) => {
                         const option = e?.matHang
-                        const firstChild = e?.child[0]
                         const isLast = index === listData.length - 1
-                        const basePrice = firstChild?.basePrice ?? 0
-                        const discountAmount = firstChild?.discountType === 'price'
-                          ? Number(firstChild?.price || 0)
-                          : basePrice * (Number(firstChild?.discount || 0) / 100)
+                        const basePrice = e?.basePrice ?? 0
+                        const discountAmount = e?.discountType === 'price'
+                          ? Number(e?.price || 0)
+                          : basePrice * (Number(e?.discount || 0) / 100)
                         const finalPrice = Math.max(basePrice - discountAmount, 0)
 
                         return (
@@ -313,10 +378,10 @@ const DiscountForm = (props) => {
                                 <input
                                   type="radio"
                                   name={`discount_type_${e?.id}`}
-                                  checked={firstChild?.discountType === 'price'}
+                                  checked={e?.discountType === 'price'}
                                   onChange={() => handleChangeDiscountType(e?.id, 'price')}
                                 />
-                                <span className={`text-xs ${firstChild?.discountType === 'price' ? 'text-blue-600' : 'text-neutral-05'}`}>
+                                <span className={`text-xs ${e?.discountType === 'price' ? 'text-blue-600' : 'text-neutral-05'}`}>
                                   Theo giá
                                 </span>
                               </label>
@@ -324,23 +389,23 @@ const DiscountForm = (props) => {
                                 <input
                                   type="radio"
                                   name={`discount_type_${e?.id}`}
-                                  checked={firstChild?.discountType === 'percent'}
+                                  checked={e?.discountType === 'percent'}
                                   onChange={() => handleChangeDiscountType(e?.id, 'percent')}
                                 />
-                                <span className={`text-xs ${firstChild?.discountType === 'percent' ? 'text-blue-600' : 'text-neutral-05'}`}>
+                                <span className={`text-xs ${e?.discountType === 'percent' ? 'text-blue-600' : 'text-neutral-05'}`}>
                                   Theo %
                                 </span>
                               </label>
                             </div>
                             <div className="col-span-4 text-center text-sm">
-                              {firstChild?.discountType === 'price' ? (
+                              {e?.discountType === 'price' ? (
                                 <div className='relative w-full'>
                                   <InPutMoneyFormat
-                                    value={firstChild?.price}
+                                    value={e?.price}
                                     placeholder='Nhập giá'
                                     onValueChange={(val) => handleChangeDiscountValue(e?.id, 'price', val)}
                                     readOnly={false}
-                                    className={`${(firstChild?.price < 0 && 'border-red-500') || (firstChild?.price === '' && 'border-red-500')
+                                    className={`${(e?.price < 0 && 'border-red-500') || (e?.price === '' && 'border-red-500')
                                       } rounded-lg appearance-none text-right py-2 pr-5 2xl:pr-6 pl-2 text-neutral-07 !responsive-text-sm font-semibold w-full focus:outline-none focus:border-brand-color hover:border-brand-color border border-neutral-N400`}
                                   />
                                   <span className='absolute right-2 top-1/2 -translate-y-1/2 text-neutral-07 responsive-text-sm font-semibold underline'>đ</span>
@@ -352,7 +417,7 @@ const DiscountForm = (props) => {
                                     inputMode="numeric"
                                     min={0}
                                     max={100}
-                                    value={firstChild?.discount}
+                                    value={e?.discount}
                                     onChange={(event) => handleDiscountPercentChange(e?.id, event)}
                                     onBlur={() => handleDiscountPercentBlur(e?.id)}
                                     readOnly={false}
@@ -364,12 +429,10 @@ const DiscountForm = (props) => {
                             </div>
                             <div className="col-span-3 text-center responsive-text-sm">
                               <div className="relative w-full">
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  min={0}
-                                  value={firstChild?.minQuantity ?? 0}
-                                  onChange={(event) => handleMinQuantityChange(e?.id, event)}
+                                <InPutNumericFormat
+                                  value={e?.minQuantity ?? 0}
+                                  onValueChange={(value) => handleMinQuantityChange(e?.id, { target: { value: value?.value } })}
+                                  allowNegative={false}
                                   className="rounded-lg appearance-none text-right py-2 pr-3 pl-2 text-neutral-07 responsive-text-sm font-semibold w-full focus:outline-none focus:border-brand-color hover:border-brand-color border border-neutral-N400"
                                 />
                               </div>
@@ -393,198 +456,216 @@ const DiscountForm = (props) => {
         </>
       }
       info={
-        <div className="flex flex-col gap-4 relative">
-          <div className="flex flex-col gap-2">
-            <InfoFormLabel isRequired={true} label="Tên bảng giá - chiết khấu" />
-            <div className="w-full relative">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 z-10 text-neutral-02">
-                <PiHash />
-              </span>
-              <input
-                value={priceName}
-                onChange={(event) => setPriceName(event.target.value)}
-                type="text"
-                placeholder="Nhập tên bảng giá - chiết khấu"
-                className="responsive-text-base text-gray-600 font-normal placeholder:responsive-text-base z-10 pl-8 hover:border-[#0F4F9E] focus:border-[#0F4F9E] w-full border border-[#d0d5dd] p-2 rounded-lg outline-none cursor-text"
+        <OrderFormTabs
+          info={
+            <div className="flex flex-col gap-4 relative">
+              <div className="flex flex-col gap-2">
+                <InfoFormLabel isRequired={true} label="Mã bảng giá - chiết khấu" />
+                <div className="w-full relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 z-10 text-neutral-02">
+                    <PiHash />
+                  </span>
+                  <input
+                    value={priceCode}
+                    onChange={(event) => {
+                      setPriceCode(event.target.value)
+                      setErrPriceCode(false)
+                    }}
+                    type="text"
+                    placeholder="Nhập mã"
+                    className={`responsive-text-base text-gray-600 font-normal placeholder:responsive-text-base z-10 pl-8 hover:border-[#0F4F9E] focus:border-[#0F4F9E] w-full border p-2 rounded-lg outline-none cursor-text ${errPriceCode ? 'border-red-500' : 'border-[#d0d5dd]'}`}
+                  />
+                </div>
+                {errPriceCode && (
+                  <label className='text-sm text-red-500 -mt-1 block'>Vui lòng nhập mã bảng giá - chiết khấu</label>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <InfoFormLabel isRequired={true} label="Tên bảng giá - chiết khấu" />
+                <div className="w-full relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 z-10 text-neutral-02">
+                    <PiHash />
+                  </span>
+                  <input
+                    value={priceName}
+                    onChange={(event) => {
+                      setPriceName(event.target.value)
+                      setErrPriceName(false)
+                    }}
+                    type="text"
+                    placeholder="Nhập tên"
+                    className={`responsive-text-base text-gray-600 font-normal placeholder:responsive-text-base z-10 pl-8 hover:border-[#0F4F9E] focus:border-[#0F4F9E] w-full border p-2 rounded-lg outline-none cursor-text ${errPriceName ? 'border-red-500' : 'border-[#d0d5dd]'}`}
+                  />
+                </div>
+                {errPriceName && (
+                  <label className='text-sm text-red-500 -mt-1 block'>Vui lòng nhập tên bảng giá - chiết khấu</label>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <InfoFormLabel isRequired={true} label="Loại" />
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="client_type"
+                      checked={clientType === 'group'}
+                      onChange={() => {
+                        setClientType('group')
+                        setErrClientGroup(false)
+                        setErrClient(false)
+                      }}
+                    />
+                    <span className={`text-sm ${clientType === 'group' ? 'text-blue-600' : 'text-neutral-05'}`}>
+                      Nhóm khách hàng
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="client_type"
+                      checked={clientType === 'client'}
+                      onChange={() => {
+                        setClientType('client')
+                        setErrClientGroup(false)
+                        setErrClient(false)
+                      }}
+                    />
+                    <span className={`text-sm ${clientType === 'client' ? 'text-blue-600' : 'text-neutral-05'}`}>
+                      Khách hàng
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="client_type"
+                      checked={clientType === 'all'}
+                      onChange={() => {
+                        setClientType('all')
+                        setErrClientGroup(false)
+                        setErrClient(false)
+                      }}
+                    />
+                    <span className={`text-sm ${clientType === 'all' ? 'text-blue-600' : 'text-neutral-05'}`}>
+                      Tất cả
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              {clientType === 'group' && (
+                <SelectSearchableRadio
+                  isRequired={true}
+                  title="Nhóm khách hàng"
+                  placeholder="Chọn nhóm khách hàng"
+                  options={groupOptions}
+                  value={clientGroupValue}
+                  onChange={(value) => {
+                    const newValue = groupOptions.find((item) => item.value === value)
+                    setClientGroupValue(newValue)
+                    setErrClientGroup(false)
+                  }}
+                  isError={errClientGroup}
+                  onSearch={handleSearchGroup}
+                  icon={<UsersIcon className="size-4 text-neutral-02" />}
+                  errMess={dataLang?.sales_product_err_customer || 'sales_product_err_customer'}
+                />
+              )}
+
+              {clientType === 'client' && (
+                <SelectSearchableRadio
+                  isRequired={true}
+                  title="Khách hàng"
+                  placeholder="Chọn khách hàng"
+                  options={clientOptions}
+                  value={clientValue}
+                  onChange={(value) => {
+                    const newValue = clientOptions.find((item) => item.value === value)
+                    setClientValue(newValue)
+                    setErrClient(false)
+                  }}
+                  isError={errClient}
+                  onSearch={handleSearchCustomer}
+                  icon={<UsersIcon className="size-4 text-neutral-02" />}
+                  errMess={dataLang?.sales_product_err_customer || 'sales_product_err_customer'}
+                />
+              )}
+
+              <div className="flex flex-col flex-wrap items-center gap-y-2">
+                <InfoFormLabel isRequired={true} label="Ngày bắt đầu" />
+                <div className="relative w-full flex flex-row custom-date-picker date-form">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 z-10">
+                    <CalendarIcon color="#7a7a7a" className="size-4 opacity-60" />
+                  </span>
+                  <ConfigProvider locale={viVN}>
+                    <DatePicker
+                      className="sales-product-date pl-9 placeholder:text-secondary-color-text-disabled cursor-pointer"
+                      allowClear={false}
+                      placeholder="Chọn ngày"
+                      format="DD/MM/YYYY"
+                      suffixIcon={null}
+                      value={dayjs(startDate)}
+                      onChange={(date) => {
+                        if (date) {
+                          const dateString = date.toDate().toString()
+                          setStartDate(dateString)
+                        }
+                      }}
+                    />
+                  </ConfigProvider>
+                </div>
+              </div>
+
+              <div className="flex flex-col flex-wrap items-center gap-y-2">
+                <InfoFormLabel label="Ngày kết thúc (Tùy chọn)" />
+                <div className="relative w-full flex flex-row custom-date-picker date-form">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 z-10">
+                    <CalendarIcon color="#7a7a7a" className="size-4 opacity-60" />
+                  </span>
+                  <ConfigProvider locale={viVN}>
+                    <DatePicker
+                      className="sales-product-date pl-9 placeholder:text-secondary-color-text-disabled cursor-pointer"
+                      allowClear={true}
+                      placeholder="Chọn ngày"
+                      format="DD/MM/YYYY"
+                      suffixIcon={null}
+                      value={endDate ? dayjs(endDate) : null}
+                      status={errEndDate ? 'error' : ''}
+                      onChange={(date) => {
+                        if (date) {
+                          const dateString = date.toDate().toString()
+                          setEndDate(dateString)
+                          setErrEndDate(false)
+                        } else {
+                          setEndDate(null)
+                          setErrEndDate(false)
+                        }
+                      }}
+                    />
+                  </ConfigProvider>
+                </div>
+                {errEndDate && (
+                  <label className='text-sm text-red-500'>Ngày kết thúc phải sau ngày bắt đầu</label>
+                )}
+              </div>
+            </div>
+          }
+          note={
+            <div className='flex flex-col gap-4'>
+              <div className='text-typo-gray-4 font-normal responsive-text-base'>{dataLang?.purchase_order_note || 'purchase_order_note'}</div>
+              <textarea
+                value={note}
+                placeholder='Nhập ghi chú'
+                onChange={(event) => setNote(event.target.value)}
+                name='fname'
+                type='text'
+                className='responsive-text-base placeholder:responsive-text-base focus:border-[#92BFF7] border-[#919EAB3D] placeholder:text-slate-300 w-full min-h-[220px] bg-[#ffffff] rounded-[5.5px] font-normal p-2 border outline-none text-gray-600'
               />
             </div>
-          </div>
+          }
+        />
 
-          <SelectWithRadio
-            isRequired={true}
-            label="Nhóm khách hàng"
-            placeholderText="Chọn nhóm khách hàng"
-            options={dataClient}
-            value={idClient}
-            onChange={(value) => {
-              const newValue = dataClient.find((item) => item.value === value)
-              setIdClient(newValue)
-            }}
-            isError={false}
-            sSearch={setSearchClient}
-            dataLang={dataLang}
-            icon={<UsersIcon className="size-4 text-neutral-02" />}
-            errMess={dataLang?.sales_product_err_customer || 'sales_product_err_customer'}
-          />
-
-          <div className="flex flex-col flex-wrap items-center gap-y-2">
-            <InfoFormLabel isRequired={true} label="Ngày bắt đầu" />
-            <div className="relative w-full flex flex-row custom-date-picker date-form">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 z-10">
-                <CalendarIcon color="#7a7a7a" className="size-4 opacity-60" />
-              </span>
-              <ConfigProvider locale={viVN}>
-                <DatePicker
-                  className="sales-product-date pl-9 placeholder:text-secondary-color-text-disabled cursor-pointer"
-                  allowClear={false}
-                  placeholder="Chọn ngày"
-                  format="DD/MM/YYYY HH:mm"
-                  showTime={{
-                    defaultValue: dayjs('00:00', 'HH:mm'),
-                    format: 'HH:mm',
-                  }}
-                  suffixIcon={null}
-                  value={dayjs(startDate)}
-                  onChange={(date) => {
-                    if (date) {
-                      const dateString = date.toDate().toString()
-                      setStartDate(dateString)
-                    }
-                  }}
-                />
-              </ConfigProvider>
-            </div>
-          </div>
-
-          <div className="flex flex-col flex-wrap items-center gap-y-2">
-            <InfoFormLabel label="Ngày kết thúc (Tùy chọn)" />
-            <div className="relative w-full flex flex-row custom-date-picker date-form">
-              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 z-10">
-                <CalendarIcon color="#7a7a7a" className="size-4 opacity-60" />
-              </span>
-              <ConfigProvider locale={viVN}>
-                <DatePicker
-                  className="sales-product-date pl-9 placeholder:text-secondary-color-text-disabled cursor-pointer"
-                  allowClear={true}
-                  placeholder="Chọn ngày"
-                  format="DD/MM/YYYY HH:mm"
-                  showTime={{
-                    defaultValue: dayjs('00:00', 'HH:mm'),
-                    format: 'HH:mm',
-                  }}
-                  suffixIcon={null}
-                  value={endDate ? dayjs(endDate) : null}
-                  onChange={(date) => {
-                    if (date) {
-                      const dateString = date.toDate().toString()
-                      setEndDate(dateString)
-                    } else {
-                      setEndDate(null)
-                    }
-                  }}
-                />
-              </ConfigProvider>
-            </div>
-          </div>
-        </div>
-      }
-      total={
-        <div className="flex flex-col">
-          {/* <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-500">Tổng tiền</span>
-            <span className="text-sm font-semibold text-neutral-900">{formatNumber(totals.baseTotal)}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-500">Tiền chiết khấu</span>
-            <span className="text-sm font-semibold text-red-600">-{formatNumber(totals.discountTotal)}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-500">Tiền sau chiết khấu</span>
-            <span className="text-sm font-semibold text-green-600">{formatNumber(totals.finalTotal)}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-500">Thành tiền</span>
-            <span className="text-sm font-semibold text-green-600">{formatNumber(totals.finalTotal)}</span>
-          </div> */}
-          <div className="flex justify-between items-center mb-4 responsive-text-base font-normal text-black-color">
-            <h4 className="w-full">{dataLang?.price_quote_total || 'price_quote_total'}</h4>
-            {/* <span>{isTotalMoney?.totalPrice != null ? formatMoney(isTotalMoney.totalPrice) : '-'}</span> */}
-          </div>
-          {/* Tiền chiết khấu */}
-          <div className="flex justify-between items-center mb-4 responsive-text-base font-normal text-secondary-color-text">
-            <h4 className="w-full">{dataLang?.sales_product_discount || 'sales_product_discount'}</h4>
-            <span>
-              {/* {isTotalMoney?.totalDiscountPrice != null ? formatMoney(isTotalMoney.totalDiscountPrice) : '-'} */}
-            </span>
-          </div>
-          {/* Tiền sau chiết khấu */}
-          <div className="flex justify-between items-center mb-4 responsive-text-base font-normal text-secondary-color-text">
-            <h4 className="w-full">
-              {dataLang?.sales_product_total_money_after_discount || 'sales_product_total_money_after_discount'}
-            </h4>
-            {/* <span>
-                    {isTotalMoney?.totalDiscountAfterPrice != null
-                      ? formatMoney(isTotalMoney.totalDiscountAfterPrice)
-                      : '-'}
-                  </span> */}
-          </div>
-          {/* Tiền thuế */}
-          <div className="flex justify-between items-center mb-4 responsive-text-base font-normal text-secondary-color-text">
-            <h4 className="w-full">{dataLang?.sales_product_total_tax || 'sales_product_total_tax'}</h4>
-            {/* <span>{isTotalMoney?.totalTax != null ? formatMoney(isTotalMoney.totalTax) : '-'}</span> */}
-          </div>
-          {/* Thành tiền */}
-          <div className="flex justify-between responsive-text-base items-center mb-4">
-            <h4 className="w-full text-black font-semibold">
-              {dataLang?.sales_product_total_into_money || 'sales_product_total_into_money'}
-            </h4>
-            <span className="text-blue-fmrp font-semibold">
-              {/* {isTotalMoney?.totalAmount != null ? formatMoney(isTotalMoney.totalAmount) : '-'} */}
-            </span>
-          </div>
-          {/* <div className='flex flex-col gap-3 justify-between text-right '>
-            <div className='flex justify-between '>
-              <div className='font-normal'>
-                <h3>{dataLang?.purchase_order_table_total || 'purchase_order_table_total'}</h3>
-              </div>
-              <div className='font-normal'>
-                <h3 className='text-blue-600'>{formatMoney(totals.baseTotal)}</h3>
-              </div>
-            </div>
-            <div className='flex justify-between '>
-              <div className='font-normal'>
-                <h3>{dataLang?.purchase_order_detail_discounty || 'purchase_order_detail_discounty'}</h3>
-              </div>
-              <div className='font-normal'>
-                <h3 className='text-blue-600'>{formatMoney(totalMoney.totalDiscount)}</h3>
-              </div>
-            </div>
-            <div className='flex justify-between '>
-              <div className='font-normal'>
-                <h3>{dataLang?.purchase_order_detail_money_after_discount || 'purchase_order_detail_money_after_discount'}</h3>
-              </div>
-              <div className='font-normal'>
-                <h3 className='text-blue-600'>{formatMoney(totalMoney.totalAfftertDiscount)}</h3>
-              </div>
-            </div>
-            <div className='flex justify-between '>
-              <div className='font-normal'>
-                <h3>{dataLang?.purchase_order_detail_tax_money || 'purchase_order_detail_tax_money'}</h3>
-              </div>
-              <div className='font-normal'>
-                <h3 className='text-blue-600'>{formatMoney(totalMoney.totalTax)}</h3>
-              </div>
-            </div>
-            <div className='flex justify-between '>
-              <div className='font-normal'>
-                <h3>{dataLang?.purchase_order_detail_into_money || 'purchase_order_detail_into_money'}</h3>
-              </div>
-              <div className='font-normal'>
-                <h3 className='text-blue-600'>{formatMoney(totalMoney.totalMoney)}</h3>
-              </div>
-            </div>
-          </div> */}
-        </div>
       }
     />
   )

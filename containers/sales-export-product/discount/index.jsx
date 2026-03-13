@@ -7,6 +7,7 @@ import ButtonWarehouse from '@/components/UI/btnWarehouse/btnWarehouse'
 import ButtonAddNew from '@/components/UI/button/buttonAddNew'
 import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination'
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar'
+import { TagColorProduct } from '@/components/UI/common/Tag/TagStatus'
 import { EmptyExprired } from '@/components/UI/common/EmptyExprired'
 import { ColumnTable, HeaderTable, RowItemTable, RowTable } from '@/components/UI/common/Table'
 import { ContainerTotal, LayOutTableDynamic } from '@/components/UI/common/layout'
@@ -48,6 +49,9 @@ import { useDeliveryReceiptFilterbar } from './hooks/useDeliveryReceiptFilterbar
 import { useDeliveryReceiptList } from './hooks/useDeliveryReceiptList'
 import ProgressCircle from '@/containers/manufacture/productions-orders/components/ui/ProgressCircle'
 import { routerDiscount } from '@/routers/sellingGoods'
+import { ButtonEdit } from '../../../components/UI/button/buttonEdit'
+import { ButtonDelete } from '../../../components/UI/button/buttonDelete'
+import { useGetDiscountPriceList } from './hooks/useDiscountPrice'
 
 const initialState = {
   keySearch: '',
@@ -94,11 +98,12 @@ const Discount = (props) => {
   }
 
   const { data: listBranch = [] } = useBranchList({})
-  const { data, isFetching, refetch } = useDeliveryReceiptList(params)
+  // const { data, isFetching, refetch } = useDeliveryReceiptList(params)
   const { data: listClient = [] } = useClientCombobox(isState.keySearchClient)
   const { data: listDelivery = [] } = useDeliveryReceipCombobox(isState.keySearchCode)
   const { data: dataFilterbar, refetch: refetchFilterBar } = useDeliveryReceiptFilterbar(params)
-
+  const { data, isFetching, refetch } = useGetDiscountPriceList(params)
+  console.log(data)
   const handleSearchApiClient = debounce(async (value) => {
     queryState({ keySearchClient: value })
   }, 500)
@@ -456,34 +461,50 @@ const Discount = (props) => {
               </HeaderTable>
               {isFetching && !isState.refreshing ? (
                 <Loading className="h-80" color="#0f4f9e" />
-              ) : data?.rResult?.length > 0 ? (
+              ) : data?.output?.aaData?.length > 0 ? (
                 <>
                   <div className="divide-y divide-slate-200 min:h-[400px] h-[100%] max:h-[800px] ">
-                    {data?.rResult?.map((e, index) => (
+                    {data?.output?.aaData?.map((e, index) => (
                       <RowTable key={e?.id} gridCols={13}>
                         <RowItemTable colSpan={0.5} textAlign={'center'}>
                           {index + 1}
                         </RowItemTable>
                         <RowItemTable colSpan={2} textAlign="left">
-                          Code
+                          {e.price_list_code}
                         </RowItemTable>
                         <RowItemTable colSpan={2}>
-                          Name
+                          {e.price_list_name}
                         </RowItemTable>
                         <RowItemTable colSpan={2} textAlign={'left'}>
-                          {e.name_client}
+                          <TagColorProduct
+                            lang={false}
+                            name={
+                              e.apply_type == 3
+                                ? 'Nhóm khách hàng'
+                                : e.apply_type == 2
+                                ? 'Khách hàng'
+                                : 'Tất cả'
+                            }
+                            dataKey={e.apply_type == 3 ? 2 : e.apply_type == 2 ? 1 : 0}
+                          />
                         </RowItemTable>
                         <RowItemTable colSpan={2} textAlign={'left'}>
                           {e.name_address_delivery}
                         </RowItemTable>
                         <RowItemTable colSpan={2}>
-                          {e?.date != null ? formatMoment(e?.date, FORMAT_MOMENT.DATE_SLASH_LONG) : ''}
+                          {e?.start_date != null ? formatMoment(e?.start_date, FORMAT_MOMENT.DATE_SLASH_LONG) : ''}
+                          {e?.end_date && e?.end_date !== "0000-00-00" ? ` - ${formatMoment(e?.end_date, FORMAT_MOMENT.DATE_SLASH_LONG)}` : ''}
                         </RowItemTable>
                         <RowItemTable colSpan={1.5} textAlign={'left'} className="flex items-center space-x-1">
-                          Duyệt
+                          bật/tắt
                         </RowItemTable>
-                        <RowItemTable colSpan={1}>
-
+                        <RowItemTable colSpan={1} className="flex items-center justify-center gap-1">
+                          <ButtonEdit
+                          // onClick={() => isShow("error", WARNING_STATUS_ROLE)}
+                          />
+                          <ButtonDelete
+                          // onClick={() => setDeleteId(e.id)}
+                          />
                         </RowItemTable>
                       </RowTable>
                     ))}
@@ -495,19 +516,6 @@ const Discount = (props) => {
             </Customscrollbar>
           </div>
         }
-        // showTotal={true}
-        // total={
-        //   <ContainerTotal className={'grid-cols-13'}>
-        //     <RowItemTable colSpan={2.5} textAlign={'end'} className="px-5">
-        //     </RowItemTable>
-        //     <RowItemTable colSpan={0.5} textAlign={'start'}>
-        //       {dataLang?.total_outside || 'total_outside'}
-        //     </RowItemTable>
-        //     <RowItemTable colSpan={0.5} textAlign={'end'} className="whitespace-nowrap">
-        //       {renderMoneyOrDash(data?.rTotal?.grand_total)}
-        //     </RowItemTable>
-        //   </ContainerTotal>
-        // }
         pagination={
           <div className="flex items-center justify-between gap-2">
             {data?.rResult?.length != 0 && (
