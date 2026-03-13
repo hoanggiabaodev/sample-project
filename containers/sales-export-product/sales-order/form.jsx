@@ -63,7 +63,7 @@ const SalesOrderForm = props => {
   const [selectedStaff, setSelectedStaff] = useState(null);
   const [flagStateChange, setFlagStateChange] = useState(false);
   const authState = useSelector(state => state.auth);
-  console.log(selectedCustomer);
+
   const [searchClient, sSearchClient] = useState(null);
 
   // Data Fetching

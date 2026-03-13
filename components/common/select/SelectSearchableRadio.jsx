@@ -1,8 +1,9 @@
+import InfoFormLabel from '@/components/common/orderManagement/InfoFormLabel';
 import { MagnifyingGlassIcon } from '@/components/icons';
 import DropdownFilledIcon from '@/components/icons/common/DropdownFilledIcon';
 import Loading from '@/components/UI/loading/loading';
 import { searchWithoutDiacritics } from '@/utils/helpers/stringHelper';
-import { Empty, Input, Select, Spin } from 'antd';
+import { Empty, Input, Select } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const { Option } = Select;
@@ -20,6 +21,7 @@ const CustomRadio = ({ checked }) => {
 const SelectSearchableRadio = ({
   isRequired = false,
   label,
+  title,
   placeholder,
   searchPlaceholder = 'Tìm kiếm',
   options = [],
@@ -113,7 +115,7 @@ const SelectSearchableRadio = ({
 
   return (
     <div className={`group flex flex-col flex-wrap items-start gap-y-2 ${className}`}>
-      {/* {label && <InfoFormLabel isRequired={isRequired} label={label} />} */}
+      {title && <InfoFormLabel isRequired={isRequired} label={title} />}
 
       <div className='w-full flex'>
         <div className='relative flex select-with-radio'>
