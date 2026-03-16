@@ -12,18 +12,18 @@ import EmptyData from '@/components/UI/emptyData';
 import InPutMoneyFormat from '@/components/UI/inputNumericFormat/inputMoneyFormat';
 import InPutNumericFormat from '@/components/UI/inputNumericFormat/inputNumericFormat';
 import { useGroupClientList } from '@/containers/clients/groups/hooks/useGroupClientList';
-import { useSaveCustomerDiscountPriceList } from '@/containers/sales-export-product/discount/hooks/useSaveCustomerDiscountPriceList';
+import { useGetDiscountPriceDetail, useImportCustomerDiscountPriceList, useSaveCustomerDiscountPriceList } from '@/containers/sales-export-product/discount/hooks/useDiscountPrice';
 import { useItemsVariant } from '@/containers/sales-export-product/sales-order/hooks/useItemsVariant';
 import { useClientCombobox } from '@/hooks/common/useClients';
 import useToast from '@/hooks/useToast';
 import { routerDiscount } from '@/routers/sellingGoods';
 import formatNumber from '@/utils/helpers/formatnumber';
-import { ConfigProvider, DatePicker } from 'antd';
+import { Button, ConfigProvider, DatePicker } from 'antd';
 import viVN from 'antd/lib/locale/vi_VN';
 import dayjs from 'dayjs';
 import { debounce } from 'lodash';
 import { useRouter } from 'next/router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PiHash } from 'react-icons/pi';
 
 const DiscountForm = (props) => {
@@ -45,11 +45,11 @@ const DiscountForm = (props) => {
   const [searchCustomer, setSearchCustomer] = useState('')
   const [searchItems, setSearchItems] = useState('')
   const [clientType, setClientType] = useState('group')
-  const [clientGroupValue, setClientGroupValue] = useState(null)
-  const [clientValue, setClientValue] = useState(null)
+  const [clientGroupValue, setClientGroupValue] = useState([])
+  const [clientValue, setClientValue] = useState([])
   const [note, setNote] = useState('')
   const [listData, setListData] = useState([])
-
+  console.log(listData)
   const { data: clientList = [] } = useClientCombobox(searchCustomer)
   const { data } = useGroupClientList({
     ...(searchGroup ? { search: searchGroup } : {}),
@@ -59,7 +59,10 @@ const DiscountForm = (props) => {
     is_discount_price: 1
   })
 
+  const { data: discountDetail } = useGetDiscountPriceDetail(id)
   const { mutateAsync: saveDiscountPriceList } = useSaveCustomerDiscountPriceList()
+  const { mutateAsync: importDiscountPriceListExcel } = useImportCustomerDiscountPriceList()
+  const fileInputRef = useRef(null)
 
   const handleSearchItems = debounce((inputValue) => {
     setSearchItems(inputValue)
@@ -72,6 +75,96 @@ const DiscountForm = (props) => {
   const handleSearchCustomer = debounce((inputValue) => {
     setSearchCustomer(inputValue)
   }, 500)
+
+  const handleDownloadTemplate = () => {
+    const url = `${process.env.NEXT_PUBLIC_URL_API}/file/discount_price/mau_import_mathang_banggia.xlsx`
+    window.open(url, '_blank')
+  }
+
+  const handleImportExcelClick = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+      fileInputRef.current.click()
+    }
+  }
+
+  const mapImportLines = (lines = []) => {
+    return lines.map((line, index) => {
+      const isPercent = String(line?.discount_type) === '1'
+      const basePrice = Number(line?.price || line?.item_price || 0)
+      const originalKey = line?.composite_item_id
+        || (line?.item_id ? `${line.item_id}__${line?.item_variation_id || ''}__${line?.type_item || ''}` : line?.item_id)
+        || index
+      const rowKey = `${originalKey}_${Date.now()}_${index}`
+
+      return {
+        id: rowKey,
+        rowKey,
+        originalKey,
+        matHang: {
+          value: rowKey,
+          label: `${line?.item_name || ''} ${line?.variant_name ? `(${line.variant_name})` : ''}`.trim(),
+          e: {
+            ...line,
+            id: line?.item_id,
+            name: line?.item_name,
+            code: line?.item_code,
+            product_variation: line?.variant_name,
+            images: line?.image || '/icon/noimagelogo.png',
+            unit_name: line?.unit_name,
+            price_sell: basePrice,
+          },
+        },
+        price: isPercent ? 0 : Number(line?.discount_value || 0),
+        discount: isPercent ? Number(line?.discount_value || 0) : 0,
+        discountType: isPercent ? 'percent' : 'price',
+        minQuantity: Number(line?.min_quantity || 0),
+        basePrice,
+      }
+    })
+  }
+
+  const handleImportExcelChange = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const validExtensions = ['.xlsx', '.xls']
+    const fileExtension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase()
+
+    if (!validExtensions.includes(fileExtension)) {
+      isShow('error', 'Vui lòng chọn file Excel (.xlsx hoặc .xls)')
+      event.target.value = ''
+      return
+    }
+
+    const maxSize = 10 * 1024 * 1024
+    if (file.size > maxSize) {
+      isShow('error', 'File không được vượt quá 10MB')
+      event.target.value = ''
+      return
+    }
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const response = await importDiscountPriceListExcel(formData)
+      if (response?.isSuccess) {
+        const nextList = mapImportLines(response?.data || response?.lines || [])
+        if (nextList.length > 0) {
+          setListData(nextList)
+        }
+        isShow('success', response?.message || 'Import thành công')
+      } else {
+        isShow('error', response?.message || 'Import thất bại')
+      }
+    } catch (error) {
+      const message = error?.response?.data?.message || 'Có lỗi xảy ra khi import file'
+      isShow('error', message)
+    } finally {
+      event.target.value = ''
+    }
+  }
 
   const groupOptions = (data?.rResult || []).map((item) => ({
     value: item?.id,
@@ -110,20 +203,71 @@ const DiscountForm = (props) => {
     },
   ]
 
+  useEffect(() => {
+    if (!discountDetail?.price_list) return
+
+    const priceList = discountDetail.price_list
+
+    setPriceCode(priceList?.price_list_code || '')
+    setPriceName(priceList?.price_list_name || '')
+    setNote(priceList?.notes || '')
+
+    const applyTypeMap = {
+      '1': 'all',
+      '2': 'client',
+      '3': 'group',
+    }
+    const nextClientType = applyTypeMap[String(priceList?.apply_type)] || 'all'
+    setClientType(nextClientType)
+
+    const nextStartDate = priceList?.start_date && priceList?.start_date !== '0000-00-00'
+      ? new Date(priceList.start_date)
+      : new Date()
+    setStartDate(nextStartDate)
+
+    const nextEndDate = priceList?.end_date && priceList?.end_date !== '0000-00-00'
+      ? new Date(priceList.end_date)
+      : null
+    setEndDate(nextEndDate)
+
+    if (nextClientType === 'group') {
+      setClientGroupValue(priceList?.customer_group_ids || [])
+      setClientValue([])
+    }
+
+    if (nextClientType === 'client') {
+      setClientValue(priceList?.customer_ids || [])
+      setClientGroupValue([])
+    }
+
+    if (nextClientType === 'all') {
+      setClientValue([])
+      setClientGroupValue([])
+    }
+
+    const nextListData = mapImportLines(priceList?.lines || [])
+
+    setListData(nextListData)
+  }, [discountDetail])
+
   const handleSelectItem = (value) => {
     const selectedItems = Array.isArray(value) ? value : value ? [value] : []
 
     setListData((prev) => {
-      const prevMap = new Map(prev.map((item) => [item?.matHang?.value, item]))
-
-      return selectedItems.map((selectedItem) => {
-        const existing = prevMap.get(selectedItem.value)
-        if (existing) return existing
-
+      const newItems = selectedItems.map((selectedItem, index) => {
         const basePrice = +selectedItem?.e?.price_sell || 0
+        const originalKey = selectedItem.value
+        // Sử dụng timestamp + index + ngẫu nhiên để tuyệt đối duy nhất
+        const rowKey = `${originalKey}_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`
+
         return {
-          id: selectedItem.value,
-          matHang: selectedItem,
+          id: rowKey,
+          rowKey,
+          originalKey,
+          matHang: {
+            ...selectedItem,
+            value: rowKey
+          },
           price: 0,
           discount: 0,
           discountType: 'price',
@@ -131,6 +275,7 @@ const DiscountForm = (props) => {
           basePrice,
         }
       })
+      return [...prev, ...newItems]
     })
   }
 
@@ -235,11 +380,17 @@ const DiscountForm = (props) => {
 
     const applyType = applyTypeMap[clientType] || 1
 
-    const customerIds = clientType === 'client' && clientValue?.value ? [clientValue.value] : []
-    const customerGroupIds = clientType === 'group' && clientGroupValue?.value ? [clientGroupValue.value] : []
+    const customerIds = clientType === 'client' && Array.isArray(clientValue) ? clientValue : []
+    const customerGroupIds = clientType === 'group' && Array.isArray(clientGroupValue) ? clientGroupValue : []
 
     const lines = listData.map((item) => {
-      const typeItem = String(item?.matHang?.value || '').split('__').pop() || ''
+      const originalKey = item?.originalKey || ''
+      const originalKeyParts = String(originalKey).split('__')
+      const typeItem = originalKeyParts.length > 1
+        ? originalKeyParts.pop()
+        : (item?.matHang?.e?.type_item || '')
+      const itemId = originalKey || item?.matHang?.e?.id || ''
+
       const discountType = item?.discountType === 'percent' ? 1 : 2
       const discountValue = item?.discountType === 'percent'
         ? Number(item?.discount || 0)
@@ -247,7 +398,7 @@ const DiscountForm = (props) => {
 
       return {
         type_item: typeItem,
-        item_id: item?.matHang?.value,
+        item_id: itemId,
         min_quantity: Number(item?.minQuantity || 0),
         discount_type: discountType,
         discount_value: discountValue,
@@ -255,6 +406,7 @@ const DiscountForm = (props) => {
     })
 
     return {
+      ...(id ? { id } : {}),
       price_list_code: priceCode?.trim(),
       price_list_name: priceName?.trim(),
       apply_type: applyType,
@@ -271,8 +423,8 @@ const DiscountForm = (props) => {
   const handleSave = async () => {
     const isPriceCodeValid = !!priceCode?.trim()
     const isPriceNameValid = !!priceName?.trim()
-    const isClientGroupValid = clientType !== 'group' || !!clientGroupValue?.value
-    const isClientValid = clientType !== 'client' || !!clientValue?.value
+    const isClientGroupValid = clientType !== 'group' || (Array.isArray(clientGroupValue) && clientGroupValue.length > 0)
+    const isClientValid = clientType !== 'client' || (Array.isArray(clientValue) && clientValue.length > 0)
     const isEndDateValid = !endDate || dayjs(endDate).isAfter(dayjs(startDate), 'day')
 
     setErrPriceCode(!isPriceCodeValid)
@@ -307,6 +459,31 @@ const DiscountForm = (props) => {
       onExit={() => router.back()}
       onSave={handleSave}
       loading={false}
+      buttonAction={
+        <div className='flex flex-wrap items-center justify-end gap-2'>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.xls"
+            className="hidden"
+            onChange={handleImportExcelChange}
+          />
+          <Button
+            type="default"
+            onClick={handleDownloadTemplate}
+            className="!border-blue-fmrp !text-blue-fmrp hover:!border-blue-fmrp"
+          >
+            Tải file mẫu
+          </Button>
+          <Button
+            type="primary"
+            onClick={handleImportExcelClick}
+            className="!bg-blue-fmrp hover:!bg-blue-fmrp/80"
+          >
+            Import excel
+          </Button>
+        </div>
+      }
       leftContent={
         <>
           <div className='flex items-center justify-between'>
@@ -355,7 +532,7 @@ const DiscountForm = (props) => {
 
                         return (
                           <div
-                            key={e?.id?.toString()}
+                            key={(e?.rowKey || e?.id || index)?.toString()}
                             className={`grid grid-cols-24 gap-2 items-center py-2 ${isLast ? '' : 'border-b border-[#F3F3F4]'
                               }`}
                           >
@@ -368,7 +545,10 @@ const DiscountForm = (props) => {
                               <div className="flex flex-col gap-1">
                                 <span className="font-semibold responsive-text-sm text-brand-color">{option?.e?.name}</span>
                                 <span className="responsive-text-xs text-neutral-03">
-                                  {option?.e?.code}: {option?.e?.product_variation}
+                                  <span className='text-blue-fmrp'>
+                                    {option?.e?.code}{" "}
+                                  </span>
+                                  - {option?.e?.product_variation}
                                 </span>
                                 <span className="responsive-text-xs text-neutral-03">ĐVT: {option?.e?.unit_name}</span>
                               </div>
@@ -441,7 +621,7 @@ const DiscountForm = (props) => {
                             <div className="col-span-3 text-right responsive-text-sm">{formatNumber(finalPrice)}</div>
                             <div className='col-span-1 flex items-center justify-center'>
                               <ButtonDelete onDelete={() => {
-                                setListData((prev) => prev.filter((item) => item?.id !== e?.id))
+                                setListData((prev) => prev.filter((item) => item?.rowKey !== e?.rowKey))
                               }} />
                             </div>
                           </div>
@@ -561,9 +741,9 @@ const DiscountForm = (props) => {
                   placeholder="Chọn nhóm khách hàng"
                   options={groupOptions}
                   value={clientGroupValue}
+                  mode="multiple"
                   onChange={(value) => {
-                    const newValue = groupOptions.find((item) => item.value === value)
-                    setClientGroupValue(newValue)
+                    setClientGroupValue(value)
                     setErrClientGroup(false)
                   }}
                   isError={errClientGroup}
@@ -580,9 +760,9 @@ const DiscountForm = (props) => {
                   placeholder="Chọn khách hàng"
                   options={clientOptions}
                   value={clientValue}
+                  mode="multiple"
                   onChange={(value) => {
-                    const newValue = clientOptions.find((item) => item.value === value)
-                    setClientValue(newValue)
+                    setClientValue(value)
                     setErrClient(false)
                   }}
                   isError={errClient}

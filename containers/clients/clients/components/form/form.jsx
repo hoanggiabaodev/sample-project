@@ -4,7 +4,7 @@ import useToast from "@/hooks/useToast";
 import { isAllowedNumberThanWarning } from "@/utils/helpers/common";
 import Select from "react-select";
 
-const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion }) => {
+const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion, dataChar }) => {
   const isShow = useToast();
   const { data: dataProvince = [] } = useProvinceNew(true);
   const { data: dataWard = [] } = useWardNew(isState.valueCt?.value, !!isState.valueCt?.value);
@@ -159,6 +159,43 @@ const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion }) => {
               </label>
             )}
           </div>
+          <label className="text-[#344054] font-normal text-sm mb-1 ">
+            {dataLang?.client_popup_char || 'client_popup_char'}
+          </label>
+          <Select
+            closeMenuOnSelect={false}
+            placeholder={dataLang?.client_popup_char || 'client_popup_char'}
+            options={dataChar}
+            isSearchable={true}
+            onChange={(e) => queryState({ valueChar: e })}
+            isMulti
+            value={isState.valueChar}
+            maxMenuHeight="200px"
+            isClearable={true}
+            theme={(theme) => ({
+              ...theme,
+              colors: {
+                ...theme.colors,
+                primary25: "#EBF5FF",
+                primary50: "#92BFF7",
+                primary: "#0F4F9E",
+              },
+            })}
+            noOptionsMessage={() => "Không có dữ liệu"}
+            menuPortalTarget={document.body}
+            styles={{
+              placeholder: (base) => ({
+                ...base,
+                color: "#cbd5e1",
+              }),
+              menuPortal: (base) => ({
+                ...base,
+                zIndex: 9999,
+                position: "absolute",
+              }),
+            }}
+            className={` placeholder:text-slate-300 w-full  text-[#52575E] font-normal border outline-none mb-2 rounded-[5.5px] bg-white border-none xl:text-base text-[14.5px]`}
+          />
           <label className="text-[#344054] font-normal text-sm mb-1 ">
             Khu vực khách hàng
           </label>

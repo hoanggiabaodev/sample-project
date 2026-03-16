@@ -14,13 +14,11 @@ import {
 import {
   LayOutTableDynamic
 } from "@/components/UI/common/layout";
-import AvatarText from "@/components/UI/common/user/AvatarText";
 import AvatarStack from "@/components/UI/common/user/AvatarStack";
 import DropdowLimit from "@/components/UI/dropdowLimit/dropdowLimit";
 import ExcelFileComponent from "@/components/UI/filterComponents/excelFilecomponet";
 import SearchComponent from "@/components/UI/filterComponents/searchComponent";
 import SelectComponent from "@/components/UI/filterComponents/selectComponent";
-import ImageErrors from "@/components/UI/imageErrors";
 import Loading from "@/components/UI/loading/loading";
 import MultiValue from "@/components/UI/mutiValue/multiValue";
 import NoData from "@/components/UI/noData/nodata";
@@ -40,7 +38,6 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
-import { Tooltip } from "react-tippy";
 import Popup_dskh from "./components/popup/popupAdd";
 import Popup_chitiet from "./components/popup/popupDetail";
 import { useClientGroup } from "./hooks/useClientGroup";
@@ -336,7 +333,6 @@ const Client = (props) => {
         table={
           <div className="flex flex-col h-full">
             <div className="w-full items-center flex justify-between gap-2">
-              {/* <div className="bg-slate-100 w-full rounded-t-lg items-center grid grid-cols-6 2xl:xl:p-2 xl:p-1.5 p-1.5"> */}
               <div className="flex gap-3 items-center w-full">
                 <SearchComponent
                   dataLang={dataLang}
@@ -352,20 +348,50 @@ const Client = (props) => {
                   placeholder={
                     dataLang?.price_quote_branch || "price_quote_branch"
                   }
-                  colSpan={3}
                   components={{ MultiValue }}
                   isMulti={true}
                   closeMenuOnSelect={false}
+                  className='min-w-[180px]'
                 />
                 <SelectComponent
                   options={listArea}
                   onChange={(e) => queryState({ idArea: e })}
                   value={isState.idArea}
                   placeholder="Khu vực"
-                  colSpan={3}
                   components={{ MultiValue }}
                   isMulti={true}
                   closeMenuOnSelect={false}
+                  className='min-w-[180px]'
+                />
+                <SelectComponent
+                  options={listArea}
+                  onChange={(e) => queryState({ idArea: e })}
+                  value={isState.idArea}
+                  placeholder="Nhóm"
+                  components={{ MultiValue }}
+                  isMulti={true}
+                  closeMenuOnSelect={false}
+                  className='min-w-[180px]'
+                />
+                <SelectComponent
+                  options={listArea}
+                  onChange={(e) => queryState({ idArea: e })}
+                  value={isState.idArea}
+                  placeholder="Nhân viên phụ trách"
+                  components={{ MultiValue }}
+                  isMulti={true}
+                  closeMenuOnSelect={false}
+                  className='min-w-[180px]'
+                />
+                <SelectComponent
+                  options={listArea}
+                  onChange={(e) => queryState({ idArea: e })}
+                  value={isState.idArea}
+                  placeholder="Nhân viên khu vực"
+                  components={{ MultiValue }}
+                  isMulti={true}
+                  closeMenuOnSelect={false}
+                  className='min-w-[180px]'
                 />
               </div>
               <div className="flex items-center justify-end space-x-2">
