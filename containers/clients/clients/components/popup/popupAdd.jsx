@@ -406,7 +406,7 @@ const Popup_dskh = props => {
           <form onSubmit={_HandleSubmit.bind(this)} className=''>
             {tab === 0 && (
               <Customscrollbar className='3xl:h-[600px]  2xl:h-[470px] xl:h-[380px] lg:h-[350px] h-[400px]'>
-                <Form dataLang={props.dataLang} dataGroup={dataGroup} isState={isState} queryState={queryState} dataRegion={dataRegion} />
+                <Form dataLang={props.dataLang} dataGroup={dataGroup} isState={isState} queryState={queryState} dataRegion={dataRegion} dataChar={dataChar} />
               </Customscrollbar>
             )}
             {tab === 1 && (

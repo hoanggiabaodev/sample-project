@@ -1,19 +1,14 @@
 import apiDeliveryReceipt from '@/Api/apiSalesExportProduct/deliveryReceipt/apiDeliveryReceipt'
-import { BtnAction } from '@/components/UI/BtnAction'
-import TabFilter from '@/components/UI/TabFilter'
 import Breadcrumb from '@/components/UI/breadcrumb/BreadcrumbCustom'
 import OnResetData from '@/components/UI/btnResetData/btnReset'
-import ButtonWarehouse from '@/components/UI/btnWarehouse/btnWarehouse'
 import ButtonAddNew from '@/components/UI/button/buttonAddNew'
 import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination'
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar'
-import { TagColorProduct } from '@/components/UI/common/Tag/TagStatus'
 import { EmptyExprired } from '@/components/UI/common/EmptyExprired'
 import { ColumnTable, HeaderTable, RowItemTable, RowTable } from '@/components/UI/common/Table'
-import { ContainerTotal, LayOutTableDynamic } from '@/components/UI/common/layout'
-import CustomAvatar from '@/components/UI/common/user/CustomAvatar'
+import { TagColorProduct } from '@/components/UI/common/Tag/TagStatus'
+import { LayOutTableDynamic } from '@/components/UI/common/layout'
 import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit'
-import DateToDateComponent from '@/components/UI/filterComponents/dateTodateComponent'
 import ExcelFileComponent from '@/components/UI/filterComponents/excelFilecomponet'
 import SearchComponent from '@/components/UI/filterComponents/searchComponent'
 import SelectComponent from '@/components/UI/filterComponents/selectComponent'
@@ -24,7 +19,6 @@ import PopupConfim from '@/components/UI/popupConfim/popupConfim'
 import { CONFIRMATION_OF_CHANGES, TITLE_STATUS } from '@/constants/changeStatus/changeStatus'
 import { FORMAT_MOMENT } from '@/constants/formatDate/formatDate'
 import { WARNING_STATUS_ROLE } from '@/constants/warningStatus/warningStatus'
-import { useBranchList } from '@/hooks/common/useBranch'
 import { useClientCombobox } from '@/hooks/common/useClients'
 import useSetingServer from '@/hooks/useConfigNumber'
 import { useLimitAndTotalItems } from '@/hooks/useLimitAndTotalItems'
@@ -34,6 +28,7 @@ import useStatusExprired from '@/hooks/useStatusExprired'
 import useTab from '@/hooks/useTab'
 import useToast from '@/hooks/useToast'
 import { useToggle } from '@/hooks/useToggle'
+import { routerDiscount } from '@/routers/sellingGoods'
 import { formatMoment } from '@/utils/helpers/formatMoment'
 import formatMoneyConfig from '@/utils/helpers/formatMoney'
 import { Grid6 } from 'iconsax-react'
@@ -43,22 +38,16 @@ import { useRouter } from 'next/router'
 import React, { useEffect, useState } from 'react'
 import 'react-datepicker/dist/react-datepicker.css'
 import { useSelector } from 'react-redux'
-// import PopupDetailProduct from '../sales-order/components/PopupDetailProduct'
-import { useDeliveryReceipCombobox } from './hooks/useDeliveryReceipCombobox'
-import { useDeliveryReceiptFilterbar } from './hooks/useDeliveryReceiptFilterbar'
-import { useDeliveryReceiptList } from './hooks/useDeliveryReceiptList'
-import ProgressCircle from '@/containers/manufacture/productions-orders/components/ui/ProgressCircle'
-import { routerDiscount } from '@/routers/sellingGoods'
-import { ButtonEdit } from '../../../components/UI/button/buttonEdit'
 import { ButtonDelete } from '../../../components/UI/button/buttonDelete'
-import { useGetDiscountPriceList } from './hooks/useDiscountPrice'
+import { ButtonEdit } from '../../../components/UI/button/buttonEdit'
+import { useChangeStatusDiscountPriceList, useDeleteDiscountPriceList, useGetDiscountPriceList } from './hooks/useDiscountPrice'
+import { useGroupClientList } from '@/containers/clients/groups/hooks/useGroupClientList'
 
 const initialState = {
   keySearch: '',
-  keySearchCode: '',
   keySearchClient: '',
+  keySearchGroup: '',
   idBranch: null,
-  idDelivery: null,
   idCustomer: null,
   refreshing: false,
   valueDate: { startDate: null, endDate: null },
@@ -76,40 +65,53 @@ const Discount = (props) => {
   const dataSeting = useSetingServer()
   const { paginate } = usePagination()
   const statusExprired = useStatusExprired()
+
   const [checkedWare, sCheckedWare] = useState({})
   const [isState, sIsState] = useState(initialState)
+
   const { handleTab: _HandleSelectTab } = useTab('-1')
   const { isOpen, isKeyState, handleQueryId } = useToggle()
   const { limit, updateLimit: sLimit } = useLimitAndTotalItems()
   const queryState = (key) => sIsState((prev) => ({ ...prev, ...key }))
+  
   const { is_admin: role, permissions_current: auth } = useSelector((state) => state.auth)
-  const { checkAdd, checkExport } = useActionRole(auth, 'deliveryReceipt')
+  const { checkExport } = useActionRole(auth, 'deliveryReceipt')
 
   const params = {
     limit: limit,
     search: isState.keySearch,
     page: router.query?.page || 1,
-    status: router.query?.tab ? router.query?.tab : -1,
-    branch_id: isState.idBranch != null ? isState.idBranch.value : null,
-    delivery_id: isState.idDelivery != null ? isState.idDelivery?.value : null,
-    customer_id: isState.idCustomer != null ? isState.idCustomer.value : null,
-    start_date: isState.valueDate?.startDate != null ? isState.valueDate?.startDate : null,
-    end_date: isState.valueDate?.endDate != null ? isState.valueDate?.endDate : null,
+    customer_ids: Array.isArray(isState.idCustomer)
+      ? isState.idCustomer.map((item) => item?.value)
+      : isState.idCustomer != null
+        ? [isState.idCustomer.value]
+        : null,
+    customer_group_ids: Array.isArray(isState.idBranch)
+      ? isState.idBranch.map((item) => item?.value)
+      : isState.idBranch != null
+        ? [isState.idBranch.value]
+        : null,
   }
 
-  const { data: listBranch = [] } = useBranchList({})
-  // const { data, isFetching, refetch } = useDeliveryReceiptList(params)
   const { data: listClient = [] } = useClientCombobox(isState.keySearchClient)
-  const { data: listDelivery = [] } = useDeliveryReceipCombobox(isState.keySearchCode)
-  const { data: dataFilterbar, refetch: refetchFilterBar } = useDeliveryReceiptFilterbar(params)
+  const { data: listGroupClientData } = useGroupClientList({
+    ...(isState.keySearchGroup ? { search: isState.keySearchGroup } : {}),
+  })
+
+  const listGroupClient = (listGroupClientData?.rResult || []).map((item) => ({
+    value: item?.id,
+    label: item?.name,
+  }))
   const { data, isFetching, refetch } = useGetDiscountPriceList(params)
-  console.log(data)
+  const { mutateAsync: changeStatusDiscountPriceList } = useChangeStatusDiscountPriceList()
+  const { mutateAsync: deleteDiscountPriceList } = useDeleteDiscountPriceList()
+
   const handleSearchApiClient = debounce(async (value) => {
     queryState({ keySearchClient: value })
   }, 500)
 
-  const handleSearchApiOrders = debounce(async (value) => {
-    queryState({ keySearchCode: value })
+  const handleSearchApiGroup = debounce(async (value) => {
+    queryState({ keySearchGroup: value })
   }, 500)
 
   const handleOnChangeKeySearch = debounce(({ target: { value } }) => {
@@ -125,6 +127,11 @@ const Discount = (props) => {
   const formatMoney = (number) => {
     return formatMoneyConfig(+number, dataSeting)
   }
+
+  const confirmTitle = isKeyState?.type === 'delete' ? 'Xác nhận xóa' : TITLE_STATUS
+  const confirmSubtitle = isKeyState?.type === 'delete'
+    ? 'Bạn có chắc chắn muốn xóa bảng giá này không?'
+    : CONFIRMATION_OF_CHANGES
 
   // excel
   const multiDataSet = [
@@ -235,7 +242,7 @@ const Discount = (props) => {
     },
   ]
 
-  const handleSaveStatus = () => {
+  const handleSaveStatus = async () => {
     if (isKeyState?.type === 'browser') {
       const checked = isKeyState.value.target.checked
       const warehousemanId = isKeyState.value.target.value
@@ -247,6 +254,14 @@ const Discount = (props) => {
       }
       sCheckedWare(dataChecked)
       queryState({ data: [...data?.rResult] })
+    }
+
+    if (isKeyState?.type === 'change-status' && isKeyState?.id) {
+      await handleChangeStatus(isKeyState.id)
+    }
+
+    if (isKeyState?.type === 'delete' && isKeyState?.id) {
+      await handleDeleteDiscountPriceList(isKeyState.id)
     }
 
     handleQueryId({ status: false })
@@ -275,6 +290,33 @@ const Discount = (props) => {
     }
   }
 
+  const handleChangeStatus = async (id) => {
+    try {
+      const response = await changeStatusDiscountPriceList(id)
+      if (response?.isSuccess) {
+        isShow('success', response?.message || 'Cập nhật trạng thái thành công')
+        await refetch()
+      } else {
+        isShow('error', response?.message || 'Cập nhật trạng thái thất bại')
+      }
+    } catch (error) {
+      isShow('error', 'Có lỗi xảy ra, vui lòng thử lại')
+    }
+  }
+
+  const handleDeleteDiscountPriceList = async (id) => {
+    try {
+      const response = await deleteDiscountPriceList(id)
+      if (response?.isSuccess) {
+        isShow('success', response?.message || 'Xóa bảng giá thành công')
+        await refetch()
+      } else {
+        isShow('error', response?.message || 'Xóa bảng giá thất bại')
+      }
+    } catch (error) {
+      isShow('error', 'Có lỗi xảy ra, vui lòng thử lại')
+    }
+  }
   useEffect(() => {
     isState.onSending && _ServerSending()
   }, [isState.onSending])
@@ -321,81 +363,31 @@ const Discount = (props) => {
             />
           </>
         }
-        fillterTab={
-          <>
-            {dataFilterbar &&
-              dataFilterbar?.map((e) => {
-                return (
-                  <TabFilter
-                    key={e?.id}
-                    dataLang={dataLang}
-                    onClick={_HandleSelectTab.bind(this, `${e?.id}`)}
-                    total={e?.count}
-                    active={e?.id}
-                  >
-                    {e?.name}
-                  </TabFilter>
-                )
-              })}
-          </>
-        }
         table={
           <div className="flex flex-col h-full">
             <div className="w-full items-center flex justify-between gap-2">
               <div className="flex gap-3 items-center w-full">
                 <SearchComponent
                   colSpan={1}
+                  alwaysOpen
                   dataLang={dataLang}
                   placeholder={dataLang?.branch_search}
                   onChange={handleOnChangeKeySearch.bind(this)}
                 />
-                <DateToDateComponent
-                  colSpan={1}
-                  value={isState.valueDate}
-                  onChange={(e) => queryState({ valueDate: e })}
-                />
                 <SelectComponent
-                  options={[
-                    {
-                      value: '',
-                      label: dataLang?.price_quote_branch || 'price_quote_branch',
-                      isDisabled: true,
-                    },
-                    ...listBranch,
-                  ]}
+                  options={listGroupClient}
                   onChange={(e) => queryState({ idBranch: e })}
                   value={isState.idBranch}
-                  placeholder={dataLang?.price_quote_branch || 'price_quote_branch'}
-                  isClearable={true}
-                  colSpan={1}
-                />
-                <SelectComponent
-                  options={[
-                    {
-                      value: '',
-                      label: dataLang?.delivery_receipt_code || 'delivery_receipt_code',
-                      isDisabled: true,
-                    },
-                    ...listDelivery,
-                  ]}
                   onInputChange={(e) => {
-                    handleSearchApiOrders(e)
+                    handleSearchApiGroup(e)
                   }}
-                  onChange={(e) => queryState({ idDelivery: e })}
-                  value={isState.idDelivery}
-                  placeholder={dataLang?.delivery_receipt_code || 'delivery_receipt_code'}
+                  placeholder={"Nhóm khách hàng"}
                   isClearable={true}
+                  isMulti={true}
                   colSpan={1}
                 />
                 <SelectComponent
-                  options={[
-                    {
-                      value: '',
-                      label: dataLang?.price_quote_customer || 'price_quote_customer',
-                      isDisabled: true,
-                    },
-                    ...listClient,
-                  ]}
+                  options={listClient}
                   onChange={(e) => queryState({ idCustomer: e })}
                   value={isState.idCustomer}
                   onInputChange={(e) => {
@@ -403,12 +395,13 @@ const Discount = (props) => {
                   }}
                   placeholder={dataLang?.price_quote_customer || 'price_quote_customer'}
                   isClearable={true}
+                  isMulti={true}
                   colSpan={1}
                 />
               </div>
               <div className="col-span-1 xl:col-span-2 lg:col-span-2">
                 <div className="flex items-center justify-end gap-2">
-                  <OnResetData onClick={refetch.bind(this)} sOnFetching={(e) => { }} />
+                  <OnResetData onClick={refetch.bind(this)} sOnFetching={() => { }} />
                   {role == true || checkExport ? (
                     <div className={``}>
                       {data?.rResult?.length > 0 && (
@@ -437,22 +430,22 @@ const Discount = (props) => {
                 <ColumnTable colSpan={0.5} textAlign={'center'}>
                   {dataLang?.stt || 'stt'}
                 </ColumnTable>
-                <ColumnTable colSpan={2}>
+                <ColumnTable colSpan={1.5}>
                   Mã bảng giá
                 </ColumnTable>
-                <ColumnTable colSpan={2}>
+                <ColumnTable colSpan={2.5}>
                   Tên bảng giá
                 </ColumnTable>
                 <ColumnTable colSpan={2}>
                   Chi tiết đối tượng
                 </ColumnTable>
-                <ColumnTable colSpan={2}>
+                <ColumnTable colSpan={2.5}>
                   Nhóm khách hàng
                 </ColumnTable>
                 <ColumnTable colSpan={2}>
                   Thời gian hiệu lực
                 </ColumnTable>
-                <ColumnTable colSpan={1.5}>
+                <ColumnTable colSpan={1} textAlign={'center'}>
                   Trạng thái
                 </ColumnTable>
                 <ColumnTable textAlign='center'>
@@ -469,10 +462,10 @@ const Discount = (props) => {
                         <RowItemTable colSpan={0.5} textAlign={'center'}>
                           {index + 1}
                         </RowItemTable>
-                        <RowItemTable colSpan={2} textAlign="left">
+                        <RowItemTable colSpan={1.5} textAlign="left">
                           {e.price_list_code}
                         </RowItemTable>
-                        <RowItemTable colSpan={2}>
+                        <RowItemTable colSpan={2.5}>
                           {e.price_list_name}
                         </RowItemTable>
                         <RowItemTable colSpan={2} textAlign={'left'}>
@@ -482,28 +475,47 @@ const Discount = (props) => {
                               e.apply_type == 3
                                 ? 'Nhóm khách hàng'
                                 : e.apply_type == 2
-                                ? 'Khách hàng'
-                                : 'Tất cả'
+                                  ? 'Khách hàng'
+                                  : 'Tất cả'
                             }
                             dataKey={e.apply_type == 3 ? 2 : e.apply_type == 2 ? 1 : 0}
                           />
                         </RowItemTable>
-                        <RowItemTable colSpan={2} textAlign={'left'}>
-                          {e.name_address_delivery}
+                        <RowItemTable colSpan={2.5} textAlign={'left'}>
+                          {(() => {
+                            const groups = Array.isArray(e.customer_group_names) ? e.customer_group_names : []
+                            const customers = Array.isArray(e.customer_names) ? e.customer_names : []
+                            const names = e.apply_type == 3 ? groups : e.apply_type == 2 ? customers : []
+
+                            return names.length ? names.join(', ') : ''
+                          })()}
                         </RowItemTable>
                         <RowItemTable colSpan={2}>
                           {e?.start_date != null ? formatMoment(e?.start_date, FORMAT_MOMENT.DATE_SLASH_LONG) : ''}
                           {e?.end_date && e?.end_date !== "0000-00-00" ? ` - ${formatMoment(e?.end_date, FORMAT_MOMENT.DATE_SLASH_LONG)}` : ''}
                         </RowItemTable>
-                        <RowItemTable colSpan={1.5} textAlign={'left'} className="flex items-center space-x-1">
-                          bật/tắt
+                        <RowItemTable colSpan={1} textAlign={'center'} className="flex items-center justify-center">
+                          <label
+                            htmlFor={e.id}
+                            className="relative inline-flex items-center cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              className="sr-only peer"
+                              value={e.active}
+                              id={e.id}
+                              checked={e.is_active == "0" ? false : true}
+                              onChange={(event) => handleQueryId({ status: true, initialKey: { type: 'change-status', id: e?.id, value: event } })}
+                            />
+                            <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-2 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                          </label>
                         </RowItemTable>
                         <RowItemTable colSpan={1} className="flex items-center justify-center gap-1">
                           <ButtonEdit
-                          // onClick={() => isShow("error", WARNING_STATUS_ROLE)}
+                            onClick={() => router.push({ pathname: routerDiscount.form, query: { id: e?.id } })}
                           />
                           <ButtonDelete
-                          // onClick={() => setDeleteId(e.id)}
+                            onClick={() => handleQueryId({ status: true, initialKey: { type: 'delete', id: e?.id } })}
                           />
                         </RowItemTable>
                       </RowTable>
@@ -536,8 +548,8 @@ const Discount = (props) => {
         dataLang={dataLang}
         type="warning"
         nameModel={'deliveryReceipt'}
-        title={TITLE_STATUS}
-        subtitle={CONFIRMATION_OF_CHANGES}
+        title={confirmTitle}
+        subtitle={confirmSubtitle}
         isOpen={isOpen}
         save={handleSaveStatus}
         cancel={() => handleQueryId({ status: false })}
