@@ -102,7 +102,7 @@ const DiscountForm = (props) => {
         rowKey,
         originalKey,
         matHang: {
-          value: rowKey,
+          value: originalKey,
           label: `${line?.item_name || ''} ${line?.variant_name ? `(${line.variant_name})` : ''}`.trim(),
           e: {
             ...line,
@@ -254,11 +254,24 @@ const DiscountForm = (props) => {
     const selectedItems = Array.isArray(value) ? value : value ? [value] : []
 
     setListData((prev) => {
-      const newItems = selectedItems.map((selectedItem, index) => {
-        const basePrice = +selectedItem?.e?.price_sell || 0
+      const prevByKey = new Map(prev.map((item) => [item.originalKey, item]))
+
+      return selectedItems.map((selectedItem, index) => {
         const originalKey = selectedItem.value
-        // Sử dụng timestamp + index + ngẫu nhiên để tuyệt đối duy nhất
-        const rowKey = `${originalKey}_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`
+        const existing = prevByKey.get(originalKey)
+
+        if (existing) {
+          return {
+            ...existing,
+            matHang: {
+              ...selectedItem,
+              value: originalKey,
+            },
+          }
+        }
+
+        const basePrice = +selectedItem?.e?.price_sell || 0
+        const rowKey = `${originalKey}_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 11)}`
 
         return {
           id: rowKey,
@@ -266,7 +279,7 @@ const DiscountForm = (props) => {
           originalKey,
           matHang: {
             ...selectedItem,
-            value: rowKey
+            value: originalKey,
           },
           price: 0,
           discount: 0,
@@ -275,7 +288,6 @@ const DiscountForm = (props) => {
           basePrice,
         }
       })
-      return [...prev, ...newItems]
     })
   }
 
@@ -504,13 +516,13 @@ const DiscountForm = (props) => {
             <EmptyData />
           ) : (
             <div>
-              <div className="grid grid-cols-24 gap-2 items-center sticky top-0 z-10 mb-2 border-b border-gray-100">
+              <div className="grid grid-cols-18 gap-2 items-center sticky top-0 z-10 mb-2 border-b border-gray-100">
                 <TableHeader className="col-span-7">{dataLang?.import_from_items || 'import_from_items'}</TableHeader>
                 <TableHeader className="col-span-3">Loại</TableHeader>
                 <TableHeader className="text-center col-span-4">Giá trị</TableHeader>
                 <TableHeader className="text-center col-span-3">SL tối thiểu</TableHeader>
-                <TableHeader className="text-right col-span-3">Giá gốc</TableHeader>
-                <TableHeader className="text-right col-span-3">Giá sau CK</TableHeader>
+                {/* <TableHeader className="text-right col-span-3">Giá gốc</TableHeader> */}
+                {/* <TableHeader className="text-right col-span-3">Giá sau CK</TableHeader> */}
                 <TableHeader className="text-right">
                 </TableHeader>
               </div>
@@ -524,16 +536,16 @@ const DiscountForm = (props) => {
                       {listData?.map((e, index) => {
                         const option = e?.matHang
                         const isLast = index === listData.length - 1
-                        const basePrice = e?.basePrice ?? 0
-                        const discountAmount = e?.discountType === 'price'
-                          ? Number(e?.price || 0)
-                          : basePrice * (Number(e?.discount || 0) / 100)
-                        const finalPrice = Math.max(basePrice - discountAmount, 0)
+                        // const basePrice = e?.basePrice ?? 0
+                        // const discountAmount = e?.discountType === 'price'
+                        //   ? Number(e?.price || 0)
+                        //   : basePrice * (Number(e?.discount || 0) / 100)
+                        // const finalPrice = Math.max(basePrice - discountAmount, 0)
 
                         return (
                           <div
                             key={(e?.rowKey || e?.id || index)?.toString()}
-                            className={`grid grid-cols-24 gap-2 items-center py-2 ${isLast ? '' : 'border-b border-[#F3F3F4]'
+                            className={`grid grid-cols-18 gap-2 items-center py-2 ${isLast ? '' : 'border-b border-[#F3F3F4]'
                               }`}
                           >
                             <div className="col-span-7 flex items-center gap-2">
@@ -617,8 +629,8 @@ const DiscountForm = (props) => {
                                 />
                               </div>
                             </div>
-                            <div className="col-span-3 text-right responsive-text-sm">{formatNumber(basePrice)}</div>
-                            <div className="col-span-3 text-right responsive-text-sm">{formatNumber(finalPrice)}</div>
+                            {/* <div className="col-span-3 text-right responsive-text-sm">{formatNumber(basePrice)}</div> */}
+                            {/* <div className="col-span-3 text-right responsive-text-sm">{formatNumber(finalPrice)}</div> */}
                             <div className='col-span-1 flex items-center justify-center'>
                               <ButtonDelete onDelete={() => {
                                 setListData((prev) => prev.filter((item) => item?.rowKey !== e?.rowKey))

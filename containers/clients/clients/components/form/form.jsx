@@ -159,7 +159,7 @@ const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion, dataChar }
               </label>
             )}
           </div>
-          <label className="text-[#344054] font-normal text-sm mb-1 ">
+          {/* <label className="text-[#344054] font-normal text-sm mb-1 ">
             {dataLang?.client_popup_char || 'client_popup_char'}
           </label>
           <Select
@@ -195,7 +195,7 @@ const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion, dataChar }
               }),
             }}
             className={` placeholder:text-slate-300 w-full  text-[#52575E] font-normal border outline-none mb-2 rounded-[5.5px] bg-white border-none xl:text-base text-[14.5px]`}
-          />
+          /> */}
           <label className="text-[#344054] font-normal text-sm mb-1 ">
             Khu vực khách hàng
           </label>
