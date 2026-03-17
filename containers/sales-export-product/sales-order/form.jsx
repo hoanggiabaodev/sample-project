@@ -11,6 +11,7 @@ import TableHeader from '@/components/common/orderManagement/TableHeader';
 import SelectWithSort from '@/components/common/select/SelectWithSort';
 import { CalendarIcon } from '@/components/icons';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
+import { TagColorProduct } from '@/components/UI/common/Tag/TagStatus';
 import EmptyData from '@/components/UI/emptyData';
 import InPutMoneyFormat from '@/components/UI/inputNumericFormat/inputMoneyFormat';
 import InPutNumericFormat from '@/components/UI/inputNumericFormat/inputNumericFormat';
@@ -48,23 +49,58 @@ import { FiUser } from 'react-icons/fi';
 import { LuBriefcase } from 'react-icons/lu';
 import { PiHash, PiMapPinLight } from 'react-icons/pi';
 import { useSelector } from 'react-redux';
+import { useDebounce } from 'use-debounce';
 import { v4 as uuidv4 } from 'uuid';
-import { TagColorProduct } from '@/components/UI/common/Tag/TagStatus';
+import { useCalculateItemPrice, useGetValidPriceLists } from '../discount/hooks/useDiscountPrice';
 
 dayjs.extend(customParseFormat);
 dayjs.locale('vi');
 
 const SalesOrderForm = props => {
+  const router = useRouter();
+  const isShow = useToast();
+  const dataSeting = useSetingServer();
+  const id = router.query?.id;
+  const dataLang = props?.dataLang;
+  const authState = useSelector(state => state.auth);
+
   const [showMoreInfo, setShowMoreInfo] = useState(false);
   const [idProductSale, setIdProductSale] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [selectedPersonalContact, setSelectedPersonalContact] = useState(null);
   const [selectedStaff, setSelectedStaff] = useState(null);
+  const [selectedValidPriceList, setSelectedValidPriceList] = useState(null);
   const [flagStateChange, setFlagStateChange] = useState(false);
-  const authState = useSelector(state => state.auth);
-
+  const [onFetchingItemsAll, setOnFetchingItemsAll] = useState(false);
+  const [onFetchingItem, setOnFetchingItem] = useState(false);
+  const [onSending, setOnSending] = useState(false);
+  const [option, setOption] = useState([]);
+  const [dataItems, setDataItems] = useState([]);
+  const [note, setNote] = useState('');
+  const [codeProduct, setCodeProduct] = useState('');
+  const [totalTax, setTotalTax] = useState();
+  const [totalDiscount, setTotalDiscount] = useState(0);
+  const [startDate, setStartDate] = useState(dayjs().toDate());
+  const [deliveryDate, setDeliveryDate] = useState(null);
+  const [customer, setCustomer] = useState(null);
+  const [contactPerson, setContactPerson] = useState(null);
+  const [staff, setStaff] = useState(null);
+  const [validPriceList, setValidPriceList] = useState(null);
+  const [quote, setQuote] = useState(null);
+  const [branch, setBranch] = useState(null);
+  const [errDate, setErrDate] = useState(false);
+  const [errCustomer, sErrCustomer] = useState(false);
+  const [errStaff, setErrStaff] = useState(false);
+  const [errQuote, setErrQuote] = useState(false);
+  const [errValidPriceList, setErrValidPriceList] = useState(false);
+  const [errDeliveryDate, setErrDeliveryDate] = useState(false);
+  const [errBranch, setErrBranch] = useState(false);
+  const [typeOrder, setTypeOrder] = useState('0');
+  const [itemsAll, setItemsAll] = useState([]);
   const [searchClient, sSearchClient] = useState(null);
+
+  const { isOpen, isId, isIdChild: status, handleQueryId } = useToggle();
 
   // Data Fetching
   const { data: dataBranch = [] } = useBranchList();
@@ -79,6 +115,8 @@ const SalesOrderForm = props => {
     branch_id: selectedBranch !== null ? [selectedBranch]?.map(e => e) : null,
   });
   const { data: dataTasxes = [] } = useTaxList();
+  const { data: dataValidPriceLists = [] } = useGetValidPriceLists(selectedCustomer);
+  const calculateItemPriceMutation = useCalculateItemPrice();
 
   // Gán chi nhánh đầu tiên vào state selectedBranch khi render
   useEffect(() => {
@@ -149,19 +187,9 @@ const SalesOrderForm = props => {
   // Reset state của ô "người liên lạc" khi ô "khách hàng" thay đổi, để đổ dữ liệu mới (khi có)
   useEffect(() => {
     setSelectedPersonalContact(null);
+    setSelectedValidPriceList(null);
+    setValidPriceList(null);
   }, [selectedCustomer]);
-
-  // End Optimize UI
-
-  const router = useRouter();
-
-  const isShow = useToast();
-
-  const dataSeting = useSetingServer();
-
-  const id = router.query?.id;
-
-  const dataLang = props?.dataLang;
 
   // Map text_type to dataKey for TagColorProduct
   const getTypeDataKey = textType => {
@@ -172,56 +200,6 @@ const SalesOrderForm = props => {
     };
     return typeMap[textType] ?? 0;
   };
-
-  const { isOpen, isId, isIdChild: status, handleQueryId } = useToggle();
-
-  const [onFetchingItemsAll, setOnFetchingItemsAll] = useState(false);
-
-  const [onFetchingItem, setOnFetchingItem] = useState(false);
-
-  const [onSending, setOnSending] = useState(false);
-
-  const [option, setOption] = useState([]);
-
-  const [dataItems, setDataItems] = useState([]);
-
-  const [note, setNote] = useState('');
-
-  const [codeProduct, setCodeProduct] = useState('');
-
-  const [totalTax, setTotalTax] = useState();
-
-  const [totalDiscount, setTotalDiscount] = useState(0);
-
-  const [startDate, setStartDate] = useState(dayjs().toDate());
-
-  const [deliveryDate, setDeliveryDate] = useState(null);
-
-  const [customer, setCustomer] = useState(null);
-
-  const [contactPerson, setContactPerson] = useState(null);
-
-  const [staff, setStaff] = useState(null);
-
-  const [quote, setQuote] = useState(null);
-
-  const [branch, setBranch] = useState(null);
-
-  const [errDate, setErrDate] = useState(false);
-
-  const [errCustomer, sErrCustomer] = useState(false);
-
-  const [errStaff, setErrStaff] = useState(false);
-
-  const [errQuote, setErrQuote] = useState(false);
-
-  const [errDeliveryDate, setErrDeliveryDate] = useState(false);
-
-  const [errBranch, setErrBranch] = useState(false);
-
-  const [typeOrder, setTypeOrder] = useState('0');
-
-  const [itemsAll, setItemsAll] = useState([]);
 
   const [isTotalMoney, setIsTotalMoney] = useState({
     totalPrice: 0,
@@ -234,11 +212,7 @@ const SalesOrderForm = props => {
   const branchInitializedRef = useRef(false);
   const skipBranchResetRef = useRef(false);
   const manualBranchChangeRef = useRef(false);
-
-  const params = {
-    'filter[branch_id]': selectedBranch !== null ? +selectedBranch : null,
-    'filter[client_id]': selectedCustomer !== null ? +selectedCustomer : null,
-  };
+  const initialPriceListIdRef = useRef(null);
 
   useEffect(() => {
     router.query && setErrDate(false);
@@ -297,6 +271,10 @@ const SalesOrderForm = props => {
 
       setCustomer({ label: rResult?.client_name, value: rResult?.client_id });
       setSelectedCustomer(rResult?.client_id);
+
+      if (rResult?.price_list_id) {
+        initialPriceListIdRef.current = rResult?.price_list_id;
+      }
 
       setStartDate(moment(rResult?.date).toDate());
       setDeliveryDate(moment(rResult?.items[0]?.delivery_date).toDate());
@@ -443,6 +421,7 @@ const SalesOrderForm = props => {
 
   useEffect(() => {
     sErrCustomer(false);
+    setErrValidPriceList(false);
   }, [selectedCustomer !== null]);
 
   useEffect(() => {
@@ -471,6 +450,8 @@ const SalesOrderForm = props => {
       setCustomer(isId);
       setSelectedCustomer(isId);
       setContactPerson(null);
+      setSelectedValidPriceList(null);
+      setValidPriceList(null);
       // setQuote(null);
       setOption([]);
 
@@ -487,6 +468,8 @@ const SalesOrderForm = props => {
       setSelectedPersonalContact(null);
       setStaff(null);
       setSelectedStaff(null);
+      setSelectedValidPriceList(null);
+      setValidPriceList(null);
       setCodeProduct('');
       setStartDate(dayjs().toDate());
       setDeliveryDate(null);
@@ -538,6 +521,8 @@ const SalesOrderForm = props => {
       } else {
         setCustomer(value);
         setContactPerson(null);
+        setSelectedValidPriceList(null);
+        setValidPriceList(null);
         // setQuote(null);
       }
     } else if (type === 'branch') {
@@ -553,6 +538,8 @@ const SalesOrderForm = props => {
         setSelectedPersonalContact(null);
         setStaff(null);
         setSelectedStaff(null);
+        setSelectedValidPriceList(null);
+        setValidPriceList(null);
         setCodeProduct('');
         setStartDate(dayjs().toDate());
         setDeliveryDate(null);
@@ -573,6 +560,11 @@ const SalesOrderForm = props => {
       }
     } else if (type === 'contactPerson') {
       setContactPerson(value);
+    } else if (type === 'validPriceList') {
+      setSelectedValidPriceList(value);
+      const selectedOption = dataValidPriceLists?.find(option => option.value === value) || null;
+      setValidPriceList(selectedOption);
+      setErrValidPriceList(false);
     } else if (type === 'staff') {
       setStaff(value);
       setSelectedStaff(value);
@@ -672,13 +664,99 @@ const SalesOrderForm = props => {
     }
   };
 
+  const [calculatePayload, setCalculatePayload] = useState(null);
+  const [debouncedCalculatePayload] = useDebounce(calculatePayload, 400);
+
+  const applyCalculatedPrice = (itemId, payload) => {
+    const discountType = payload?.data?.discount_type;
+    const discountValue = payload?.data?.discount_value;
+    const price = payload?.data?.price;
+    if (price == null || (discountType == null && discountValue == null)) return;
+
+    setOption(prevOption =>
+      prevOption.map(item => {
+        if (item?.item?.value !== itemId) return item;
+
+        const nextPrice = Number(price);
+        const nextDiscount = Number(discountType) === 1 ? Number(discountValue) : item.discount;
+        const safePrice = Number.isNaN(nextPrice) ? item.price : nextPrice;
+        const discountRate = Number.isNaN(nextDiscount) ? 0 : nextDiscount;
+        const priceAfterDiscount = safePrice * (1 - discountRate / 100);
+        const taxRate = item?.tax?.tax_rate ? Number(item.tax.tax_rate) : 0;
+        const quantity = Number(item.quantity) || 0;
+        const totalAmount = priceAfterDiscount * (1 + (Number.isNaN(taxRate) ? 0 : taxRate) / 100) * quantity;
+
+        return {
+          ...item,
+          price: safePrice,
+          discount: nextDiscount,
+          price_after_discount: priceAfterDiscount,
+          total_amount: Number.isNaN(totalAmount) ? item.total_amount : totalAmount,
+        };
+      })
+    );
+  };
+
+  useEffect(() => {
+    if (!debouncedCalculatePayload) return;
+    calculateItemPriceMutation.mutate(debouncedCalculatePayload, {
+      onSuccess: response => {
+        applyCalculatedPrice(debouncedCalculatePayload.item_id, response);
+      },
+    });
+  }, [debouncedCalculatePayload, calculateItemPriceMutation.mutate]);
+
+  const triggerCalculateItemPrice = (itemId, quantity) => {
+    if (!selectedValidPriceList || !itemId || quantity == null || Number.isNaN(quantity)) return;
+    setCalculatePayload({
+      price_list_id: selectedValidPriceList,
+      item_id: itemId,
+      quantity,
+    });
+  };
+
+  useEffect(() => {
+    if (initialPriceListIdRef.current && dataValidPriceLists.length > 0) {
+      setSelectedValidPriceList(initialPriceListIdRef.current);
+      const selectedOption = dataValidPriceLists.find(option => option.value === initialPriceListIdRef.current) || null;
+      setValidPriceList(selectedOption);
+      initialPriceListIdRef.current = null;
+      return;
+    }
+
+    if (!selectedValidPriceList || dataValidPriceLists.length === 0) return;
+    const selectedOption = dataValidPriceLists.find(option => option.value === selectedValidPriceList) || null;
+    setValidPriceList(selectedOption);
+  }, [selectedValidPriceList, dataValidPriceLists]);
+
+  useEffect(() => {
+    if (!selectedValidPriceList || option.length === 0) return;
+    option.forEach(item => {
+      const itemId = item?.item?.value;
+      const quantity = Number(item?.quantity);
+      if (!itemId || Number.isNaN(quantity)) return;
+      calculateItemPriceMutation.mutate(
+        {
+          price_list_id: selectedValidPriceList,
+          item_id: itemId,
+          quantity,
+        },
+        {
+          onSuccess: response => {
+            applyCalculatedPrice(itemId, response);
+          },
+        }
+      );
+    });
+  }, [selectedValidPriceList, option.length]);
+
   const handleOnChangeInputOption = (id, type, value) => {
     var index = option.findIndex(x => x.id === id);
 
     if (type == 'unit') {
       option[index].unit = value.target?.value;
     } else if (type === 'quantity') {
-      option[index].quantity = Number(value?.value);
+      option[index].quantity = Number(value?.floatValue ?? value?.value);
       if (option[index].tax?.tax_rate == undefined) {
         const tien = Number(option[index].price_after_discount) * (1 + Number(0) / 100) * Number(option[index].quantity);
         option[index].total_amount = Number(tien.toFixed(2));
@@ -686,9 +764,10 @@ const SalesOrderForm = props => {
         const tien = Number(option[index].price_after_discount) * (1 + Number(option[index].tax?.tax_rate) / 100) * Number(option[index].quantity);
         option[index].total_amount = Number(tien.toFixed(2));
       }
+      triggerCalculateItemPrice(option[index]?.item?.value, option[index].quantity);
       setOption([...option]);
     } else if (type == 'price') {
-      option[index].price = Number(value.value);
+      option[index].price = Number(value.floatValue ?? value.value);
       option[index].price_after_discount = +option[index].price * (1 - option[index].discount / 100);
       option[index].price_after_discount = +(Math.round(option[index].price_after_discount + 'e+2') + 'e-2');
       if (option[index].tax?.tax_rate == undefined) {
@@ -699,7 +778,7 @@ const SalesOrderForm = props => {
         option[index].total_amount = Number(tien.toFixed(2));
       }
     } else if (type == 'discount') {
-      option[index].discount = Number(value.value);
+      option[index].discount = Number(value.floatValue ?? value.value);
       option[index].price_after_discount = +option[index].price * (1 - option[index].discount / 100);
       option[index].price_after_discount = +(Math.round(option[index].price_after_discount + 'e+2') + 'e-2');
       if (option[index].tax?.tax_rate == undefined) {
@@ -745,6 +824,7 @@ const SalesOrderForm = props => {
       const tien = Number(option[index].price_after_discount) * (1 + Number(option[index].tax?.tax_rate) / 100) * Number(option[index].quantity);
       option[index].total_amount = Number(tien.toFixed(2));
     }
+    triggerCalculateItemPrice(option[index]?.item?.value, option[index].quantity);
     setOption([...option]);
   };
 
@@ -761,6 +841,7 @@ const SalesOrderForm = props => {
         const tien = Number(option[index].price_after_discount) * (1 + Number(option[index].tax?.tax_rate) / 100) * Number(option[index].quantity);
         option[index].total_amount = Number(tien.toFixed(2));
       }
+      triggerCalculateItemPrice(option[index]?.item?.value, option[index].quantity);
       setOption([...option]);
     }
   };
@@ -849,7 +930,13 @@ const SalesOrderForm = props => {
     }
 
     if (typeOrder === '0') {
-      if (startDate === null || selectedCustomer === null || selectedBranch === null || selectedStaff == null || deliveryDateInOption === true) {
+      if (
+        startDate === null ||
+        selectedCustomer === null ||
+        selectedBranch === null ||
+        selectedStaff == null ||
+        deliveryDateInOption === true
+      ) {
         startDate === null && setErrDate(true);
         selectedCustomer === null && sErrCustomer(true);
         selectedBranch === null && setErrBranch(true);
@@ -860,7 +947,14 @@ const SalesOrderForm = props => {
         setOnSending(true);
       }
     } else if (typeOrder === '1') {
-      if (startDate === null || selectedCustomer === null || selectedBranch === null || selectedStaff == null || deliveryDateInOption === true || quote === null) {
+      if (
+        startDate === null ||
+        selectedCustomer === null ||
+        selectedBranch === null ||
+        selectedStaff == null ||
+        deliveryDateInOption === true ||
+        quote === null
+      ) {
         startDate === null && setErrDate(true);
         selectedCustomer === null && sErrCustomer(true);
         selectedBranch === null && setErrBranch(true);
@@ -885,6 +979,7 @@ const SalesOrderForm = props => {
     formData.append('client_id', selectedCustomer ?? '');
     formData.append('person_contact_id', selectedPersonalContact ?? contactPerson?.value ?? '');
     formData.append('staff_id', selectedStaff ?? staff?.value ?? '');
+    formData.append('price_list_id', selectedValidPriceList ?? validPriceList?.value ?? '');
     formData.append('note', note ? note : '');
     formData.append('quote_id', typeOrder === '1' ? quote?.value : '');
     newDataOption.forEach((item, index) => {
@@ -1065,7 +1160,6 @@ const SalesOrderForm = props => {
                 <div className='h-full w-full'>
                   {option.map((e, index) => {
                     const isLast = index === option.length - 1;
-                    console.log({ e });
 
                     return (
                       <div
@@ -1192,7 +1286,7 @@ const SalesOrderForm = props => {
                             renderOption={(option, isLabel) => (
                               <div className={`flex items-center justify-start gap-1 responsive-text-sm ${isLabel ? 'py-1 2xl:py-2' : ''}`}>
                                 <h2 className=''>{option?.label}</h2>
-                                {option?.tax_rate !== '0' && option?.tax_rate !== '5' && <h2>{option?.tax_rate === '20' ? `(${option?.tax_rate}%)` : `${option?.tax_rate}%`}</h2>}
+                                {/* {option?.tax_rate !== '0' && option?.tax_rate !== '5' && <h2>{option?.tax_rate === '20' ? `(${option?.tax_rate}%)` : `${option?.tax_rate}%`}</h2>} */}
                               </div>
                             )}
                           />
@@ -1304,6 +1398,21 @@ const SalesOrderForm = props => {
             icon={<LuBriefcase />}
           />
 
+          {/* Bảng giá chiết khấu */}
+          <SelectWithRadio
+            isRequired={false}
+            label={'Bảng giá, chiết khấu'}
+            title='Bảng giá, chiết khấu'
+            placeholderText='Chọn bảng giá, chiết khấu'
+            options={dataValidPriceLists}
+            value={selectedValidPriceList ?? validPriceList?.value}
+            onChange={value => handleOnChangeInput('validPriceList', value)}
+            isError={errValidPriceList}
+            errMess={'Vui lòng chọn bảng giá, chiết khấu'}
+            dataLang={dataLang}
+            icon={<LuBriefcase />}
+          />
+
           {/* Nhân viên */}
           <div className='flex flex-col flex-wrap items-center gap-y-3'>
             <InfoFormLabel isRequired label={dataLang?.sales_product_staff_in_charge || 'Nhân viên'} />
@@ -1375,6 +1484,8 @@ const SalesOrderForm = props => {
                             setSelectedPersonalContact(null);
                             setStaff(null);
                             setSelectedStaff(null);
+                            setSelectedValidPriceList(null);
+                            setValidPriceList(null);
                             setOption([]);
                             setItemsAll([]);
                           }}

@@ -30,6 +30,16 @@ const apiCustomerDiscountPriceList = {
     const response = await axiosCustom('DELETE', `/api_web/customer-discount-price-list/delete/${id}`)
     return response.data
   },
+  
+  async apiGetValidPriceLists(customer_id) {
+    const response = await axiosCustom('GET', `/api_web/customer-discount-price-list/get-valid-price-lists?customer_id=${customer_id}`)
+    return response.data
+  },
+
+  async apiCalculateItemPrice(data) {
+    const response = await axiosCustom('POST', `/api_web/customer-discount-price-list/calculate-item-price`, data)
+    return response.data
+  },
 }
 
 export default apiCustomerDiscountPriceList

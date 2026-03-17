@@ -57,3 +57,27 @@ export const useDeleteDiscountPriceList = () => {
     },
   })
 }
+
+export const useGetValidPriceLists = (customer_id) => {
+  return useQuery({
+    queryKey: ["api_get_valid_price_lists", customer_id],
+    queryFn: async () => {
+      const response = await apiCustomerDiscountPriceList.apiGetValidPriceLists(customer_id)
+      return response.data?.map(item => ({
+        label: item?.price_list_name || item?.price_list_code,
+        value: item?.id,
+        subtitle: item?.price_list_code && item?.price_list_name ? item?.price_list_code : null,
+      }))
+    },
+    enabled: !!customer_id,
+  })
+}
+
+export const useCalculateItemPrice = () => {
+  return useMutation({
+    mutationFn: async (data) => {
+      const response = await apiCustomerDiscountPriceList.apiCalculateItemPrice({data: data})
+      return response
+    },
+  })
+}

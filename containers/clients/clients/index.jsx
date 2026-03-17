@@ -43,11 +43,13 @@ import Popup_chitiet from "./components/popup/popupDetail";
 import { useClientGroup } from "./hooks/useClientGroup";
 import { useClientList } from "./hooks/useClientList";
 import { useCustomerRegionLookup } from "./hooks/useCustomerRegionLookup";
+import { useGetListStaffs } from "@/managers/api/productions-order/comment/useGetListStaffs";
 
 const initalState = {
   keySearch: "",
   idBranch: null,
   idArea: null,
+  idStaff: null,
 };
 const Client = (props) => {
   // show toast
@@ -103,6 +105,10 @@ const Client = (props) => {
       isState.idArea?.length > 0
         ? isState.idArea.map((e) => e.value)
         : null,
+    "filter[staff_ids]":
+      isState.idStaff?.length > 0
+        ? isState.idStaff.map((e) => e.value)
+        : null,
   };
 
   // danh sách chi nhánh
@@ -119,6 +125,14 @@ const Client = (props) => {
 
   // danh sách khu vực
   const { data: listArea = [] } = useCustomerRegionLookup();
+
+  const { data: staffList = [] } = useGetListStaffs({});
+  
+  const staffOptions = staffList.map(s => ({
+    value: s.staffid,
+    label: s.full_name || '',
+    avatar: s.profile_image || null,
+  }));
 
   // bộ lọc tìm kiếm
   const _HandleOnChangeKeySearch = debounce(({ target: { value } }) => {
@@ -364,29 +378,9 @@ const Client = (props) => {
                   className='min-w-[180px]'
                 />
                 <SelectComponent
-                  options={listArea}
-                  onChange={(e) => queryState({ idArea: e })}
-                  value={isState.idArea}
-                  placeholder="Nhóm"
-                  components={{ MultiValue }}
-                  isMulti={true}
-                  closeMenuOnSelect={false}
-                  className='min-w-[180px]'
-                />
-                <SelectComponent
-                  options={listArea}
-                  onChange={(e) => queryState({ idArea: e })}
-                  value={isState.idArea}
-                  placeholder="Nhân viên phụ trách"
-                  components={{ MultiValue }}
-                  isMulti={true}
-                  closeMenuOnSelect={false}
-                  className='min-w-[180px]'
-                />
-                <SelectComponent
-                  options={listArea}
-                  onChange={(e) => queryState({ idArea: e })}
-                  value={isState.idArea}
+                  options={staffOptions}
+                  onChange={(e) => queryState({ idStaff: e })}
+                  value={isState.idStaff}
                   placeholder="Nhân viên khu vực"
                   components={{ MultiValue }}
                   isMulti={true}
