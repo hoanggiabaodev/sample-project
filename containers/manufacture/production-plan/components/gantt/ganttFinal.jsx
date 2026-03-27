@@ -60,7 +60,7 @@ const GanttChart = ({
   const { ref, inView } = useInView();
 
   const orders = dataOrder;
-
+  console.log(orders)
   const showToast = useToast();
 
   const dataSeting = useSetingServer();
@@ -173,7 +173,7 @@ const GanttChart = ({
           const nextQuery = { ...(nextRouter?.query || {}), tab: tabKey };
           nextRouter.push({ pathname: nextRouter.pathname, query: nextQuery }, undefined, { shallow: true });
         }
-      } catch {}
+      } catch { }
 
       queryState({ openModal: false });
     },
@@ -202,13 +202,17 @@ const GanttChart = ({
     .range([0, Math.max(ganttWidth - 40, minWidthBox)]);
 
   const calculateTotalHeight = () => {
-    return orders?.reduce((acc, order) => {
-      let height = ROW_HEIGHT;
-      if (expandedOrders[order.id]) {
-        height += order?.listProducts?.reduce((prodAcc, product) => prodAcc + (product?.processArr?.length || 1) * ROW_HEIGHT, 0);
-      }
-      return acc + height;
-    }, 0);
+    return (
+      orders?.reduce(
+        (acc, order) =>
+          acc +
+          (order?.listProducts?.reduce((prodAcc, product) => {
+            const processRowCount = product?.processArr?.length || 1;
+            return prodAcc + processRowCount * ROW_HEIGHT;
+          }, 0) || 0),
+        0
+      ) || 0
+    );
   };
 
   useEffect(() => {
@@ -219,14 +223,14 @@ const GanttChart = ({
 
   useEffect(() => {
     if (orders?.length > 0) {
-      // Khi orders có dữ liệu, mở rộng tất cả
+      // Luôn mở rộng để hiển thị từng product thành từng dòng
       const initialExpandedState = orders?.reduce((acc, order) => {
-        acc[order.id] = true; // Mặc định mở rộng
+        acc[order.id] = true;
         return acc;
       }, {});
       setExpandedOrders(initialExpandedState);
     }
-  }, [orders]); // Chạy lại khi orders thay đổi
+  }, [orders]);
 
   useEffect(() => {
     if (ganttParentContainerRef.current) {
@@ -671,14 +675,14 @@ const GanttChart = ({
   }, [orders]);
 
   const shareProps = {
-    refetchProductionsOrders: () => {},
+    refetchProductionsOrders: () => { },
     dataLang,
   };
 
   return (
     <div className='flex flex-col lg:h-[82vh] h-[80vh] overflow-hidden border'>
       <div className='sticky top-0 flex border-b border-b-[#e5e7eb]'>
-        <div className='w-[45%] border-r border-[#e5e7eb] h-full'>
+        <div className='w-[60%] border-r border-[#e5e7eb] h-full'>
           <div className='flex items-center justify-between gap-2 w-full p-1 border-b border-b-[#e5e7eb]'>
             <TabSwitcherWithSlidingBackground
               tabs={tabsHeader}
@@ -752,7 +756,7 @@ const GanttChart = ({
             </div>
           </div>
         </div>
-        <div ref={headerContainerRef} className='w-[55%] overflow-x-hidden relative'>
+        <div ref={headerContainerRef} className='w-[40%] overflow-x-hidden relative'>
           {orders?.length > 0 && renderGanttHeader()}
         </div>
       </div>
@@ -760,159 +764,118 @@ const GanttChart = ({
         <Loading className='3xl:h-[73vh] xxl:h-[68vh] 2xl:h-[68vh] xl:h-[76vh] lg:h-[65vh] h-[65vh]' />
       ) : orders?.length > 0 ? (
         <div className='flex h-full overflow-hidden'>
-          <Customscrollbar ref={tableContainerRef} hideScrollbar={true} onFocus={e => e.preventDefault()} className='w-[45%] h-full overflow-auto border-r border-[#e5e7eb]'>
+          <Customscrollbar ref={tableContainerRef} hideScrollbar={true} onFocus={e => e.preventDefault()} className='w-[60%] h-full overflow-auto border-r border-[#e5e7eb]'>
             {orders.map(order => {
               const outDate = ['0'].includes(order?.status); // Chưa sản xuất
               const processing = ['1'].includes(order?.status); // Đang sản xuất
               const sussces = ['2'].includes(order?.status); // Hoàn thành
-              return (
-                <React.Fragment key={order?.id}>
-                  <div className='flex items-center my-0.5 px-1 w-full cursor-pointer group gap-2 bg-[#F3F4F6] rounded' onClick={() => toggleOrder(order?.id)} style={{ height: `${ROW_HEIGHT}px` }}>
-                    <div className='w-[35%] flex items-center justify-start gap-2 text-xs font-bold group'>
-                      <div className=''>
-                        <Image
-                          alt='sub'
-                          width={7}
-                          height={4}
-                          src={'/productionPlan/Shapedow.png'}
-                          className={`${expandedOrders[order?.id] ? 'rotate-0 t' : '-rotate-90 '} object-cover duration-500 col-span-1 mx-auto  transition-all ease-in-out`}
-                        />
-                      </div>
+
+              return order?.listProducts?.map((product, pIndex) => {
+                const productOutDate = ['0'].includes(product?.status_item_po);
+                const productProcessing = ['1'].includes(product?.status_item_po);
+                const productSuccess = ['2'].includes(product?.status_item_po);
+                const rowHeight = (product?.processArr?.length || 1) * ROW_HEIGHT;
+
+                return (
+                  <label
+                    key={`${order?.id}-${product?.id || pIndex}`}
+                    htmlFor={product?.id}
+                    className='grid grid-cols-21 items-center w-full gap-2 px-1 py-1 text-sm cursor-pointer border-b border-[#f3f4f6]'
+                    style={{
+                      minHeight: `${rowHeight}px`,
+                    }}
+                    data-product-row
+                    data-product-id={`${order?.id}-${pIndex}`}
+                  >
+                    <>
+                      {product?.quantityRemaining == 0 ? (
+                        <button
+                          id={product?.id}
+                          onClick={async () => {
+                            showToast('error', 'Mặt hàng này đã được lên kế hoạch sản xuất đủ', 4000);
+                          }}
+                          type='button'
+                        >
+                          <svg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'>
+                            <circle cx='8' cy='8' r='8' fill='#4CAF50' />
+                            <path d='M4 8.5L7 11L12 5' stroke='white' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' />
+                          </svg>
+                        </button>
+                      ) : (
+                        <button
+                          type='button'
+                          id={product?.id}
+                          onClick={async () => {
+                            await handleCheked(order, product);
+                          }}
+                          className={`min-w-4 w-4 max-w-4 min-h-4 max-h-4 h-4 rounded-full cursor-pointer outline-none focus:outline-none flex justify-center items-center relative
+                                  ${checkedItems.some(item => item?.id === product?.id)
+                              ? "bg-blue-500 border border-blue-500 after:content-[''] after:absolute after:w-2 after:h-2 after:rounded-full after:bg-white after:inset-0 after:m-auto"
+                              : 'bg-white border border-gray-300'
+                            }`}
+                        ></button>
+                      )}
+
                       <h2
-                        className={`text-[#52575E] ${
-                          (outDate && 'group-hover:text-[#FF8F0D]') || (processing && 'group-hover:text-blue-500') || (sussces && 'group-hover:text-green-500')
-                        } line-clamp-1 responsive-text-sm  transition-all ease-in-out font-semibold col-span-3`}
+                        className={`text-[#52575E] ${(outDate && 'text-[#FF8F0D]') || (processing && 'text-blue-500') || (sussces && 'text-green-500')
+                          } responsive-text-sm transition-all ease-in-out font-semibold whitespace-nowrap`}
                       >
                         {order?.nameOrder}
                       </h2>
-                    </div>
+                      <span className='text-[#d1d5db]'>-</span>
+                      {product?.images != null ? (
+                        <Image src={product?.images} width={100} height={100} alt={product?.name} className='object-cover rounded-md size-9' />
+                      ) : (
+                        <Image width={100} height={100} src='/icon/noimagelogo.png' alt={product?.name} className='object-cover rounded-md size-9'></Image>
+                      )}
+                      <div className='flex flex-col min-w-0'>
+                        <h3 className='text-[#000000] line-clamp-2 font-medium responsive-text-sm'>{product?.name}</h3>
+                        <h4 className='text-[#9295A4] font-normal responsive-text-xxs'>{product?.productVariation}</h4>
+                      </div>
 
-                    <div className='flex items-center w-[65%] gap-1'>
-                      <h2 className={`${(outDate && 'text-[#FF8F0D]') || (processing && 'text-blue-500') || (sussces && 'text-green-500')}  responsive-text-sm whitespace-nowrap font-medium`}>
-                        {(outDate && 'Chưa sản xuất') || (processing && 'Đang sản xuất') || (sussces && 'Hoàn thành')}
-                      </h2>
-                      <h3
-                        className={`${
-                          (outDate && 'text-[#FF8F0D] border-[#FF8F0D] bg-[#FFEEF0]') ||
-                          (processing && 'text-blue-500 border-blue-500 bg-[#EBF5FF]') ||
-                          (sussces && 'text-green-500 border-green-500 bg-[#EBFEF2]')
-                        } 3xl:text-xs  xxl:text-[9px] 2xl:text-[10px] xl:text-[10px] lg:text-[9px] text-[13px] font-normal  py-0.5 px-2 rounded-lg border`}
-                      >
-                        {order?.process}
-                      </h3>
-                    </div>
-                  </div>
-                  {expandedOrders[order?.id] &&
-                    order?.listProducts?.map((product, pIndex) => (
-                      <label
-                        key={pIndex}
-                        htmlFor={product?.id}
-                        className='flex items-center w-full gap-2 px-1 py-1 text-sm cursor-pointer'
-                        style={{
-                          minHeight: `${product?.processArr?.length * ROW_HEIGHT}px`,
-                        }}
-                        data-product-row
-                        data-product-id={`${order?.id}-${pIndex}`}
-                      >
-                        <>
-                          <div className='w-[35%] flex items-center gap-1.5'>
-                            <div className='flex items-center'>
-                              {product?.quantityRemaining == 0 ? (
-                                <button
-                                  id={product?.id}
-                                  onClick={async () => {
-                                    showToast('error', 'Mặt hàng này đã được lên kế hoạch sản xuất đủ', 4000);
-                                  }}
-                                  type='button'
-                                >
-                                  <svg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'>
-                                    <circle cx='8' cy='8' r='8' fill='#4CAF50' />
-                                    <path d='M4 8.5L7 11L12 5' stroke='white' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' />
-                                  </svg>
-                                </button>
-                              ) : (
-                                <>
-                                  <button
-                                    type='button'
-                                    id={product?.id}
-                                    onClick={async () => {
-                                      await handleCheked(order, product);
-                                    }}
-                                    className={`min-w-4 w-4 max-w-4 min-h-4 max-h-4 h-4 rounded-full cursor-pointer outline-none focus:outline-none flex justify-center items-center relative
-                                        ${
-                                          checkedItems.some(item => item?.id === product?.id)
-                                            ? "bg-blue-500 border border-blue-500 after:content-[''] after:absolute after:w-2 after:h-2 after:rounded-full after:bg-white after:inset-0 after:m-auto"
-                                            : 'bg-white border border-gray-300'
-                                        }`}
-                                  ></button>
-                                </>
-                              )}
-                            </div>
-                            <div className='flex items-center gap-1'>
-                              {product?.images != null ? (
-                                <Image src={product?.images} width={100} height={100} alt={product?.name} className='object-cover rounded-md size-9' />
-                              ) : (
-                                <Image width={100} height={100} src='/icon/noimagelogo.png' alt={product?.name} className='object-cover rounded-md size-9'></Image>
-                              )}
-                              <div className='flex flex-col'>
-                                <h3 className='text-[#000000] line-clamp-2 font-medium responsive-text-sm'>{product?.name}</h3>
-                                <h4 className='text-[#9295A4] font-normal responsive-text-xxs'>{product?.productVariation}</h4>
-                              </div>
-                            </div>
-                          </div>
-                          <div className='w-[65%] grid grid-cols-8 items-center'>
-                            <div className='col-span-2'>
-                              <h3
-                                className={`${
-                                  (product?.status_item_po == '0' && 'text-[#FF8F0D]') || (product?.status_item_po == '1' && 'text-blue-500') || (product?.status_item_po == '2' && 'text-green-500')
-                                } col-span-2 responsive-text-sm whitespace-nowrap `}
-                              >
-                                {product?.status_item_po == '0' && 'Chưa sản xuất'}
-                                {product?.status_item_po == '1' && 'Đang sản xuất'}
-                                {product?.status_item_po == '2' && 'Hoàn thành'}
-                              </h3>
-                            </div>
-                            <h3 className='text-[#52575E] col-span-2 text-center responsive-text-sm'>{product?.quantity > 0 ? formatNumber(product?.quantity) : '-'}</h3>
-                            <h3 className='text-blue-600 col-span-2 text-center responsive-text-sm'>{product?.quantityPlan > 0 ? formatNumber(product?.quantityPlan) : '-'}</h3>
-                            <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{product?.quantityRemaining > 0 ? formatNumber(product?.quantityRemaining) : '-'}</h3>
-                          </div>
-                        </>
-                      </label>
-                    ))}
-                </React.Fragment>
-              );
+                      <div className='grid grid-cols-8 items-center'>
+                        <div className='col-span-2'>
+                          <h3
+                            className={`${(productOutDate && 'text-[#FF8F0D]') || (productProcessing && 'text-blue-500') || (productSuccess && 'text-green-500')
+                              } col-span-2 responsive-text-sm whitespace-nowrap `}
+                          >
+                            {productOutDate && 'Chưa sản xuất'}
+                            {productProcessing && 'Đang sản xuất'}
+                            {productSuccess && 'Hoàn thành'}
+                          </h3>
+                        </div>
+                        <h3 className='text-[#52575E] col-span-2 text-center responsive-text-sm'>{product?.quantity > 0 ? formatNumber(product?.quantity) : '-'}</h3>
+                        <h3 className='text-blue-600 col-span-2 text-center responsive-text-sm'>{product?.quantityPlan > 0 ? formatNumber(product?.quantityPlan) : '-'}</h3>
+                        <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{product?.quantityRemaining > 0 ? formatNumber(product?.quantityRemaining) : '-'}</h3>
+                      </div>
+                    </>
+                  </label>
+                );
+              });
             })}
             <div className='h-[50px]'>{hasNextPage && <LoadingButton ref={ref} className='w-4 h-4 text-blue-500' />}</div>
           </Customscrollbar>
-          <div className='w-[55%] h-[100%] overflow-hidden'>
+          <div className='w-[40%] h-[100%] overflow-hidden'>
             {orders.some(order => order?.listProducts?.some(product => product?.processArr?.length > 0)) && !isFetching ? (
               <Customscrollbar onFocus={e => e.preventDefault()} onScroll={handleParentScroll} ref={ganttParentContainerRef} className='relative h-full'>
                 {renderFullHeightGridLines()}
                 <div style={{ width: adjustedGanttWidth }} ref={ganttContainerRef} className='relative w-full h-full'>
-                  {orders.map((order, index) => (
+                  {orders.map(order => (
                     <React.Fragment key={order.id}>
-                      <div
-                        style={{
-                          height: `${ROW_HEIGHT}px`,
-                          width: adjustedGanttWidth,
-                        }}
-                        className='bg-white'
-                      ></div>
-                      {expandedOrders[order?.id] &&
-                        order?.listProducts?.map((product, pIndex) => {
-                          return (
-                            <div
-                              key={pIndex}
-                              style={{
-                                minHeight: `${product?.processArr?.length * ROW_HEIGHT}px`,
-                              }}
-                              className='relative z-20'
-                              data-gantt-id={`${order?.id}-${pIndex}`}
-                            >
-                              {renderGanttBars(order, product)}
-                            </div>
-                          );
-                        })}
+                      {order?.listProducts?.map((product, pIndex) => {
+                        return (
+                          <div
+                            key={`${order?.id}-${product?.id || pIndex}`}
+                            style={{
+                              minHeight: `${(product?.processArr?.length || 1) * ROW_HEIGHT}px`,
+                            }}
+                            className='relative z-20'
+                            data-gantt-id={`${order?.id}-${pIndex}`}
+                          >
+                            {renderGanttBars(order, product)}
+                          </div>
+                        );
+                      })}
                     </React.Fragment>
                   ))}
                 </div>
