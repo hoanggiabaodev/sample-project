@@ -9,6 +9,7 @@ import NoData from '@/components/UI/noData/nodata';
 import { optionsQuery } from '@/configs/optionsQuery';
 import { FORMAT_MOMENT } from '@/constants/formatDate/formatDate';
 import SheetProductionsOrderDetail from '@/containers/manufacture/productions-orders/components/sheet/SheetProductionsOrderDetail';
+import ProgressCircle from '@/containers/manufacture/productions-orders/components/ui/ProgressCircle';
 import { ProductionsOrdersContext } from '@/containers/manufacture/productions-orders/context/productionsOrders';
 import { StateContext } from '@/context/_state/productions-orders/StateContext';
 import { useSheet } from '@/context/ui/SheetContext';
@@ -18,6 +19,7 @@ import { formatMoment } from '@/utils/helpers/formatMoment';
 import formatNumberConfig from '@/utils/helpers/formatnumber';
 import { useQuery } from '@tanstack/react-query';
 import * as d3 from 'd3';
+import moment from 'moment';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -682,7 +684,7 @@ const GanttChart = ({
   return (
     <div className='flex flex-col lg:h-[82vh] h-[80vh] overflow-hidden border'>
       <div className='sticky top-0 flex border-b border-b-[#e5e7eb]'>
-        <div className='w-[60%] border-r border-[#e5e7eb] h-full'>
+        <div className='w-[65%] border-r border-[#e5e7eb] h-full'>
           <div className='flex items-center justify-between gap-2 w-full p-1 border-b border-b-[#e5e7eb]'>
             <TabSwitcherWithSlidingBackground
               tabs={tabsHeader}
@@ -693,70 +695,74 @@ const GanttChart = ({
               buttonActiveClassName='!top-1 !bottom-1 rounded-md'
             />
           </div>
-          <div className='flex items-center gap-2 px-1 h-[30px]'>
-            <div className='w-[35%] flex items-center gap-1'>
-              <div className='flex items-center gap-1'>
-                <div className='mr-1'>
-                  <label className='relative flex items-center  cursor-pointer rounded-[4px] ' htmlFor={'checkbox'}>
-                    <input
-                      id='checkbox'
-                      type='checkbox'
-                      checked={checkedItems?.length === orders?.flatMap(order => order?.listProducts)?.length}
-                      className='peer relative h-[15px] w-[15px] cursor-pointer appearance-none rounded-[4px] border border-blue-gray-200 transition-all  checked:border-blue-500 checked:bg-blue-500 '
-                      onChange={() => {
-                        handleChekedAll();
-                      }}
-                    />
-                    <div className='absolute text-white transition-opacity opacity-0 pointer-events-none top-2/4 left-2/4 -translate-y-2/4 -translate-x-2/4 peer-checked:opacity-100'>
-                      <svg xmlns='http://www.w3.org/2000/svg' className='w-3 h-3' viewBox='0 0 20 20' fill='currentColor' stroke='currentColor' strokeWidth='1'>
-                        <path fillRule='evenodd' d='M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z' clipRule='evenodd'></path>
-                      </svg>
-                    </div>
-                  </label>
+          <div className='grid grid-cols-24 items-center gap-1 p-1'>
+            <div className='ml-1 flex items-center gap-1'>
+              <label className='relative flex items-center  cursor-pointer rounded-[4px] ' htmlFor={'checkbox'}>
+                <input
+                  id='checkbox'
+                  type='checkbox'
+                  checked={checkedItems?.length === orders?.flatMap(order => order?.listProducts)?.length}
+                  className='peer relative h-[15px] w-[15px] cursor-pointer appearance-none rounded-[4px] border border-blue-gray-200 transition-all  checked:border-blue-500 checked:bg-blue-500 '
+                  onChange={() => {
+                    handleChekedAll();
+                  }}
+                />
+                <div className='absolute text-white transition-opacity opacity-0 pointer-events-none top-2/4 left-2/4 -translate-y-2/4 -translate-x-2/4 peer-checked:opacity-100'>
+                  <svg xmlns='http://www.w3.org/2000/svg' className='w-3 h-3' viewBox='0 0 20 20' fill='currentColor' stroke='currentColor' strokeWidth='1'>
+                    <path fillRule='evenodd' d='M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z' clipRule='evenodd'></path>
+                  </svg>
                 </div>
-                <div onClick={() => handleSort()} className='flex flex-col gap-1 cursor-pointer '>
-                  <Image
-                    alt={!isSort ? '/productionPlan/Shapedow.png' : '/productionPlan/Shapedrop.png'}
-                    width={7}
-                    height={4}
-                    src={!isSort ? '/productionPlan/Shapedow.png' : '/productionPlan/Shapedrop.png'}
-                    className={`${isSort ? '' : 'rotate-180'} object-cover hover:scale-110 transition-all ease-linear duration-200`}
-                  />
-                  <Image
-                    alt={isSort ? '/productionPlan/Shapedow.png' : '/productionPlan/Shapedrop.png'}
-                    width={7}
-                    height={4}
-                    src={isSort ? '/productionPlan/Shapedow.png' : '/productionPlan/Shapedrop.png'}
-                    className={`${!isSort ? 'rotate-180' : ''} object-cover hover:scale-110 transition-all ease-linear duration-200`}
-                  />
-                </div>
-              </div>
-              <div className='text-[#52575E] font-normal responsive-text-sm col-span-3'>
-                {/* {dataLang?.production_plan_gantt_table_order || 'production_plan_gantt_table_order'} */}
-                Đơn hàng
+              </label>
+              <div onClick={() => handleSort()} className='flex flex-col gap-1 cursor-pointer '>
+                <Image
+                  alt={!isSort ? '/productionPlan/Shapedow.png' : '/productionPlan/Shapedrop.png'}
+                  width={7}
+                  height={4}
+                  src={!isSort ? '/productionPlan/Shapedow.png' : '/productionPlan/Shapedrop.png'}
+                  className={`${isSort ? '' : 'rotate-180'} object-cover hover:scale-110 transition-all ease-linear duration-200`}
+                />
+                <Image
+                  alt={isSort ? '/productionPlan/Shapedow.png' : '/productionPlan/Shapedrop.png'}
+                  width={7}
+                  height={4}
+                  src={isSort ? '/productionPlan/Shapedow.png' : '/productionPlan/Shapedrop.png'}
+                  className={`${!isSort ? 'rotate-180' : ''} object-cover hover:scale-110 transition-all ease-linear duration-200`}
+                />
               </div>
             </div>
-            <div className='w-[65%] grid grid-cols-8 items-center'>
-              <div className='text-[#52575E] font-normal responsive-text-sm col-span-2'>
-                {/* {dataLang?.production_plan_gantt_table_status || 'production_plan_gantt_table_status'} */}
-                Trạng thái
-              </div>
-              <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
-                {/* {dataLang?.production_plan_gantt_table_quantity || 'production_plan_gantt_table_quantity'} */}
-                SL
-              </div>
-              <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
-                {/* {dataLang?.production_plan_gantt_table_quantity_plan || 'production_plan_gantt_table_quantity_plan'} */}
-                SL đã lập KHSX
-              </div>
-              <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
-                {/* {dataLang?.production_plan_gantt_table_quantity_remaining || 'production_plan_gantt_table_quantity_remaining'} */}
-                SL còn lại
-              </div>
+            <div className='text-[#52575E] font-normal responsive-text-sm col-span-2'>
+              Ngày ĐH
+            </div>
+            <div className='text-[#52575E] font-normal responsive-text-sm col-span-4'>
+              Đơn hàng
+            </div>
+            <div className='text-[#52575E] font-normal responsive-text-sm col-span-3'>
+              Trạng thái
+            </div>
+            <div className='text-[#52575E] font-normal responsive-text-sm col-span-2'>
+              Ngày YC giao
+            </div>
+            <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
+              SL đơn hàng
+            </div>
+            <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
+              SL lên lệnh SX
+            </div>
+            <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
+              SL cần lệnh SX
+            </div>
+            <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
+              SL đã SX
+            </div>
+            <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
+              SL còn lại
+            </div>
+            <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
+              Tiến độ
             </div>
           </div>
         </div>
-        <div ref={headerContainerRef} className='w-[40%] overflow-x-hidden relative'>
+        <div ref={headerContainerRef} className='w-[35%] overflow-x-hidden relative'>
           {orders?.length > 0 && renderGanttHeader()}
         </div>
       </div>
@@ -764,7 +770,7 @@ const GanttChart = ({
         <Loading className='3xl:h-[73vh] xxl:h-[68vh] 2xl:h-[68vh] xl:h-[76vh] lg:h-[65vh] h-[65vh]' />
       ) : orders?.length > 0 ? (
         <div className='flex h-full overflow-hidden'>
-          <Customscrollbar ref={tableContainerRef} hideScrollbar={true} onFocus={e => e.preventDefault()} className='w-[60%] h-full overflow-auto border-r border-[#e5e7eb]'>
+          <Customscrollbar ref={tableContainerRef} hideScrollbar={true} onFocus={e => e.preventDefault()} className='w-[65%] h-full overflow-auto border-r border-[#e5e7eb]'>
             {orders.map(order => {
               const outDate = ['0'].includes(order?.status); // Chưa sản xuất
               const processing = ['1'].includes(order?.status); // Đang sản xuất
@@ -780,82 +786,109 @@ const GanttChart = ({
                   <label
                     key={`${order?.id}-${product?.id || pIndex}`}
                     htmlFor={product?.id}
-                    className='grid grid-cols-21 items-center w-full gap-2 px-1 py-1 text-sm cursor-pointer border-b border-[#f3f4f6]'
+                    className='grid grid-cols-24 items-center w-full gap-1 p-1 text-sm cursor-pointer border-b border-[#f3f4f6]'
                     style={{
                       minHeight: `${rowHeight}px`,
                     }}
                     data-product-row
                     data-product-id={`${order?.id}-${pIndex}`}
                   >
-                    <>
-                      {product?.quantityRemaining == 0 ? (
-                        <button
-                          id={product?.id}
-                          onClick={async () => {
-                            showToast('error', 'Mặt hàng này đã được lên kế hoạch sản xuất đủ', 4000);
-                          }}
-                          type='button'
-                        >
-                          <svg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'>
-                            <circle cx='8' cy='8' r='8' fill='#4CAF50' />
-                            <path d='M4 8.5L7 11L12 5' stroke='white' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' />
-                          </svg>
-                        </button>
-                      ) : (
-                        <button
-                          type='button'
-                          id={product?.id}
-                          onClick={async () => {
-                            await handleCheked(order, product);
-                          }}
-                          className={`min-w-4 w-4 max-w-4 min-h-4 max-h-4 h-4 rounded-full cursor-pointer outline-none focus:outline-none flex justify-center items-center relative
-                                  ${checkedItems.some(item => item?.id === product?.id)
-                              ? "bg-blue-500 border border-blue-500 after:content-[''] after:absolute after:w-2 after:h-2 after:rounded-full after:bg-white after:inset-0 after:m-auto"
-                              : 'bg-white border border-gray-300'
-                            }`}
-                        ></button>
-                      )}
-
-                      <h2
-                        className={`text-[#52575E] ${(outDate && 'text-[#FF8F0D]') || (processing && 'text-blue-500') || (sussces && 'text-green-500')
-                          } responsive-text-sm transition-all ease-in-out font-semibold whitespace-nowrap`}
+                    {product?.quantityRemaining == 0 ? (
+                      <button
+                        id={product?.id}
+                        onClick={async () => {
+                          showToast('error', 'Mặt hàng này đã được lên kế hoạch sản xuất đủ', 4000);
+                        }}
+                        type='button'
+                        className='ml-1'
                       >
+                        <svg width='16' height='16' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'>
+                          <circle cx='8' cy='8' r='8' fill='#4CAF50' />
+                          <path d='M4 8.5L7 11L12 5' stroke='white' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' />
+                        </svg>
+                      </button>
+                    ) : (
+                      <button
+                        type='button'
+                        id={product?.id}
+                        onClick={async () => {
+                          await handleCheked(order, product);
+                        }}
+                        className={`ml-1 min-w-4 w-4 max-w-4 min-h-4 max-h-4 h-4 rounded-full cursor-pointer outline-none focus:outline-none flex justify-center items-center relative
+                                  ${checkedItems.some(item => item?.id === product?.id)
+                            ? "bg-blue-500 border border-blue-500 after:content-[''] after:absolute after:w-2 after:h-2 after:rounded-full after:bg-white after:inset-0 after:m-auto"
+                            : 'bg-white border border-gray-300'
+                          }`}
+                      ></button>
+                    )}
+
+                    <h2 className='text-[#52575E] responsive-text-sm transition-all ease-in-out col-span-2'>
+                      {moment(order?.date).format('DD/MM/YYYY')}<br />
+                      <span className='!responsive-text-xs'>
+                        {moment(order?.date).format('HH:mm:ss')}
+                      </span>
+                    </h2>
+                    <div className='flex flex-col gap-1 col-span-4'>
+                      <h2 className='text-[#52575E] responsive-text-sm transition-all ease-in-out font-semibold whitespace-nowrap'>
                         {order?.nameOrder}
                       </h2>
-                      <span className='text-[#d1d5db]'>-</span>
-                      {product?.images != null ? (
-                        <Image src={product?.images} width={100} height={100} alt={product?.name} className='object-cover rounded-md size-9' />
-                      ) : (
-                        <Image width={100} height={100} src='/icon/noimagelogo.png' alt={product?.name} className='object-cover rounded-md size-9'></Image>
-                      )}
-                      <div className='flex flex-col min-w-0'>
-                        <h3 className='text-[#000000] line-clamp-2 font-medium responsive-text-sm'>{product?.name}</h3>
-                        <h4 className='text-[#9295A4] font-normal responsive-text-xxs'>{product?.productVariation}</h4>
-                      </div>
-
-                      <div className='grid grid-cols-8 items-center'>
-                        <div className='col-span-2'>
-                          <h3
-                            className={`${(productOutDate && 'text-[#FF8F0D]') || (productProcessing && 'text-blue-500') || (productSuccess && 'text-green-500')
-                              } col-span-2 responsive-text-sm whitespace-nowrap `}
-                          >
-                            {productOutDate && 'Chưa sản xuất'}
-                            {productProcessing && 'Đang sản xuất'}
-                            {productSuccess && 'Hoàn thành'}
-                          </h3>
+                      <div className='flex items-center gap-1'>
+                        <Image src={product?.images || '/icon/noimagelogo.png'} width={100} height={100} alt={product?.name} className='object-cover rounded-md size-9' />
+                        <div className='flex flex-col min-w-0'>
+                          <h3 className='text-[#000000] line-clamp-2 font-medium responsive-text-sm'>{product?.name}</h3>
+                          <h4 className='text-[#9295A4] font-normal responsive-text-xxs'>{product?.productVariation}</h4>
                         </div>
-                        <h3 className='text-[#52575E] col-span-2 text-center responsive-text-sm'>{product?.quantity > 0 ? formatNumber(product?.quantity) : '-'}</h3>
-                        <h3 className='text-blue-600 col-span-2 text-center responsive-text-sm'>{product?.quantityPlan > 0 ? formatNumber(product?.quantityPlan) : '-'}</h3>
-                        <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{product?.quantityRemaining > 0 ? formatNumber(product?.quantityRemaining) : '-'}</h3>
                       </div>
-                    </>
+                    </div>
+
+                    <h3
+                      className={`${(productOutDate && 'text-[#FF8F0D]') || (productProcessing && 'text-blue-500') || (productSuccess && 'text-green-500')
+                        } col-span-3 responsive-text-sm whitespace-nowrap `}
+                    >
+                      {productOutDate && 'Chưa sản xuất'}
+                      {productProcessing && 'Đang sản xuất'}
+                      {productSuccess && 'Hoàn thành'}
+                    </h3>
+                    <h3 className='text-[#52575E] col-span-2 responsive-text-sm'>
+                      {moment(product?.delivery_date).format('DD/MM/YYYY')}
+                    </h3>
+                    <h3 className='text-[#52575E] col-span-2 text-center responsive-text-sm'>{+product?.quantity_order > 0 ? formatNumber(+product?.quantity_order) : '-'}</h3>
+                    <h3 className='text-blue-600 col-span-2 text-center responsive-text-sm'>{+product?.quantity_plan > 0 ? formatNumber(+product?.quantity_plan) : '-'}</h3>
+                    <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{+product?.quantity_rest > 0 ? formatNumber(+product?.quantity_rest) : '-'}</h3>
+                    <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{+product?.quantity_manu > 0 ? formatNumber(+product?.quantity_manu) : '-'}</h3>
+                    <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{+product?.quantity_manu_end > 0 ? formatNumber(+product?.quantity_manu_end) : '-'}</h3>
+                    <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>
+                      <ProgressCircle
+                        className=""
+                        title={`${product?.process?.some(
+                          (item) =>
+                            item?.code === 'delivery' &&
+                            item?.status === 'delivery_receipt_quantity_delivered_order'
+                        )
+                          ? 'Đúng hạn'
+                          : order?.late_items_count > 0
+                            ? 'Trễ hạn'
+                            : 'An toàn'
+                          }`}
+                        name="mặt hàng"
+                        step={+order?.late_items_count || 0}
+                        total={+order?.count_items || 0}
+                        showStepWhenZero={false}
+                        useProgressColor={true}
+                        // isOnTime={e?.process?.some(
+                        //   (item) =>
+                        //     item?.code === 'delivery' &&
+                        //     item?.status === 'delivery_receipt_quantity_delivered_order'
+                        // )}
+                      />
+                    </h3>
                   </label>
                 );
               });
             })}
             <div className='h-[50px]'>{hasNextPage && <LoadingButton ref={ref} className='w-4 h-4 text-blue-500' />}</div>
           </Customscrollbar>
-          <div className='w-[40%] h-[100%] overflow-hidden'>
+          <div className='w-[35%] h-[100%] overflow-hidden'>
             {orders.some(order => order?.listProducts?.some(product => product?.processArr?.length > 0)) && !isFetching ? (
               <Customscrollbar onFocus={e => e.preventDefault()} onScroll={handleParentScroll} ref={ganttParentContainerRef} className='relative h-full'>
                 {renderFullHeightGridLines()}
