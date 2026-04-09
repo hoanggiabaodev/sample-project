@@ -695,7 +695,7 @@ const GanttChart = ({
               buttonActiveClassName='!top-1 !bottom-1 rounded-md'
             />
           </div>
-          <div className='grid grid-cols-24 items-center gap-1 p-1'>
+          <div className={`grid ${activeTabKey === 'order' ? 'grid-cols-24' : 'grid-cols-22'} items-center gap-1 p-1`}>
             <div className='ml-1 flex items-center gap-1'>
               <label className='relative flex items-center  cursor-pointer rounded-[4px] ' htmlFor={'checkbox'}>
                 <input
@@ -757,9 +757,11 @@ const GanttChart = ({
             <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
               SL còn lại
             </div>
-            <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
-              Tiến độ
-            </div>
+            {activeTabKey === 'order' && (
+              <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
+                Tiến độ
+              </div>
+            )}
           </div>
         </div>
         <div ref={headerContainerRef} className='w-[35%] overflow-x-hidden relative'>
@@ -786,7 +788,7 @@ const GanttChart = ({
                   <label
                     key={`${order?.id}-${product?.id || pIndex}`}
                     htmlFor={product?.id}
-                    className='grid grid-cols-24 items-center w-full gap-1 p-1 text-sm cursor-pointer border-b border-[#f3f4f6]'
+                    className={`grid ${activeTabKey === 'order' ? 'grid-cols-24' : 'grid-cols-22'} items-center w-full gap-1 p-1 text-sm cursor-pointer border-b border-[#f3f4f6]`}
                     style={{
                       minHeight: `${rowHeight}px`,
                     }}
@@ -829,7 +831,7 @@ const GanttChart = ({
                       </span>
                     </h2>
                     <div className='flex flex-col gap-1 col-span-4'>
-                      <h2 className='text-[#52575E] responsive-text-sm transition-all ease-in-out font-semibold whitespace-nowrap'>
+                      <h2 className='text-blue-fmrp responsive-text-sm transition-all ease-in-out font-semibold whitespace-nowrap'>
                         {order?.nameOrder}
                       </h2>
                       <div className='flex items-center gap-1'>
@@ -857,31 +859,26 @@ const GanttChart = ({
                     <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{+product?.quantity_rest > 0 ? formatNumber(+product?.quantity_rest) : '-'}</h3>
                     <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{+product?.quantity_manu > 0 ? formatNumber(+product?.quantity_manu) : '-'}</h3>
                     <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>{+product?.quantity_manu_end > 0 ? formatNumber(+product?.quantity_manu_end) : '-'}</h3>
-                    <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>
-                      <ProgressCircle
-                        className=""
-                        title={`${product?.process?.some(
-                          (item) =>
-                            item?.code === 'delivery' &&
-                            item?.status === 'delivery_receipt_quantity_delivered_order'
-                        )
-                          ? 'Đúng hạn'
-                          : order?.late_items_count > 0
-                            ? 'Trễ hạn'
-                            : 'An toàn'
-                          }`}
-                        name="mặt hàng"
-                        step={+order?.late_items_count || 0}
-                        total={+order?.count_items || 0}
-                        showStepWhenZero={false}
-                        useProgressColor={true}
-                        // isOnTime={e?.process?.some(
-                        //   (item) =>
-                        //     item?.code === 'delivery' &&
-                        //     item?.status === 'delivery_receipt_quantity_delivered_order'
-                        // )}
-                      />
-                    </h3>
+                    {activeTabKey === 'order' && (
+                      <h3 className='text-[#FF8F0D] col-span-2 text-center responsive-text-sm'>
+                        <ProgressCircle
+                          className=""
+                          title={`${product?.delivery?.status === 'delivery_receipt_quantity_delivered_order'
+                            ? 'Đúng hạn'
+                            : order?.late_items_count > 0
+                              ? 'Trễ hạn'
+                              : 'An toàn'
+                            }`}
+                          name="mặt hàng"
+                          showName={false}
+                          step={+order?.late_items_count || 0}
+                          total={+order?.count_items || 0}
+                          showStepWhenZero={false}
+                          useProgressColor={true}
+                          isOnTime={product?.delivery?.status === 'delivery_receipt_quantity_delivered_order'}
+                        />
+                      </h3>
+                    )}
                   </label>
                 );
               });
