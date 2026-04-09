@@ -783,7 +783,7 @@ const GanttChart = ({
                 const productProcessing = ['1'].includes(product?.status_item_po);
                 const productSuccess = ['2'].includes(product?.status_item_po);
                 const rowHeight = (product?.processArr?.length || 1) * ROW_HEIGHT;
-                console.log(product)
+
                 return (
                   <label
                     key={`${order?.id}-${product?.id || pIndex}`}
@@ -870,6 +870,7 @@ const GanttChart = ({
                               : 'An toàn'
                             }`}
                           name="mặt hàng"
+                          showName={false}
                           step={+order?.late_items_count || 0}
                           total={+order?.count_items || 0}
                           showStepWhenZero={false}

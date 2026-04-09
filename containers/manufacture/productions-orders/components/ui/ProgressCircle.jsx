@@ -11,6 +11,7 @@ export default function ProgressCircle({
     showStepWhenZero = true,
     useProgressColor = false,
     isOnTime = false,
+    showName = true,
 }) {
     const safeTotal = total || 0
     const percent = isOnTime ? 100 : safeTotal > 0 ? (step / safeTotal) * 100 : 0
@@ -45,9 +46,11 @@ export default function ProgressCircle({
 
                 {/* Info */}
                 <div className="relative z-10 flex flex-col items-center">
-                    <span className="text-[7px] text-[#9295A4] font-medium">
-                        {step === 0 && !showStepWhenZero ? `${total} ${name}` : `${step}/${total} ${name}`}
-                    </span>
+                    {showName && (
+                        <span className="text-[7px] text-[#9295A4] font-medium">
+                            {step === 0 && !showStepWhenZero ? `${total} ${name}` : `${step}/${total} ${name}`}
+                        </span>
+                    )}
                     <h3 className="text-[10px] font-semibold text-center">{title}</h3>
                     {quantity && <span className="text-[9px] font-medium text-[#9295A4]">SL: {quantity}</span>}
                 </div>
