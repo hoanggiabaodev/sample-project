@@ -231,6 +231,7 @@ const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, cl
             setLotRows={setLotRows}
             listWarehouses={lot.list_warehouses ?? product.list_warehouses}
             total_quantity={Number(lot.total_quantity)}
+            quantityQuotaPrimary={Number(product.quantity_quota_primary)}
             lotRows={lotRows}
             onQuantityChange={() => {
               if (!product.selected && product.type_origin !== 'semi_products') {
