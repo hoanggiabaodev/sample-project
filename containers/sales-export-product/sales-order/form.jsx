@@ -11,6 +11,7 @@ import TableHeader from '@/components/common/orderManagement/TableHeader';
 import SelectWithSort from '@/components/common/select/SelectWithSort';
 import { CalendarIcon } from '@/components/icons';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
+import { TagColorProduct } from '@/components/UI/common/Tag/TagStatus';
 import EmptyData from '@/components/UI/emptyData';
 import InPutMoneyFormat from '@/components/UI/inputNumericFormat/inputMoneyFormat';
 import InPutNumericFormat from '@/components/UI/inputNumericFormat/inputNumericFormat';
@@ -48,23 +49,58 @@ import { FiUser } from 'react-icons/fi';
 import { LuBriefcase } from 'react-icons/lu';
 import { PiHash, PiMapPinLight } from 'react-icons/pi';
 import { useSelector } from 'react-redux';
+import { useDebounce } from 'use-debounce';
 import { v4 as uuidv4 } from 'uuid';
-import { TagColorProduct } from '@/components/UI/common/Tag/TagStatus';
+import { useCalculateItemPrice, useGetValidPriceLists } from '../discount/hooks/useDiscountPrice';
 
 dayjs.extend(customParseFormat);
 dayjs.locale('vi');
 
 const SalesOrderForm = props => {
+  const router = useRouter();
+  const isShow = useToast();
+  const dataSeting = useSetingServer();
+  const id = router.query?.id;
+  const dataLang = props?.dataLang;
+  const authState = useSelector(state => state.auth);
+
   const [showMoreInfo, setShowMoreInfo] = useState(false);
   const [idProductSale, setIdProductSale] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [selectedPersonalContact, setSelectedPersonalContact] = useState(null);
   const [selectedStaff, setSelectedStaff] = useState(null);
+  const [selectedValidPriceList, setSelectedValidPriceList] = useState(null);
   const [flagStateChange, setFlagStateChange] = useState(false);
-  const authState = useSelector(state => state.auth);
-  console.log(selectedCustomer);
+  const [onFetchingItemsAll, setOnFetchingItemsAll] = useState(false);
+  const [onFetchingItem, setOnFetchingItem] = useState(false);
+  const [onSending, setOnSending] = useState(false);
+  const [option, setOption] = useState([]);
+  const [dataItems, setDataItems] = useState([]);
+  const [note, setNote] = useState('');
+  const [codeProduct, setCodeProduct] = useState('');
+  const [totalTax, setTotalTax] = useState();
+  const [totalDiscount, setTotalDiscount] = useState(0);
+  const [startDate, setStartDate] = useState(dayjs().toDate());
+  const [deliveryDate, setDeliveryDate] = useState(null);
+  const [customer, setCustomer] = useState(null);
+  const [contactPerson, setContactPerson] = useState(null);
+  const [staff, setStaff] = useState(null);
+  const [validPriceList, setValidPriceList] = useState(null);
+  const [quote, setQuote] = useState(null);
+  const [branch, setBranch] = useState(null);
+  const [errDate, setErrDate] = useState(false);
+  const [errCustomer, sErrCustomer] = useState(false);
+  const [errStaff, setErrStaff] = useState(false);
+  const [errQuote, setErrQuote] = useState(false);
+  const [errValidPriceList, setErrValidPriceList] = useState(false);
+  const [errDeliveryDate, setErrDeliveryDate] = useState(false);
+  const [errBranch, setErrBranch] = useState(false);
+  const [typeOrder, setTypeOrder] = useState('0');
+  const [itemsAll, setItemsAll] = useState([]);
   const [searchClient, sSearchClient] = useState(null);
+
+  const { isOpen, isId, isIdChild: status, handleQueryId } = useToggle();
 
   // Data Fetching
   const { data: dataBranch = [] } = useBranchList();
@@ -79,6 +115,8 @@ const SalesOrderForm = props => {
     branch_id: selectedBranch !== null ? [selectedBranch]?.map(e => e) : null,
   });
   const { data: dataTasxes = [] } = useTaxList();
+  const { data: dataValidPriceLists = [] } = useGetValidPriceLists(selectedCustomer);
+  const calculateItemPriceMutation = useCalculateItemPrice();
 
   // Gán chi nhánh đầu tiên vào state selectedBranch khi render
   useEffect(() => {
@@ -149,19 +187,9 @@ const SalesOrderForm = props => {
   // Reset state của ô "người liên lạc" khi ô "khách hàng" thay đổi, để đổ dữ liệu mới (khi có)
   useEffect(() => {
     setSelectedPersonalContact(null);
+    setSelectedValidPriceList(null);
+    setValidPriceList(null);
   }, [selectedCustomer]);
-
-  // End Optimize UI
-
-  const router = useRouter();
-
-  const isShow = useToast();
-
-  const dataSeting = useSetingServer();
-
-  const id = router.query?.id;
-
-  const dataLang = props?.dataLang;
 
   // Map text_type to dataKey for TagColorProduct
   const getTypeDataKey = textType => {
@@ -172,56 +200,6 @@ const SalesOrderForm = props => {
     };
     return typeMap[textType] ?? 0;
   };
-
-  const { isOpen, isId, isIdChild: status, handleQueryId } = useToggle();
-
-  const [onFetchingItemsAll, setOnFetchingItemsAll] = useState(false);
-
-  const [onFetchingItem, setOnFetchingItem] = useState(false);
-
-  const [onSending, setOnSending] = useState(false);
-
-  const [option, setOption] = useState([]);
-
-  const [dataItems, setDataItems] = useState([]);
-
-  const [note, setNote] = useState('');
-
-  const [codeProduct, setCodeProduct] = useState('');
-
-  const [totalTax, setTotalTax] = useState();
-
-  const [totalDiscount, setTotalDiscount] = useState(0);
-
-  const [startDate, setStartDate] = useState(dayjs().toDate());
-
-  const [deliveryDate, setDeliveryDate] = useState(null);
-
-  const [customer, setCustomer] = useState(null);
-
-  const [contactPerson, setContactPerson] = useState(null);
-
-  const [staff, setStaff] = useState(null);
-
-  const [quote, setQuote] = useState(null);
-
-  const [branch, setBranch] = useState(null);
-
-  const [errDate, setErrDate] = useState(false);
-
-  const [errCustomer, sErrCustomer] = useState(false);
-
-  const [errStaff, setErrStaff] = useState(false);
-
-  const [errQuote, setErrQuote] = useState(false);
-
-  const [errDeliveryDate, setErrDeliveryDate] = useState(false);
-
-  const [errBranch, setErrBranch] = useState(false);
-
-  const [typeOrder, setTypeOrder] = useState('0');
-
-  const [itemsAll, setItemsAll] = useState([]);
 
   const [isTotalMoney, setIsTotalMoney] = useState({
     totalPrice: 0,
@@ -234,11 +212,7 @@ const SalesOrderForm = props => {
   const branchInitializedRef = useRef(false);
   const skipBranchResetRef = useRef(false);
   const manualBranchChangeRef = useRef(false);
-
-  const params = {
-    'filter[branch_id]': selectedBranch !== null ? +selectedBranch : null,
-    'filter[client_id]': selectedCustomer !== null ? +selectedCustomer : null,
-  };
+  const initialPriceListIdRef = useRef(null);
 
   useEffect(() => {
     router.query && setErrDate(false);
@@ -272,7 +246,7 @@ const SalesOrderForm = props => {
         price_after_discount: +e?.price_after_discount,
         note: e?.note,
         total_amount: +e?.price_after_discount * (1 + +e?.tax_rate / 100) * +e?.quantity,
-        delivery_date: moment(e?.delivery_date).toDate(),
+        delivery_date: moment(e?.delivery_date, 'YYYY-MM-DD').toDate(),
       }));
 
       setItemsAll(
@@ -297,6 +271,10 @@ const SalesOrderForm = props => {
 
       setCustomer({ label: rResult?.client_name, value: rResult?.client_id });
       setSelectedCustomer(rResult?.client_id);
+
+      if (rResult?.price_list_id) {
+        initialPriceListIdRef.current = rResult?.price_list_id;
+      }
 
       setStartDate(moment(rResult?.date).toDate());
       setDeliveryDate(moment(rResult?.items[0]?.delivery_date).toDate());
@@ -332,7 +310,7 @@ const SalesOrderForm = props => {
       setDataItems(result);
 
       setOnFetchingItemsAll(false);
-    } catch (error) {}
+    } catch (error) { }
   };
 
   const handleFetchingItem = async () => {
@@ -353,7 +331,7 @@ const SalesOrderForm = props => {
           setDataItems(result);
 
           setOnFetchingItem(false);
-        } catch (error) {}
+        } catch (error) { }
       } else {
         try {
           const {
@@ -363,7 +341,7 @@ const SalesOrderForm = props => {
           setDataItems(result);
 
           setOnFetchingItem(false);
-        } catch (error) {}
+        } catch (error) { }
       }
     } else if (typeOrder === '0') {
       try {
@@ -374,7 +352,7 @@ const SalesOrderForm = props => {
         setDataItems(result);
 
         setOnFetchingItem(false);
-      } catch (error) {}
+      } catch (error) { }
     }
   };
 
@@ -394,18 +372,6 @@ const SalesOrderForm = props => {
       return newOption;
     });
   }, [totalTax]);
-
-  useEffect(() => {
-    if (deliveryDate == null) return;
-    setOption(prevOption => {
-      const newOption = [...prevOption];
-
-      newOption.forEach(item => {
-        item.delivery_date = deliveryDate || null;
-      });
-      return newOption;
-    });
-  }, [deliveryDate]);
 
   // Set hàng loạt % Chiết khẩu
   useEffect(() => {
@@ -455,6 +421,7 @@ const SalesOrderForm = props => {
 
   useEffect(() => {
     sErrCustomer(false);
+    setErrValidPriceList(false);
   }, [selectedCustomer !== null]);
 
   useEffect(() => {
@@ -483,6 +450,8 @@ const SalesOrderForm = props => {
       setCustomer(isId);
       setSelectedCustomer(isId);
       setContactPerson(null);
+      setSelectedValidPriceList(null);
+      setValidPriceList(null);
       // setQuote(null);
       setOption([]);
 
@@ -499,6 +468,8 @@ const SalesOrderForm = props => {
       setSelectedPersonalContact(null);
       setStaff(null);
       setSelectedStaff(null);
+      setSelectedValidPriceList(null);
+      setValidPriceList(null);
       setCodeProduct('');
       setStartDate(dayjs().toDate());
       setDeliveryDate(null);
@@ -550,6 +521,8 @@ const SalesOrderForm = props => {
       } else {
         setCustomer(value);
         setContactPerson(null);
+        setSelectedValidPriceList(null);
+        setValidPriceList(null);
         // setQuote(null);
       }
     } else if (type === 'branch') {
@@ -565,6 +538,8 @@ const SalesOrderForm = props => {
         setSelectedPersonalContact(null);
         setStaff(null);
         setSelectedStaff(null);
+        setSelectedValidPriceList(null);
+        setValidPriceList(null);
         setCodeProduct('');
         setStartDate(dayjs().toDate());
         setDeliveryDate(null);
@@ -585,6 +560,11 @@ const SalesOrderForm = props => {
       }
     } else if (type === 'contactPerson') {
       setContactPerson(value);
+    } else if (type === 'validPriceList') {
+      setSelectedValidPriceList(value);
+      const selectedOption = dataValidPriceLists?.find(option => option.value === value) || null;
+      setValidPriceList(selectedOption);
+      setErrValidPriceList(false);
     } else if (type === 'staff') {
       setStaff(value);
       setSelectedStaff(value);
@@ -684,13 +664,99 @@ const SalesOrderForm = props => {
     }
   };
 
+  const [calculatePayload, setCalculatePayload] = useState(null);
+  const [debouncedCalculatePayload] = useDebounce(calculatePayload, 400);
+
+  const applyCalculatedPrice = (itemId, payload) => {
+    const discountType = payload?.data?.discount_type;
+    const discountValue = payload?.data?.discount_value;
+    const price = payload?.data?.price;
+    if (price == null || (discountType == null && discountValue == null)) return;
+
+    setOption(prevOption =>
+      prevOption.map(item => {
+        if (item?.item?.value !== itemId) return item;
+
+        const nextPrice = Number(price);
+        const nextDiscount = Number(discountType) === 1 ? Number(discountValue) : item.discount;
+        const safePrice = Number.isNaN(nextPrice) ? item.price : nextPrice;
+        const discountRate = Number.isNaN(nextDiscount) ? 0 : nextDiscount;
+        const priceAfterDiscount = safePrice * (1 - discountRate / 100);
+        const taxRate = item?.tax?.tax_rate ? Number(item.tax.tax_rate) : 0;
+        const quantity = Number(item.quantity) || 0;
+        const totalAmount = priceAfterDiscount * (1 + (Number.isNaN(taxRate) ? 0 : taxRate) / 100) * quantity;
+
+        return {
+          ...item,
+          price: safePrice,
+          discount: nextDiscount,
+          price_after_discount: priceAfterDiscount,
+          total_amount: Number.isNaN(totalAmount) ? item.total_amount : totalAmount,
+        };
+      })
+    );
+  };
+
+  useEffect(() => {
+    if (!debouncedCalculatePayload) return;
+    calculateItemPriceMutation.mutate(debouncedCalculatePayload, {
+      onSuccess: response => {
+        applyCalculatedPrice(debouncedCalculatePayload.item_id, response);
+      },
+    });
+  }, [debouncedCalculatePayload, calculateItemPriceMutation.mutate]);
+
+  const triggerCalculateItemPrice = (itemId, quantity) => {
+    if (!selectedValidPriceList || !itemId || quantity == null || Number.isNaN(quantity)) return;
+    setCalculatePayload({
+      price_list_id: selectedValidPriceList,
+      item_id: itemId,
+      quantity,
+    });
+  };
+
+  useEffect(() => {
+    if (initialPriceListIdRef.current && dataValidPriceLists.length > 0) {
+      setSelectedValidPriceList(initialPriceListIdRef.current);
+      const selectedOption = dataValidPriceLists.find(option => option.value === initialPriceListIdRef.current) || null;
+      setValidPriceList(selectedOption);
+      initialPriceListIdRef.current = null;
+      return;
+    }
+
+    if (!selectedValidPriceList || dataValidPriceLists.length === 0) return;
+    const selectedOption = dataValidPriceLists.find(option => option.value === selectedValidPriceList) || null;
+    setValidPriceList(selectedOption);
+  }, [selectedValidPriceList, dataValidPriceLists]);
+
+  useEffect(() => {
+    if (!selectedValidPriceList || option.length === 0) return;
+    option.forEach(item => {
+      const itemId = item?.item?.value;
+      const quantity = Number(item?.quantity);
+      if (!itemId || Number.isNaN(quantity)) return;
+      calculateItemPriceMutation.mutate(
+        {
+          price_list_id: selectedValidPriceList,
+          item_id: itemId,
+          quantity,
+        },
+        {
+          onSuccess: response => {
+            applyCalculatedPrice(itemId, response);
+          },
+        }
+      );
+    });
+  }, [selectedValidPriceList, option.length]);
+
   const handleOnChangeInputOption = (id, type, value) => {
     var index = option.findIndex(x => x.id === id);
 
     if (type == 'unit') {
       option[index].unit = value.target?.value;
     } else if (type === 'quantity') {
-      option[index].quantity = Number(value?.value);
+      option[index].quantity = Number(value?.floatValue ?? value?.value);
       if (option[index].tax?.tax_rate == undefined) {
         const tien = Number(option[index].price_after_discount) * (1 + Number(0) / 100) * Number(option[index].quantity);
         option[index].total_amount = Number(tien.toFixed(2));
@@ -698,9 +764,10 @@ const SalesOrderForm = props => {
         const tien = Number(option[index].price_after_discount) * (1 + Number(option[index].tax?.tax_rate) / 100) * Number(option[index].quantity);
         option[index].total_amount = Number(tien.toFixed(2));
       }
+      triggerCalculateItemPrice(option[index]?.item?.value, option[index].quantity);
       setOption([...option]);
     } else if (type == 'price') {
-      option[index].price = Number(value.value);
+      option[index].price = Number(value.floatValue ?? value.value);
       option[index].price_after_discount = +option[index].price * (1 - option[index].discount / 100);
       option[index].price_after_discount = +(Math.round(option[index].price_after_discount + 'e+2') + 'e-2');
       if (option[index].tax?.tax_rate == undefined) {
@@ -711,7 +778,7 @@ const SalesOrderForm = props => {
         option[index].total_amount = Number(tien.toFixed(2));
       }
     } else if (type == 'discount') {
-      option[index].discount = Number(value.value);
+      option[index].discount = Number(value.floatValue ?? value.value);
       option[index].price_after_discount = +option[index].price * (1 - option[index].discount / 100);
       option[index].price_after_discount = +(Math.round(option[index].price_after_discount + 'e+2') + 'e-2');
       if (option[index].tax?.tax_rate == undefined) {
@@ -757,6 +824,7 @@ const SalesOrderForm = props => {
       const tien = Number(option[index].price_after_discount) * (1 + Number(option[index].tax?.tax_rate) / 100) * Number(option[index].quantity);
       option[index].total_amount = Number(tien.toFixed(2));
     }
+    triggerCalculateItemPrice(option[index]?.item?.value, option[index].quantity);
     setOption([...option]);
   };
 
@@ -773,6 +841,7 @@ const SalesOrderForm = props => {
         const tien = Number(option[index].price_after_discount) * (1 + Number(option[index].tax?.tax_rate) / 100) * Number(option[index].quantity);
         option[index].total_amount = Number(tien.toFixed(2));
       }
+      triggerCalculateItemPrice(option[index]?.item?.value, option[index].quantity);
       setOption([...option]);
     }
   };
@@ -861,28 +930,38 @@ const SalesOrderForm = props => {
     }
 
     if (typeOrder === '0') {
-      if (startDate === null || selectedCustomer === null || selectedBranch === null || selectedStaff == null || deliveryDate === null || deliveryDateInOption === true) {
+      if (
+        startDate === null ||
+        selectedCustomer === null ||
+        selectedBranch === null ||
+        selectedStaff == null ||
+        deliveryDateInOption === true
+      ) {
         startDate === null && setErrDate(true);
         selectedCustomer === null && sErrCustomer(true);
         selectedBranch === null && setErrBranch(true);
         selectedStaff == null && setErrStaff(true);
-        deliveryDate === null && setErrDeliveryDate(true);
-        deliveryDateInOption === true && setErrDeliveryDate(true);
-        isShow('error', `${dataLang?.required_field_null}`);
+        deliveryDateInOption === true && isShow('error', 'Vui lòng chọn ngày cần hàng cho từng mặt hàng');
+        if (!deliveryDateInOption) isShow('error', `${dataLang?.required_field_null}`);
       } else {
         setOnSending(true);
       }
     } else if (typeOrder === '1') {
-      if (startDate === null || selectedCustomer === null || selectedBranch === null || selectedStaff == null || deliveryDate === null || deliveryDateInOption === true || quote === null) {
+      if (
+        startDate === null ||
+        selectedCustomer === null ||
+        selectedBranch === null ||
+        selectedStaff == null ||
+        deliveryDateInOption === true ||
+        quote === null
+      ) {
         startDate === null && setErrDate(true);
         selectedCustomer === null && sErrCustomer(true);
         selectedBranch === null && setErrBranch(true);
         selectedStaff == null && setErrStaff(true);
-        deliveryDate === null && setErrDeliveryDate(true);
-        deliveryDateInOption === true && setErrDeliveryDate(true);
+        deliveryDateInOption === true && isShow('error', 'Vui lòng chọn ngày cần hàng cho từng mặt hàng');
         quote === null && setErrQuote(true);
-
-        isShow('error', `${dataLang?.required_field_null}`);
+        if (!deliveryDateInOption) isShow('error', `${dataLang?.required_field_null}`);
       } else {
         setOnSending(true);
       }
@@ -900,6 +979,7 @@ const SalesOrderForm = props => {
     formData.append('client_id', selectedCustomer ?? '');
     formData.append('person_contact_id', selectedPersonalContact ?? contactPerson?.value ?? '');
     formData.append('staff_id', selectedStaff ?? staff?.value ?? '');
+    formData.append('price_list_id', selectedValidPriceList ?? validPriceList?.value ?? '');
     formData.append('note', note ? note : '');
     formData.append('quote_id', typeOrder === '1' ? quote?.value : '');
     newDataOption.forEach((item, index) => {
@@ -941,7 +1021,7 @@ const SalesOrderForm = props => {
           isShow('error', dataLang && dataLang[message] ? dataLang[message] : message);
         }
         setOnSending(false);
-      } catch (error) {}
+      } catch (error) { }
     } else {
       isShow('error', newDataOption?.length === 0 ? `Chưa chọn thông tin mặt hàng!` : 'Có lỗi trong thông tin mặt hàng, vui lòng kiểm tra lại!');
       setOnSending(false);
@@ -1063,7 +1143,7 @@ const SalesOrderForm = props => {
           ) : (
             <div>
               {/* Thông tin mặt hàng Header */}
-              <div className='grid items-center grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,0.2fr)] 2xl:gap-x-6 gap-x-4 sticky top-0 py-2 border-b border-gray-100'>
+              <div className='grid items-center grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,0.2fr)] gap-x-2 sticky top-0 py-2 border-b border-gray-100'>
                 <TableHeader className='text-left'>{dataLang?.sales_product_item || 'sales_product_item'}</TableHeader>
                 <TableHeader className='text-center'>{dataLang?.sales_product_quantity || 'sales_product_quantity'}</TableHeader>
                 <TableHeader className='text-center'>{dataLang?.sales_product_unit_price || 'sales_product_unit_price'}</TableHeader>
@@ -1072,6 +1152,7 @@ const SalesOrderForm = props => {
                 <TableHeader className='text-center'>{dataLang?.returns_sck || 'returns_sck'}</TableHeader>
                 {/* Chọn hàng loại % Thuế */}
                 <DropdownTax value={totalTax} onChange={value => handleOnChangeInput('total_tax', value)} dataLang={dataLang} taxOptions={taxOptions} />
+                <TableHeader className='text-center !whitespace-normal !overflow-visible'>Thời gian YC giao hàng</TableHeader>
                 <TableHeader className='text-right'>{dataLang?.sales_product_total_into_money || 'sales_product_total_into_money'}</TableHeader>
               </div>
               {/* Thông tin mặt hàng Body */}
@@ -1079,13 +1160,11 @@ const SalesOrderForm = props => {
                 <div className='h-full w-full'>
                   {option.map((e, index) => {
                     const isLast = index === option.length - 1;
-                    console.log({ e });
 
                     return (
                       <div
-                        className={`grid items-center grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,0.2fr)] 2xl:gap-x-6 gap-x-4 py-1 ${
-                          isLast ? '' : 'border-b border-[#F3F3F4]'
-                        }`}
+                        className={`grid items-center grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,0.2fr)] gap-x-2 py-1 ${isLast ? '' : 'border-b border-[#F3F3F4]'
+                          }`}
                         key={e?.id}
                       >
                         {/* Mặt hàng */}
@@ -1126,9 +1205,8 @@ const SalesOrderForm = props => {
                         {/* Số lượng */}
                         <div className='flex items-center justify-center'>
                           <div
-                            className={`flex items-center justify-center h-8 2xl:h-10 3xl:p-2 xl:p-[2px] p-[1px] rounded-3xl cursor-text border ${
-                              e?.quantity <= 0 || e?.quantity == '' ? 'border-red-500' : 'focus:border-brand-color hover:border-brand-color border-neutral-N400'
-                            }`}
+                            className={`flex items-center justify-center h-8 2xl:h-10 3xl:p-2 xl:p-[2px] p-[1px] rounded-3xl cursor-text border ${e?.quantity <= 0 || e?.quantity == '' ? 'border-red-500' : 'focus:border-brand-color hover:border-brand-color border-neutral-N400'
+                              }`}
                           >
                             <button
                               onClick={() => handleDecrease(e?.id)}
@@ -1159,9 +1237,8 @@ const SalesOrderForm = props => {
                         </div>
                         {/* Đơn giá */}
                         <div
-                          className={`flex items-center rounded-lg h-8 2xl:h-10 py-1 px-2 2xl:px-3 border ${
-                            e?.price === '' || (e?.price === null ? 'border-red-500' : 'focus:border-brand-color hover:border-brand-color border-neutral-N400')
-                          }`}
+                          className={`flex items-center rounded-lg h-8 2xl:h-10 py-1 px-2 2xl:px-3 border ${e?.price === '' || (e?.price === null ? 'border-red-500' : 'focus:border-brand-color hover:border-brand-color border-neutral-N400')
+                            }`}
                         >
                           <InPutMoneyFormat
                             value={e?.price}
@@ -1199,20 +1276,40 @@ const SalesOrderForm = props => {
                             value={
                               e?.tax
                                 ? {
-                                    label: taxOptions.find(item => item.value === e?.tax?.value)?.label,
-                                    value: e?.tax?.value,
-                                    tax_rate: e?.tax?.tax_rate,
-                                  }
+                                  label: taxOptions.find(item => item.value === e?.tax?.value)?.label,
+                                  value: e?.tax?.value,
+                                  tax_rate: e?.tax?.tax_rate,
+                                }
                                 : null
                             }
                             onChange={value => handleOnChangeInputOption(e?.id, 'tax', value)}
                             renderOption={(option, isLabel) => (
                               <div className={`flex items-center justify-start gap-1 responsive-text-sm ${isLabel ? 'py-1 2xl:py-2' : ''}`}>
                                 <h2 className=''>{option?.label}</h2>
-                                {option?.tax_rate !== '0' && option?.tax_rate !== '5' && <h2>{option?.tax_rate === '20' ? `(${option?.tax_rate}%)` : `${option?.tax_rate}%`}</h2>}
+                                {/* {option?.tax_rate !== '0' && option?.tax_rate !== '5' && <h2>{option?.tax_rate === '20' ? `(${option?.tax_rate}%)` : `${option?.tax_rate}%`}</h2>} */}
                               </div>
                             )}
                           />
+                        </div>
+                        {/* Ngày cần hàng */}
+                        <div className='w-full'>
+                          <ConfigProvider locale={viVN}>
+                            <DatePicker
+                              className='sales-product-date h-8 2xl:h-10 w-full placeholder:text-secondary-color-text-disabled cursor-pointer'
+                              placeholder='Chọn ngày'
+                              format='DD/MM/YYYY'
+                              suffixIcon={null}
+                              value={e?.delivery_date ? dayjs(e?.delivery_date) : null}
+                              status={e?.delivery_date === null ? 'error' : ''}
+                              onChange={date => {
+                                if (date) {
+                                  handleOnChangeInputOption(e?.id, 'delivery_date', date.toDate().toString());
+                                } else {
+                                  handleOnChangeInputOption(e?.id, 'clear_delivery_date', null);
+                                }
+                              }}
+                            />
+                          </ConfigProvider>
                         </div>
                         {/* Thành tiền và nút xoá */}
                         <ItemTotalAndDelete
@@ -1282,36 +1379,7 @@ const SalesOrderForm = props => {
 
             {errDate && <label className='text-sm text-red-500'>{dataLang?.price_quote_errDate || 'price_quote_errDate'}</label>}
           </div>
-          {/* Ngày cần hàng */}
-          <div className='flex flex-col flex-wrap items-center gap-y-3 relative'>
-            <InfoFormLabel isRequired label={dataLang?.sales_product_item_date || 'sales_product_item_date'} />
-            <div className='w-full'>
-              <div className='relative flex flex-row custom-date-picker date-form'>
-                <span className='absolute left-3 top-1/2 transform -translate-y-1/2 z-10'>
-                  <CalendarIcon color='#7a7a7a' className='size-4 opacity-60' />
-                </span>
-                <ConfigProvider locale={viVN}>
-                  <DatePicker
-                    className='sales-product-date pl-8 placeholder:text-secondary-color-text-disabled cursor-pointer'
-                    placeholder='Chọn ngày'
-                    format='DD/MM/YYYY'
-                    suffixIcon={null}
-                    value={deliveryDate ? dayjs(deliveryDate) : null}
-                    onChange={date => {
-                      if (date) {
-                        const dateString = date.toDate().toString();
-                        setDeliveryDate(dateString);
-                      } else {
-                        setDeliveryDate(null); // Xử lý khi user xóa date
-                      }
-                    }}
-                    status={errDeliveryDate ? 'error' : ''}
-                  />
-                </ConfigProvider>
-              </div>
-              {errDeliveryDate && <label className='text-sm text-red-500'>{'Vui lòng chọn ngày cần hàng'}</label>}
-            </div>
-          </div>
+
           {/* Khách hàng */}
           <SelectWithRadio
             isRequired={true}
@@ -1329,6 +1397,43 @@ const SalesOrderForm = props => {
             dataLang={dataLang}
             icon={<LuBriefcase />}
           />
+
+          {/* Bảng giá chiết khấu */}
+          <SelectWithRadio
+            isRequired={false}
+            label={'Bảng giá, chiết khấu'}
+            title='Bảng giá, chiết khấu'
+            placeholderText='Chọn bảng giá, chiết khấu'
+            options={dataValidPriceLists}
+            value={selectedValidPriceList ?? validPriceList?.value}
+            onChange={value => handleOnChangeInput('validPriceList', value)}
+            isError={errValidPriceList}
+            errMess={'Vui lòng chọn bảng giá, chiết khấu'}
+            dataLang={dataLang}
+            icon={<LuBriefcase />}
+          />
+
+          {/* Nhân viên */}
+          <div className='flex flex-col flex-wrap items-center gap-y-3'>
+            <InfoFormLabel isRequired label={dataLang?.sales_product_staff_in_charge || 'Nhân viên'} />
+            <div className='w-full'>
+              <div className='relative flex flex-row select-with-sort'>
+                <span className='absolute left-3 top-1/2 transform -translate-y-1/2 z-10'>
+                  <FiUser color='#7a7a7a' />
+                </span>
+                <SelectWithSort
+                  title={dataLang?.sales_product_staff_in_charge || 'Nhân viên'}
+                  placeholderText='Chọn nhân viên'
+                  options={!!flagStateChange ? [] : dataStaffs}
+                  value={selectedStaff ?? staff?.value}
+                  onChange={value => setSelectedStaff(value)}
+                  isError={errStaff}
+                />
+              </div>
+              {errStaff && <label className='text-sm text-red-500'>{dataLang?.sales_product_err_staff_in_charge || 'sales_product_err_staff_in_charge'}</label>}
+            </div>
+          </div>
+
           {/* Xem thêm thông tin */}
           <AnimatePresence initial={false}>
             {showMoreInfo && (
@@ -1341,26 +1446,6 @@ const SalesOrderForm = props => {
                 className='overflow-hidden'
               >
                 <React.Fragment>
-                  {/* Nhân viên */}
-                  <div className='flex flex-col flex-wrap items-center mb-4 gap-y-3'>
-                    <InfoFormLabel isRequired label={dataLang?.sales_product_staff_in_charge || 'Nhân viên'} />
-                    <div className='w-full'>
-                      <div className='relative flex flex-row select-with-sort'>
-                        <span className='absolute left-3 top-1/2 transform -translate-y-1/2 z-10'>
-                          <FiUser color='#7a7a7a' />
-                        </span>
-                        <SelectWithSort
-                          title={dataLang?.sales_product_staff_in_charge || 'Nhân viên'}
-                          placeholderText='Chọn nhân viên'
-                          options={!!flagStateChange ? [] : dataStaffs}
-                          value={selectedStaff ?? staff?.value}
-                          onChange={value => setSelectedStaff(value)}
-                          isError={errStaff}
-                        />
-                      </div>
-                      {errStaff && <label className='text-sm text-red-500'>{dataLang?.sales_product_err_staff_in_charge || 'sales_product_err_staff_in_charge'}</label>}
-                    </div>
-                  </div>
                   {/* Người liên lạc */}
                   <div className='flex flex-col flex-wrap items-center mb-4 gap-y-3'>
                     <InfoFormLabel label={dataLang?.contact_person || 'Người liên lạc'} />
@@ -1399,6 +1484,8 @@ const SalesOrderForm = props => {
                             setSelectedPersonalContact(null);
                             setStaff(null);
                             setSelectedStaff(null);
+                            setSelectedValidPriceList(null);
+                            setValidPriceList(null);
                             setOption([]);
                             setItemsAll([]);
                           }}

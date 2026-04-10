@@ -48,6 +48,7 @@ import PopupDetail from './components/PopupDetail'
 import { useDeliveryReceipCombobox } from './hooks/useDeliveryReceipCombobox'
 import { useDeliveryReceiptFilterbar } from './hooks/useDeliveryReceiptFilterbar'
 import { useDeliveryReceiptList } from './hooks/useDeliveryReceiptList'
+import ProgressCircle from '@/containers/manufacture/productions-orders/components/ui/ProgressCircle'
 
 const initialState = {
   keySearch: '',
@@ -446,7 +447,7 @@ const DeliveryReceipt = (props) => {
               </div>
               <div className="col-span-1 xl:col-span-2 lg:col-span-2">
                 <div className="flex items-center justify-end gap-2">
-                  <OnResetData onClick={refetch.bind(this)} sOnFetching={(e) => {}} />
+                  <OnResetData onClick={refetch.bind(this)} sOnFetching={(e) => { }} />
                   {role == true || checkExport ? (
                     <div className={``}>
                       {data?.rResult?.length > 0 && (
@@ -473,7 +474,7 @@ const DeliveryReceipt = (props) => {
             <Customscrollbar className="h-full overflow-y-auto">
               {/* className="min:h-[200px] 3xl:h-[82%] 2xl:h-[82%] xl:h-[72%] lg:h-[82%] max:h-[400px] overflow-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100" */}
               <div className="w-full">
-                <HeaderTable gridCols={12}>
+                <HeaderTable gridCols={13}>
                   <ColumnTable colSpan={0.5} textAlign={'center'}>
                     {dataLang?.stt || 'stt'}
                   </ColumnTable>
@@ -483,7 +484,7 @@ const DeliveryReceipt = (props) => {
                   <ColumnTable textAlign="left">
                     {dataLang?.delivery_receipt_code || 'delivery_receipt_code'}
                   </ColumnTable>
-                  <ColumnTable textAlign="left" colSpan={1}>
+                  <ColumnTable textAlign="left" colSpan={1.5}>
                     {dataLang?.price_quote_customer || 'price_quote_table_customer'}
                   </ColumnTable>
                   <ColumnTable textAlign="left" colSpan={1.5}>
@@ -498,11 +499,12 @@ const DeliveryReceipt = (props) => {
                   <ColumnTable textAlign="left">
                     {dataLang?.delivery_receipt_Creator || 'delivery_receipt_Creator'}
                   </ColumnTable>
-                  <ColumnTable textAlign="left">
+                  <ColumnTable textAlign="left" colSpan={1.5}>
                     {dataLang?.delivery_receipt_BrowseStorekeepers || 'delivery_receipt_BrowseStorekeepers'}
                   </ColumnTable>
                   <ColumnTable textAlign="left">{dataLang?.price_quote_note || 'price_quote_note'}</ColumnTable>
                   <ColumnTable textAlign="left">{dataLang?.price_quote_branch || 'price_quote_branch'}</ColumnTable>
+                  {/* <ColumnTable textAlign="left">Tiến độ giao</ColumnTable> */}
                   <ColumnTable textAlign="center">
                     {dataLang?.price_quote_operations || 'price_quote_operations'}
                   </ColumnTable>
@@ -513,7 +515,7 @@ const DeliveryReceipt = (props) => {
                   <>
                     <div className="divide-y divide-slate-200 min:h-[400px] h-[100%] max:h-[800px] ">
                       {data?.rResult?.map((e, index) => (
-                        <RowTable key={e?.id} gridCols={12}>
+                        <RowTable key={e?.id} gridCols={13}>
                           <RowItemTable colSpan={0.5} textAlign={'center'}>
                             {index + 1}
                           </RowItemTable>
@@ -528,7 +530,7 @@ const DeliveryReceipt = (props) => {
                               id={e?.id}
                             />
                           </RowItemTable>
-                          <RowItemTable colSpan={1} textAlign={'left'}>
+                          <RowItemTable colSpan={1.5} textAlign={'left'}>
                             {e.name_client}
                           </RowItemTable>
 
@@ -582,7 +584,7 @@ const DeliveryReceipt = (props) => {
                             />
                           </RowItemTable>
 
-                          <RowItemTable colSpan={1}>
+                          <RowItemTable colSpan={1.5}>
                             <ButtonWarehouse
                               warehouseman_id={e?.warehouseman_id}
                               _HandleChangeInput={_HandleChangeInput}
@@ -598,6 +600,17 @@ const DeliveryReceipt = (props) => {
                             {e?.name_branch}
                             {/* </TagBranch> */}
                           </RowItemTable>
+                          {/* <RowItemTable colSpan={1} textAlign="center">
+                            <ProgressCircle
+                              className=""
+                              title={`${e?.late_items_count > 0 ? 'Trễ' : 'An toàn'}`}
+                              name="mặt hàng"
+                              step={+e?.late_items_count || 0}
+                              total={+e?.count_items || 0}
+                              showStepWhenZero={false}
+                              useProgressColor={true}
+                            />                          
+                            </RowItemTable> */}
                           <RowItemTable colSpan={1} className="flex items-center justify-center ">
                             <BtnAction
                               onRefresh={refetch.bind(this)}
@@ -622,14 +635,14 @@ const DeliveryReceipt = (props) => {
         }
         showTotal={true}
         total={
-          <ContainerTotal>
-            <RowItemTable colSpan={2.5} textAlign={'end'} className="px-5">
+          <ContainerTotal className={'grid-cols-26'}>
+            <RowItemTable colSpan={5.5} textAlign={'end'} className="px-5">
               {/* {dataLang?.total_outside || "total_outside"} */}
             </RowItemTable>
-            <RowItemTable colSpan={0.5} textAlign={'start'}>
+            <RowItemTable colSpan={1} textAlign={'start'}>
               {dataLang?.total_outside || 'total_outside'}
             </RowItemTable>
-            <RowItemTable colSpan={0.5} textAlign={'end'} className="whitespace-nowrap">
+            <RowItemTable colSpan={1} textAlign={'end'} className="whitespace-nowrap">
               {/* {formatMoney(data?.rTotal?.grand_total)} */}
               {renderMoneyOrDash(data?.rTotal?.grand_total)}
             </RowItemTable>

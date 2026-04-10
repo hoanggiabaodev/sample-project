@@ -66,21 +66,12 @@ const Header = () => {
               name: 'Nhóm khách hàng',
               link: '/clients/groups',
             },
-
-            // {
-            //     name: "Danh sách liên hệ",
-            //     link: "/clients/contact",
-            //     // viewOwn: auth?.client_contact?.is_view_own,
-            //     // view: auth?.client_contact?.is_view,
-            //     viewOwn: auth?.customers?.is_view_own,
-            //     view: auth?.customers?.is_view,
-            // },
-            // {
-            //     viewOwn: auth?.client_status?.is_view_own,
-            //     view: auth?.client_status?.is_view,
-            //     name: "Trạng thái khách hàng",
-            //     link: "/clients/status-client",
-            // },
+            {
+              viewOwn: auth?.client_group?.is_view_own,
+              view: auth?.client_group?.is_view,
+              name: 'Khu vực khách hàng',
+              link: '/clients/area',
+            },
             {
               viewOwn: auth?.customers?.is_view_own,
               view: auth?.customers?.is_view,
@@ -92,19 +83,6 @@ const Header = () => {
         {
           title: 'Nhà cung cấp',
           items: [
-            // {
-            //     // viewOwn: auth?.contacts_suppliers?.is_view_own,
-            //     // view: auth?.contacts_suppliers?.is_view,
-            //     viewOwn: auth?.suppliers?.is_view_own,
-            //     view: auth?.suppliers?.is_view,
-            //     name: "Danh sách liên hệ NCC",
-            //     link: "/suppliers/contacts",
-            // },
-            // {
-            //     viewOwn: 0,
-            //     view: 0,
-            //     name: "Mặt hàng chủ đạo theo NCC"
-            // },
             {
               viewOwn: auth?.suppliers_groups?.is_view_own,
               view: auth?.suppliers_groups?.is_view,
@@ -119,80 +97,13 @@ const Header = () => {
             },
           ],
         },
-        // title: "Khách hàng",
-        // img: "/icon/header/danhmuc/kh.png",
-        // items: [
-        //     {
-        //         viewOwn: auth?.customers?.is_view_own,
-        //         view: auth?.customers?.is_view,
-        //         name: "Danh sách khách hàng",
-        //         link: "/clients/clients?tab=0",
-        //     },
-        //     // {
-        //     //     name: "Danh sách liên hệ",
-        //     //     link: "/clients/contact",
-        //     //     // viewOwn: auth?.client_contact?.is_view_own,
-        //     //     // view: auth?.client_contact?.is_view,
-        //     //     viewOwn: auth?.customers?.is_view_own,
-        //     //     view: auth?.customers?.is_view,
-        //     // },
-        //     {
-        //         viewOwn: auth?.client_status?.is_view_own,
-        //         view: auth?.client_status?.is_view,
-        //         name: "Trạng thái khách hàng",
-        //         link: "/clients/status-client",
-        //     },
-        //     {
-        //         viewOwn: auth?.client_group?.is_view_own,
-        //         view: auth?.client_group?.is_view,
-        //         name: "Nhóm khách hàng",
-        //         link: "/clients/groups",
-        //     },
-        // ],
       ],
     },
-    // {
-    //     title: "Nhà cung cấp",
-    //     sub: [
-    //         {
-    //             // title: "Nhà cung cấp",
-    //             // img: "/icon/header/danhmuc/ncc.png",
-    //             items: [
-    //                 {
-    //                     viewOwn: auth?.suppliers?.is_view_own,
-    //                     view: auth?.suppliers?.is_view,
-    //                     name: "Danh sách NCC",
-    //                     link: "/suppliers/supplier",
-    //                 },
-    //                 // {
-    //                 //     // viewOwn: auth?.contacts_suppliers?.is_view_own,
-    //                 //     // view: auth?.contacts_suppliers?.is_view,
-    //                 //     viewOwn: auth?.suppliers?.is_view_own,
-    //                 //     view: auth?.suppliers?.is_view,
-    //                 //     name: "Danh sách liên hệ NCC",
-    //                 //     link: "/suppliers/contacts",
-    //                 // },
-    //                 // {
-    //                 //     viewOwn: 0,
-    //                 //     view: 0,
-    //                 //     name: "Mặt hàng chủ đạo theo NCC"
-    //                 // },
-    //                 {
-    //                     viewOwn: auth?.suppliers_groups?.is_view_own,
-    //                     view: auth?.suppliers_groups?.is_view,
-    //                     name: "Nhóm nhà cung cấp",
-    //                     link: "/suppliers/groups",
-    //                 },
-    //             ],
-    //         },
-    //     ],
-    // },
     {
       // title: "NVL, thành phẩm",
       sub: [
         {
           title: 'Nguyên vật liệu',
-          // img: "/icon/header/danhmuc/nvl.png",
           items: [
             {
               viewOwn: auth?.material_category?.is_view_own,
@@ -206,6 +117,8 @@ const Header = () => {
               name: 'Danh sách nguyên vật liệu',
               link: '/items',
             },
+            {},
+            {},
           ],
         },
         {
@@ -284,56 +197,16 @@ const Header = () => {
               name: 'Trả lại hàng bán',
               link: '/sales-export-product/return-sales',
             },
+            {
+              viewOwn: auth?.returned_goods?.is_view_own,
+              view: auth?.returned_goods?.is_view,
+              name: 'Bảng giá, chiết khấu',
+              link: '/sales-export-product/discount',
+            },
           ],
         },
       ],
     },
-
-    // {
-    //     title: "Bán hàng",
-    //     sub: [
-    //         {
-    //             // title: "Báo giá",
-    //             items: [
-    //                 {
-    //                     viewOwn: auth?.quotes?.is_view_own,
-    //                     view: auth?.quotes?.is_view,
-    //                     name: "Báo giá",
-    //                     link: "/sales-export-product/price-quote",
-    //                 },
-    //                 {
-    //                     viewOwn: auth?.orders?.is_view_own,
-    //                     view: auth?.orders?.is_view,
-    //                     name: "Đơn hàng bán",
-    //                     link: "/sales-export-product/sales-order",
-    //                 },
-    //             ],
-    //         },
-    //     ],
-    // },
-    // {
-    //     title: "Giao hàng & Trả hàng",
-    //     sub: [
-    //         {
-    //             // title: "Phiếu giao hàng",
-    //             // link: "#"
-    //             items: [
-    //                 {
-    //                     viewOwn: auth?.deliveries?.is_view_own,
-    //                     view: auth?.deliveries?.is_view,
-    //                     name: "Phiếu giao hàng",
-    //                     link: "/sales-export-product/delivery-receipt",
-    //                 },
-    //                 {
-    //                     viewOwn: auth?.returned_goods?.is_view_own,
-    //                     view: auth?.returned_goods?.is_view,
-    //                     name: "Trả lại hàng bán",
-    //                     link: "/sales-export-product/return-sales",
-    //                 },
-    //             ],
-    //         },
-    //     ],
-    // },
   ];
 
   const ListMuaNhapHang = [
@@ -345,14 +218,8 @@ const Header = () => {
           // title: "Mua hàng",
           // img: "/icon/header/muanhap/mua.png",
           items: [
-            // {
-            //     viewOwn: auth?.purchases?.is_view_own,
-            //     view: auth?.purchases?.is_view,
-            //     name: "Yêu cầu mua hàng",
-            //     link: "/purchase-order/purchases",
-            // },
+            
             {
-              // TODO: fix Pro
               viewOwn: auth?.purchase_order?.is_view_own,
               view: auth?.purchase_order?.is_view,
               name: 'Đơn hàng mua',
@@ -382,29 +249,6 @@ const Header = () => {
         },
       ],
     },
-    // {
-    //     title: "Nhập hàng & Trả hàng",
-    //     sub: [
-    //         {
-    //             // title: "Nhập hàng & trả hàng",
-    //             // img: "/icon/header/kho/Vector-9.png",
-    //             items: [
-    //                 {
-    //                     viewOwn: auth?.import?.is_view_own,
-    //                     view: auth?.import?.is_view,
-    //                     name: "Nhập hàng",
-    //                     link: "/purchase-order/import",
-    //                 },
-    //                 {
-    //                     viewOwn: auth?.return_suppliers?.is_view_own,
-    //                     view: auth?.return_suppliers?.is_view,
-    //                     name: "Trả hàng",
-    //                     link: "/purchase-order/returns",
-    //                 },
-    //             ],
-    //         },
-    //     ],
-    // },
   ];
 
   const ListKhoSanXuat = [
@@ -466,37 +310,7 @@ const Header = () => {
         },
       ],
     },
-
-    // {
-    //     title: "NVL, thành phẩm",
-    //     sub: [
-    //         {
-    //             title: "Nguyên vật liệu",
-    //             img: "/icon/header/danhmuc/nvl.png",
-    //             items: [
-    //                 {
-    //                     viewOwn: auth?.material_category?.is_view_own,
-    //                     view: auth?.material_category?.is_view,
-    //                     name: "Nhóm nguyên vật liệu",
-    //                     link: "/items/category",
-    //                 },
-    //             ],
-    //         },
-    //         {
-    //             title: "thành phẩm",
-    //             img: "/icon/header/danhmuc/tp.png",
-    //             items: [
-
-    //                 {
-    //                     viewOwn: auth?.products?.is_view_own,
-    //                     view: auth?.products?.is_view,
-    //                     name: "Danh sách thành phẩm",
-    //                     link: "/products",
-    //                 },
-    //             ],
-    //         },
-    //     ],
-    // },
+   
     {
       // title: "Sản xuất & QC",
       sub: [
@@ -529,30 +343,6 @@ const Header = () => {
               role: dataSeting?.package,
               // isPro: authState?.is_upgrade,
             },
-            // {
-            //   viewOwn: auth?.production_plans_fmrp?.is_view_own,
-            //   view: auth?.production_plans_fmrp?.is_view,
-            //   name: 'Kế hoạch NVL',
-            //   link: '/manufacture/materials-planning',
-            // },
-            // {
-            //     viewOwn: -1,
-            //     view: -1,
-            //     title: "Điều độ sản xuất",
-            //     link: "/manufacture/production-smoothing",
-            // },
-            // {
-            //     viewOwn: -1,
-            //     view: -1,
-            //     title: "Tổng quan sản xuất",
-            //     link: "/manufacture/production-overview",
-            // },
-            // {
-            //     title: "Lịch sản xuất",
-            //     link: "/manufacture/production-schedule",
-            //     viewOwn: -1,
-            //     view: -1,
-            // },
           ],
         },
         {
@@ -564,69 +354,11 @@ const Header = () => {
               view: auth?.qc?.is_view,
               link: '/manufacture/check-quality',
             },
-            // {
-            //     name: "Danh mục lỗi",
-            //     link: "/manufacture/category-errors",
-            //     viewOwn: -1,
-            //     view: -1,
-            // },
-            // {
-            //     name: "Chi tiết lỗi",
-            //     link: "/manufacture/category-detail-errors",
-            //     viewOwn: -1,
-            //     view: -1,
-            // },
           ],
         },
       ],
     },
 
-    // {
-    //     title: "Gia công ngoài",
-    //     sub: [
-    //         {
-    //             items: [
-    //                 {
-    //                     viewOwn: -1,
-    //                     view: -1,
-    //                     name: "Xuất gia công",
-    //                 },
-    //                 {
-    //                     viewOwn: -1,
-    //                     view: -1,
-    //                     name: "Nhập gia công",
-    //                 },
-    //             ],
-    //         },
-    //     ],
-    // },
-    // {
-    //     title: "QC",
-    //     sub: [
-    //         {
-    //             items: [
-    //                 {
-    //                     name: "Phiếu kiểm tra chất lượng",
-    //                     viewOwn: -1,
-    //                     view: -1,
-    //                     link: "/manufacture/check-quality",
-    //                 },
-    //                 // {
-    //                 //     name: "Danh mục lỗi",
-    //                 //     link: "/manufacture/category-errors",
-    //                 //     viewOwn: -1,
-    //                 //     view: -1,
-    //                 // },
-    //                 // {
-    //                 //     name: "Chi tiết lỗi",
-    //                 //     link: "/manufacture/category-detail-errors",
-    //                 //     viewOwn: -1,
-    //                 //     view: -1,
-    //                 // },
-    //             ]
-    //         }
-    //     ],
-    // },
   ];
 
   const ListLuongSanLuong = [
@@ -680,16 +412,6 @@ const Header = () => {
           title: 'Tiện ích',
           // img: "/icon/header/khac/ti.png",
           items: [
-            // {
-            //     viewOwn: -1,
-            //     view: -1,
-            //     name: "Yêu cầu khiếu nại",
-            // },
-            // {
-            //     viewOwn: -1,
-            //     view: -1,
-            //     name: "Lịch",
-            // },
             {
               viewOwn: auth?.customers?.is_view_own == '1' || auth?.suppliers?.is_view_own == '1' || auth?.materials?.is_view_own == '1' || auth?.products?.is_view_own == '1' ? '1' : '0',
               view: auth?.customers?.is_view == '1' || auth?.suppliers?.is_view == '1' || auth?.materials?.is_view == '1' || auth?.products?.is_view == '1' ? '1' : '0',
@@ -697,13 +419,6 @@ const Header = () => {
               link: '/convenience/import',
             },
             {
-              // viewOwn:
-              //   auth?.customers?.is_export == '1' ||
-              //   auth?.suppliers?.is_export == '1' ||
-              //   auth?.materials?.is_export == '1' ||
-              //   auth?.products?.is_export == '1'
-              //     ? '1'
-              //     : '0',
               view: auth?.customers?.is_export == '1' || auth?.suppliers?.is_export == '1' || auth?.materials?.is_export == '1' || auth?.products?.is_export == '1' ? '1' : '0',
               name: 'Export dữ liệu',
               link: '/convenience/export',
@@ -712,37 +427,6 @@ const Header = () => {
         },
       ],
     },
-    // {
-    //     title: "Công việc",
-    //     sub: [
-    //         {
-    //             // title: "Công việc",
-    //             // img: "/icon/header/khac/cv.png",
-    //             items: [
-    //                 {
-    //                     viewOwn: -1,
-    //                     view: -1,
-    //                     name: "Danh sách công việc",
-    //                 },
-    //                 {
-    //                     viewOwn: -1,
-    //                     view: -1,
-    //                     name: "Danh sách kanban",
-    //                 },
-    //                 {
-    //                     viewOwn: -1,
-    //                     view: -1,
-    //                     name: "Lịch công việc",
-    //                 },
-    //                 {
-    //                     viewOwn: -1,
-    //                     view: -1,
-    //                     name: "Sơ đồ gant",
-    //                 },
-    //             ],
-    //         },
-    //     ],
-    // },
   ];
 
   // Xác định default link cho nhóm "Báo cáo quỹ" theo quyền của user
@@ -911,73 +595,6 @@ const Header = () => {
     },
   ];
 
-  const ListThongBao = [
-    {
-      title: 'Chào mừng đến với FMRP!',
-      description: 'Cùng bắt đầu bước đầu tiên của tiến trình nhé',
-      img: '/user-placeholder.jpg',
-      class: 'rounded-full',
-      link: '#',
-      time: '08:00 Hôm nay',
-    },
-    {
-      title: 'Đã đạt được 30% tiến trình!',
-      description: 'Bạn đã đạt được <span style="color:#0375F3;font-weight:600;">30%</span> tiến trình. Tiếp tục bước tiếp theo nhé!',
-      img: '/user-placeholder.jpg',
-      class: 'rounded-full',
-      link: '#',
-      time: '08:00 Hôm nay',
-    },
-    {
-      title: 'Tiếp tục để đạt 75%',
-      description: 'Bạn đã đi được một nửa chặng đường, hãy tiếp tục để đạt 75% tiến trình nhé!',
-      img: '/user-placeholder.jpg',
-      class: 'rounded-full',
-      link: '#',
-      time: '08:30 19/03/2025',
-    },
-    {
-      title: 'Tiến trình gần hoàn tất',
-      description: 'Tiến trình đã gần hoàn tất, hãy hoàn thiện bước cuối để hoàn tất quy trình!',
-      img: '/user-placeholder.jpg',
-      class: 'rounded-full',
-      link: '#',
-      time: '08:30 19/03/2025',
-    },
-    {
-      title: 'Chào mừng đến với FMRP!',
-      description: 'Cùng bắt đầu bước đầu tiên của tiến trình nhé',
-      img: '/user-placeholder.jpg',
-      class: 'rounded-full',
-      link: '#',
-      time: '08:00 Hôm nay',
-    },
-    {
-      title: 'Đã đạt được 30% tiến trình!',
-      description: 'Bạn đã đạt được <span style="color:#1FC583;font-weight:600;">30%</span> tiến trình. Tiếp tục bước tiếp theo nhé!',
-      img: '/user-placeholder.jpg',
-      class: 'rounded-full',
-      link: '#',
-      time: '08:00 Hôm nay',
-    },
-    {
-      title: 'Tiếp tục để đạt 75%',
-      description: 'Bạn đã đi được một nửa chặng đường, hãy tiếp tục để đạt 75% tiến trình nhé!',
-      img: '/user-placeholder.jpg',
-      class: 'rounded-full',
-      link: '#',
-      time: '08:30 19/03/2025',
-    },
-    {
-      title: 'Tiến trình gần hoàn tất',
-      description: 'Tiến trình đã gần hoàn tất, hãy hoàn thiện bước cuối để hoàn tất quy trình!',
-      img: '/user-placeholder.jpg',
-      class: 'rounded-full',
-      link: '#',
-      time: '08:30 19/03/2025',
-    },
-  ];
-
   const ListKeToan = [
     {
       // title: "Công nợ bán",
@@ -1094,13 +711,6 @@ const Header = () => {
       title: 'Tiện ích',
       link: ['/convenience'],
     },
-    // {
-    //     data: ListAdd,
-    //     position: "bottom center",
-    //     text: "Thêm mới",
-    //     className: "",
-    //     title: "+ Thêm",
-    // },
   ];
 
   useEffect(() => {
@@ -1247,23 +857,6 @@ const Header = () => {
         </div>
 
         <div className='flex items-center gap-2 xl:gap-4 2xl:gap-6'>
-          {/* <Tooltip title={'Ứng dụng'} arrow theme='dark'>
-            <a
-              href='/application'
-              target='_blank'
-              // rel='noreferrer'
-              className='flex items-center gap-1 rounded-lg p-1 bg-white hover:bg-[#D6E6FF]'
-            >
-              <Image
-                className='w-6 h-6 rounded flex-shrink-0'
-                src={IMAGE_APPLICATION}
-                alt='application'
-                width={28}
-                height={28}
-              />
-              {(!authState?.is_upgrade || isWideScreen) && <p className='font-semibold text-sm leading-5 text-[#003DA0] truncate pr-1'>Ứng dụng</p>}
-            </a>
-          </Tooltip> */}
           {authState?.is_upgrade && (
             <button
               className='py-1 px-2 rounded-full bg-blue-fmrp flex items-center gap-2'
@@ -1480,33 +1073,6 @@ export const DropdownAvatar = React.memo(({ typeArrow = 'light' }) => {
         });
       },
     },
-    // {
-    //   name: 'Góp ý',
-    //   icon: <ChatIcon className='size-4 text-neutral-03 group-hover:text-neutral-07' />,
-    //   group: 1,
-    //   onClick: () => {
-    //     dispatch({
-    //       type: 'statePopupGlobal',
-    //       payload: {
-    //         open: true,
-    //         allowOutsideClick: false,
-    //         allowEscape: false,
-    //         children: (
-    //           <PopupFeelsCustomer
-    //             onClose={() =>
-    //               dispatch({
-    //                 type: 'statePopupGlobal',
-    //                 payload: { open: false },
-    //               })
-    //             }
-    //           />
-    //         ),
-    //       },
-    //     });
-    //   },
-    // },
-    // Nhóm 2
-    // ...(auth?.is_upgrade === false ? [{
     ...(auth?.is_upgrade
       ? [
         {
@@ -1618,18 +1184,6 @@ export const DropdownAvatar = React.memo(({ typeArrow = 'light' }) => {
           <div className='flex flex-col gap-1'>
             <div className='flex gap-2'>
               <h5 className='font-semibold text-sm text-[#141522]'>{auth?.user_full_name}</h5>
-              {/* {auth?.is_upgrade === false && (
-                <div
-                  style={{
-                    background: 'radial-gradient(circle at top right, #1FC583, #1F9285)',
-                    boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.1)',
-                    fontFamily: 'var(--font-lexend-deca)',
-                  }}
-                  className='w-fit h-fit py-0.5 px-2 text-xs font-medium text-white rounded-lg rounded-bl-none'
-                >
-                  Pro
-                </div>
-              )} */}
             </div>
             <h6 className='text-[#9295A4] font-normal text-sm '>{dataSetting?.company_name}</h6>
           </div>
@@ -1664,40 +1218,6 @@ export const DropdownAvatar = React.memo(({ typeArrow = 'light' }) => {
                 </span>
               </button>
             ))}
-
-          {/* Code đã được comment từ trước */}
-          {/* <div className="flex px-4 py-2.5 justify-between items-center">
-                            <div className="flex items-center space-x-2">
-                                <Image
-                                    alt=""
-                                    src="/icon/header/avatar/lang.png"
-                                    width={20}
-                                    height={20}
-                                    quality={100}
-                                    className="object-cover"
-                                    loading="lazy"
-                                    crossOrigin="anonymous"
-                                    blurDataURL="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
-                                />
-                                <h6>Ngôn ngữ</h6>
-                            </div>
-                            <div className="relative flex items-center bg-[#F7F8F9]">
-                                <select
-                                    onChange={_HandleChangeLang.bind(this)}
-                                    value={lang}
-                                    className="z-[2] text-[#141522] appearance-none inline-block rounded leading-tight pl-4 pr-8 py-2.5 text-sm w-fit outline-none bg-transparent"
-                                >
-                                    {data.map((e, i) => (
-                                        <option key={i} value={e.code}>
-                                            {e.label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <div className="absolute right-2 z-[1]">
-                                    <IconDown size={15} />
-                                </div>
-                            </div>
-                        </div> */}
         </div>
       </div>
     </Popup>

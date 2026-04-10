@@ -33,7 +33,7 @@ const LayoutForm = ({
         <div className='flex items-center justify-between'>
           <div className='flex flex-col gap-1'>
             {statusExprired ? <EmptyExprired /> : <Breadcrumb items={breadcrumbItems} className='responsive-text-sm' />}
-            <h2 className='text-lg xl:text-2xl 2xl:text-[28px]/[40px] text-gray-800 font-medium'>{heading}</h2>
+            <h2 className='text-lg xl:text-2xl 2xl:text-[28px]/[40px] text-gray-800 font-medium capitalize'>{heading}</h2>
           </div>
           {buttonAction}
         </div>
@@ -43,13 +43,13 @@ const LayoutForm = ({
           <RightContent>
             {info && (
               <div className='bg-white px-4 py-6 flex flex-col gap-4 rounded-2xl border border-[#919EAB3D]'>
-                <h2 className='responsive-text-xl font-medium text-brand-color'>{infoTitle}</h2>
+                <h2 className='responsive-text-xl font-medium text-brand-color capitalize'>{infoTitle}</h2>
                 {info}
               </div>
             )}
             {total && (
               <div className='bg-white px-4 py-6 flex flex-col gap-4 rounded-2xl border border-[#919EAB3D]'>
-                <h2 className='responsive-text-xl font-medium text-brand-color'>{totalTitle}</h2>
+                <h2 className='responsive-text-xl font-medium text-brand-color capitalize'>{totalTitle}</h2>
                 {total}
               </div>
             )}

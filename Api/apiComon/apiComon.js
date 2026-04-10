@@ -39,6 +39,16 @@ const apiComons = {
     const response = await axiosCustom('GET', `/api_web/Api_address/ward?limit=0`, prams)
     return response.data
   },
+  // Thành phố mới sau xác nhập
+  async apiProvinceNew() {
+    const response = await axiosCustom('GET', `/api_web/province`)
+    return response.data
+  },
+  // Phường xã mới sau xác nhập
+  async apiWardNew(id) {
+    const response = await axiosCustom('GET', `/api_web/ward/province/${id}`)
+    return response.data
+  },
   // đơn vị tính
   async apiUnit(params) {
     const response = await axiosCustom('GET', `/api_web/Api_unit/unit/?csrf_protection=true`, params)

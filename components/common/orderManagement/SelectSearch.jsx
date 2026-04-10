@@ -22,6 +22,7 @@ const SelectSearch = ({
   preventDeselectOnClick = false,
   noDataMessage = 'Không có dữ liệu', // Prop mới: thông báo khi không có dữ liệu
   keepSearchOnSelect = false, // Prop mới: giữ lại giá trị tìm kiếm sau khi chọn (mặc định false để backward compatible)
+  lableSelectAll = 'Chọn mặt hàng',
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [searchText, setSearchText] = useState('')
@@ -163,7 +164,7 @@ const SelectSearch = ({
           {showCheckbox && multiple && (
           <div className="2xl:p-6 p-5 pl-4 flex items-center justify-between gap-4 border-b">
             <CheckboxDefault
-              label={'Chọn mặt hàng'}
+              label={lableSelectAll}
                 checked={options?.every(opt => {
                   const currentValue = Array.isArray(value) ? value : (value ? [value] : [])
                   return currentValue.some(item => item.value === opt.value)

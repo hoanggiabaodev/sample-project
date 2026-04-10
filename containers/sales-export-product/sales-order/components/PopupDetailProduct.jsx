@@ -185,10 +185,7 @@ const PopupDetailProduct = (props) => {
                         </div>
                         <div className="pr-2 w-[100%] ">
                             <HeaderTablePopup gridCols={12} display="grid" className={'z-[0]'}>
-                                <ColumnTablePopup >
-                                    {props.dataLang?.price_quote_image || "price_quote_image"}
-                                </ColumnTablePopup>
-                                <ColumnTablePopup>
+                                <ColumnTablePopup colSpan={2} className="!text-left px-2">
                                     {props.dataLang?.price_quote_item || "price_quote_item"}
                                 </ColumnTablePopup>
                                 <ColumnTablePopup>
@@ -216,7 +213,7 @@ const PopupDetailProduct = (props) => {
                                     {props.dataLang?.price_quote_into_money || "price_quote_into_money"}
                                 </ColumnTablePopup>
                                 <ColumnTablePopup >
-                                    {props.dataLang?.sales_product_item_date || "sales_product_item_date"}
+                                    Thời gian YC giao hàng
                                 </ColumnTablePopup>
                                 <ColumnTablePopup>
                                     {props.dataLang?.price_quote_note_item || "price_quote_note_item"}
@@ -234,16 +231,16 @@ const PopupDetailProduct = (props) => {
                                                 className="grid items-center grid-cols-12 3xl:py-1.5 py-0.5 px-2 hover:bg-slate-100/40"
                                                 key={e.id?.toString()}
                                             >
-                                                <h6 className="2xl:text-[13px] xl:text-[12px] text-[11px]   py-0.5 col-span-1  rounded-md text-center">
+                                                <div className="2xl:text-[13px] xl:text-[12px] text-[11px] py-0.5 col-span-2 rounded-md text-center flex items-center gap-1">
                                                     {e?.item?.images != null ? (
                                                         <ModalImage
                                                             small={e?.item?.images}
                                                             large={e?.item?.images}
                                                             alt="Product Image"
-                                                            className="custom-modal-image object-cover rounded w-[50px] h-[60px]"
+                                                            className="custom-modal-image object-cover rounded w-[50px] h-[60px] flex-shrink-0"
                                                         />
                                                     ) : (
-                                                        <div className="w-[50px] h-[60px] object-cover  flex items-center justify-center rounded">
+                                                        <div className="w-[50px] h-[60px] object-cover  flex items-center justify-center rounded flex-shrink-0">
                                                             <ModalImage
                                                                 small="/icon/noimagelogo.png"
                                                                 large="/icon/noimagelogo.png"
@@ -251,10 +248,12 @@ const PopupDetailProduct = (props) => {
                                                             />
                                                         </div>
                                                     )}
-                                                </h6>
-                                                <h6 className="2xl:text-[13px] xl:text-[12px] text-[11px]  px-2 py-0.5 col-span-1  rounded-md text-left">
-                                                    {e?.item?.name}
-                                                </h6>
+                                                    <h6 className="2xl:text-[13px] xl:text-[12px] text-[11px] py-0.5 text-left">
+                                                        {e?.item?.name}
+                                                        <p className="text-[11px] text-blue-fmrp">{e?.item?.code}</p>
+                                                    </h6>
+                                                </div>
+
                                                 <h6 className="2xl:text-[13px] xl:text-[12px] text-[11px]  px-2 py-0.5 col-span-1  rounded-md text-left break-words">
                                                     {e?.item?.product_variation}
                                                 </h6>

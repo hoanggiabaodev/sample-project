@@ -4,9 +4,10 @@ import ButtonSubmit from '@/components/UI/button/buttonSubmit';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import PopupCustom from '@/components/UI/popup';
 import PopupConfim from '@/components/UI/popupConfim/popupConfim';
+import { PlusIcon } from '@/components/icons';
 import EditIcon from '@/components/icons/common/EditIcon';
 import { CONFIRM_DELETION, TITLE_DELETE } from '@/constants/delete/deleteTable';
-import { useDistrictList, useWardList } from '@/hooks/common/useAddress';
+
 import useActionRole from '@/hooks/useRole';
 import useToast from '@/hooks/useToast';
 import { useToggle } from '@/hooks/useToggle';
@@ -17,11 +18,11 @@ import { useSelector } from 'react-redux';
 import { v4 as uuidv4 } from 'uuid';
 import { useClientChar } from '../../hooks/useClientChar';
 import { useClientGroupClient } from '../../hooks/useClientGroupClient';
+import { useCustomerRegionLookup } from '../../hooks/useCustomerRegionLookup';
 import ButtoonAdd from '../button/buttonAdd';
 import Form from '../form/form';
 import FormContactInfo from '../form/formContactInfo';
 import FormContactDelivery from '../form/formDelivery';
-import { PlusIcon } from '@/components/icons';
 
 const initalState = {
   open: false,
@@ -50,6 +51,7 @@ const initalState = {
   valueWa: null,
   valueGr: [],
   valueChar: [],
+  valueRegion: null,
   errInputName: false,
 };
 
@@ -122,23 +124,23 @@ const Popup_dskh = props => {
         valueDitrict: Array.isArray(db?.district)
           ? null
           : db?.district.districtid
-          ? {
+            ? {
               label: db?.district.name,
               value: db?.district.districtid,
             }
-          : null,
+            : null,
         valueCt: Array.isArray(db?.city)
           ? null
           : {
-              value: db?.city.provinceid,
-              label: db?.city.name,
-            },
+            value: db?.city.provinceid,
+            label: db?.city.name,
+          },
         valueWa: Array.isArray(db?.ward)
           ? null
           : {
-              label: db?.ward.name,
-              value: db?.ward.wardid,
-            },
+            label: db?.ward.name,
+            value: db?.ward.wardid,
+          },
         option:
           db?.contact?.map(e => {
             return {
@@ -161,6 +163,9 @@ const Popup_dskh = props => {
           actionDelivery: e?.is_primary == '1' ? true : false,
           idBe: e?.id,
         })),
+        valueRegion: db?.customer_region_id
+          ? { value: db.customer_region_id, label: db.customer_region_name || '' }
+          : null,
       });
 
       return db;
@@ -168,14 +173,13 @@ const Popup_dskh = props => {
     enabled: isState.open && props?.id ? true : false,
   });
 
-  // danh sách quận huyện
-  const { data: dataDitrict } = useDistrictList(isState.valueCt);
-  // danh sách phường xã
-  const { data: dataWard } = useWardList(isState.valueDitrict);
+  // danh sách quận huyện (giữ lại để backward compat cho form cũ nếu cần)
   // danh sách nhóm kh
   const { data: dataGroup } = useClientGroupClient(isState.valueBr);
 
   const { data: dataChar } = useClientChar(isState);
+
+  const { data: dataRegion } = useCustomerRegionLookup({}, isState.open)
 
   useEffect(() => {
     isState.valueBr?.length == 0 &&
@@ -186,15 +190,7 @@ const Popup_dskh = props => {
   }, [isState.valueBr]);
 
   useEffect(() => {
-    isState.valueDitrict == null && queryState({ valueWa: null });
-  }, [isState.valueDitrict]);
-
-  useEffect(() => {
-    isState.valueCt == null &&
-      queryState({
-        valueWa: null,
-        valueDitrict: null,
-      });
+    isState.valueCt == null && queryState({ valueWa: null });
   }, [isState.valueCt]);
 
   // lưu tạo khách hàng
@@ -220,7 +216,6 @@ const Popup_dskh = props => {
     data.append('debt_limit_day', isState.debt_limit_day ? isState.debt_limit_day : '');
     data.append('debt_begin', isState.debt_begin ? isState.debt_begin : '');
     data.append('city', isState.valueCt?.value ? isState.valueCt?.value : '');
-    data.append('district', isState.valueDitrict?.value ? isState.valueDitrict?.value : '');
     data.append('ward', isState.valueWa?.value ? isState.valueWa?.value : '');
     isState.valueBr?.forEach((e, index) => {
       data.append(`branch_id[${index}]`, e?.value ? e?.value : '');
@@ -231,6 +226,7 @@ const Popup_dskh = props => {
     isState.valueChar?.forEach((e, index) => {
       data.append(`staff_charge[${index}]`, e?.value ? e?.value : '');
     });
+    data.append('customer_region_id', isState.valueRegion?.value || '');
     isState.option?.forEach((e, index) => {
       data.append(`contact[${index}][id]`, e?.idBe ? e?.idBe : '');
       data.append(`contact[${index}][full_name]`, e?.full_name ? e?.full_name : '');
@@ -262,7 +258,7 @@ const Popup_dskh = props => {
             isShow('error', typeof props?.dataLang[message] !== 'undefined' ? props.dataLang[message] + ' ' + branch_name : message);
           }
         },
-        onError: error => {},
+        onError: error => { },
       }
     );
     queryState({ onSending: false });
@@ -410,7 +406,7 @@ const Popup_dskh = props => {
           <form onSubmit={_HandleSubmit.bind(this)} className=''>
             {tab === 0 && (
               <Customscrollbar className='3xl:h-[600px]  2xl:h-[470px] xl:h-[380px] lg:h-[350px] h-[400px]'>
-                <Form dataLang={props.dataLang} dataGroup={dataGroup} dataWard={dataWard} dataDitrict={dataDitrict} isState={isState} queryState={queryState} dataChar={dataChar} />
+                <Form dataLang={props.dataLang} dataGroup={dataGroup} isState={isState} queryState={queryState} dataRegion={dataRegion} dataChar={dataChar} />
               </Customscrollbar>
             )}
             {tab === 1 && (
@@ -455,7 +451,7 @@ const Popup_dskh = props => {
               />
               <ButtonSubmit
                 dataLang={props.dataLang}
-                onClick={() => {}}
+                onClick={() => { }}
                 className='button text-[#FFFFFF]  font-normal text-base py-2 px-4 rounded-[5.5px] bg-[#003DA0] hover:scale-105 transition-all ease-linear'
               />
             </div>

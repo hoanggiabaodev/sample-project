@@ -1031,9 +1031,10 @@ body {
 
 .select-with-sort,
 .select-with-radio {
-  .ant-select-single {
+  .ant-select-single,
+  .ant-select-multiple {
     height: auto;
-    min-height: 42px;
+    min-height: 40px;
   }
 }
 
