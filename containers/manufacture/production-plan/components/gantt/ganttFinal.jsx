@@ -227,7 +227,7 @@ const GanttChart = ({
     if (orders?.length > 0) {
       // Luôn mở rộng để hiển thị từng product thành từng dòng
       const initialExpandedState = orders?.reduce((acc, order) => {
-        acc[order.id] = true;
+        acc[order?.id] = true;
         return acc;
       }, {});
       setExpandedOrders(initialExpandedState);
@@ -682,7 +682,7 @@ const GanttChart = ({
   };
 
   return (
-    <div className='flex flex-col lg:h-[82vh] h-[80vh] overflow-hidden border'>
+    <div className='flex flex-col h-full overflow-hidden border'>
       <div className='sticky top-0 flex border-b border-b-[#e5e7eb]'>
         <div className='w-[65%] border-r border-[#e5e7eb] h-full'>
           <div className='flex items-center justify-between gap-2 w-full p-1 border-b border-b-[#e5e7eb]'>
@@ -746,13 +746,13 @@ const GanttChart = ({
               SL đơn hàng
             </div>
             <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
-              SL lên lệnh SX
+              SL đã lên LSX
             </div>
             <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
-              SL cần lệnh SX
+              SL chưa lên LSX
             </div>
             <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
-              SL đã SX
+              SL đã nhập kho
             </div>
             <div className='text-[#52575E] text-center font-normal responsive-text-sm col-span-2'>
               SL còn lại

@@ -1,7 +1,11 @@
 import apiProductionPlan from "@/Api/apiManufacture/manufacture/productionPlan/apiProductionPlan";
 import { EmptyExprired } from "@/components/UI/common/EmptyExprired";
 import { Container } from "@/components/UI/common/layout";
+import DateToDateComponent from "@/components/UI/filterComponents/dateTodateComponent";
+import SelectComponent from '@/components/UI/filterComponents/selectComponent';
+import MultiValue from "@/components/UI/mutiValue/multiValue";
 import PopupConfim from "@/components/UI/popupConfim/popupConfim";
+import SelectOptionLever from "@/components/UI/selectOptionLever/selectOptionLever";
 import { optionsQuery } from "@/configs/optionsQuery";
 import {
     CONFIRMATION_OF_CHANGES,
@@ -25,7 +29,7 @@ import {
 import { debounce } from "lodash";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { ProductionsOrdersProvider } from "../productions-orders/context/productionsOrders";
 import GanttChart from "./components/gantt/ganttFinal";
 import Header from "./components/header";
@@ -58,35 +62,22 @@ const initialValues = {
 
 const ProductionPlan = (props) => {
     const dataLang = props.dataLang;
-
     const router = useRouter();
     const tabParam = Array.isArray(router.query?.tab) ? router.query.tab[0] : router.query?.tab;
     const isTabEnabled = tabParam === undefined || tabParam === "order" || tabParam === "plan";
-
     const statusExprired = useStatusExprired();
-
     const { handleTab } = useTab("order");
-
     const [isSort, sIsSort] = useState("");
-
-    const { setItem, removeItem, getItem } = FnlocalStorage();
-
     const [arrIdChecked, sArrIdChecked] = useState([]);
-
-    // Bỏ auto-switch tab
-
+    const [checkedItems, setCheckedItems] = useState([]);
+    
+    const { setItem, removeItem, getItem } = FnlocalStorage();
     const { isData, updateData } = useSetData(initialData);
-
     const { isOpen, isKeyState, handleQueryId } = useToggle();
-
     const { isValue, onChangeValue } = useChangeValue(initialValues);
-
     const { data: listBranch = [] } = useBranchList();
-
     const { data: listCategory = [] } = useCategoryOptions({});
-
     const { data: listClient = [] } = useClientComboboxNoSearchToParams({});
-
     const { data: listProduct = [] } = useProductsVariantByBranchSearch(
         { value: 0 },
         isData.keySearchProducts
@@ -97,8 +88,6 @@ const ProductionPlan = (props) => {
         limit: 15,
         sort: isSort,
         status: isValue?.planStatus?.map((e) => e?.value),
-        // date_start: isValue.startDate ? formatMoment(isValue.startDate, FORMAT_MOMENT.DATE_SLASH_LONG) : "",
-        // date_end: isValue.endDate ? formatMoment(isValue.endDate, FORMAT_MOMENT.DATE_SLASH_LONG) : "",
         date_start:
             isValue.valueDate?.startDate != null
                 ? formatMoment(isValue.valueDate?.startDate, FORMAT_MOMENT.DATE_SLASH_LONG)
@@ -155,24 +144,6 @@ const ProductionPlan = (props) => {
                     }),
                 };
             });
-            // updateData({
-            //     timeLine: data?.listDate?.map((e) => {
-            //         return {
-            //             id: uuid(),
-            //             title: e?.title,
-            //             month: formatMoment(e?.month_year, FORMAT_MOMENT.MONTH),
-            //             days: e?.days?.map((i) => {
-            //                 return {
-            //                     ...i,
-            //                     id: uuid(),
-            //                     day: `${i?.day_name} ${formatMoment(i?.date, FORMAT_MOMENT.MONTH)}`,
-            //                     date: formatMoment(i?.date, FORMAT_MOMENT.DATE_SLASH_LONG),
-            //                 };
-            //             }),
-            //         };
-            //     }),
-            // });
-            // updateTotalItems({ iTotalDisplayRecords: data?.output?.iTotalDisplayRecords, iTotalRecords: data?.output?.iTotalRecords });
             return {
                 ...data,
                 rResult: res,
@@ -182,14 +153,7 @@ const ProductionPlan = (props) => {
         }
     };
 
-    // const { isLoading, isFetching } = useQuery({
-    //     queryKey: ['api_production_internal_plan', { ...params }, router.query.tab],
-    //     queryFn: _ServerFetching,
-    //     placeholderData: keepPreviousData,
-    //     enabled: router.query.tab == 'order' || router.query.tab == 'plan',
-    //     ...optionsQuery
-    // })
-    const { isLoading, isFetching, data, hasNextPage, fetchNextPage } =
+    const { isLoading, data, hasNextPage, fetchNextPage } =
         useInfiniteQuery({
             queryKey: [
                 "api_production_internal_plan",
@@ -217,11 +181,10 @@ const ProductionPlan = (props) => {
     const convertData = data
         ? data?.pages?.map((item) => item?.rResult).flat()
         : [];
+
     useEffect(() => {
         updateData({ listOrder: convertData });
     }, [data]);
-
-    // Bỏ logic tự động chuyển tab
 
     const _HandleSeachApi = debounce(async (inputValue) => {
         try {
@@ -230,8 +193,6 @@ const ProductionPlan = (props) => {
             throw error;
         }
     }, 500);
-
-    const [checkedItems, setCheckedItems] = useState([]);
 
     const handleCheked = (order, product) => {
         setCheckedItems((prev) => {
@@ -312,7 +273,6 @@ const ProductionPlan = (props) => {
         fetchNextPage,
     };
 
-
     useEffect(() => {
         const dataFilter = getItem("planProductionStatusFilter") || "[]";
         if (JSON.parse(dataFilter).length > 0) {
@@ -331,14 +291,130 @@ const ProductionPlan = (props) => {
                     {dataLang?.production_plan_title || "production_plan_title"}
                 </title>
             </Head>
-            <Container>
+            <Container className="flex flex-col gap-1 pb-4">
                 {props.type == "mobile" ? null : statusExprired ? (
                     <EmptyExprired />
                 ) : (
                     <Header {...shareProps} onChangeValue={onChangeValue} />
                 )}
+                <div className="flex gap-2 w-fit">
+                    <SelectComponent
+                        isClearable={true}
+                        value={isValue.idClient}
+                        onChange={onChangeValue("idClient")}
+                        options={[...listClient]}
+                        placeholder={
+                            dataLang?.production_plan_form_materials_client ||
+                            "production_plan_form_materials_client"
+                        }
+                        menuPortalTarget={document.body}
+                    />
+                    <SelectComponent
+                        value={isValue.idProductGroup}
+                        isClearable={true}
+                        options={[...listCategory]}
+                        formatOptionLabel={SelectOptionLever}
+                        onChange={onChangeValue("idProductGroup")}
+                        placeholder={
+                            dataLang?.production_plan_form_materials_finished_product_group ||
+                            "production_plan_form_materials_finished_product_group"
+                        }
+                        menuPortalTarget={document.body}
+                    />
+                    <SelectComponent
+                        isClearable={true}
+                        value={isValue.planStatus}
+                        onChange={(e) => {
+                            onChangeValue("planStatus")(e);
+                            setItem("planProductionStatusFilter", JSON.stringify(e));
+                        }}
+                        options={[...isData?.planStatus]}
+                        isMulti={true}
+                        maxShowMuti={1}
+                        components={{ MultiValue }}
+                        className={
+                            "[&>div>div]:flex-nowrap [&>div>div>div:nth-of-type(2)]:whitespace-nowrap z-20"
+                        }
+                        placeholder={
+                            dataLang?.production_plan_form_materials_status_plan ||
+                            "production_plan_form_materials_status_plan"
+                        }
+                        menuPortalTarget={document.body}
+                    />
+                    <SelectComponent
+                        isClearable={true}
+                        value={isValue.idProduct}
+                        onChange={onChangeValue("idProduct")}
+                        onInputChange={(event) => {
+                            _HandleSeachApi(event);
+                        }}
+                        maxShowMuti={1}
+                        components={{ MultiValue }}
+                        isMulti={true}
+                        options={[...listProduct]}
+                        closeMenuOnSelect={false}
+                        className="[&>div>div]:flex-nowrap [&>div>div>div:nth-of-type(2)]:whitespace-nowrap z-20 min-w-[200px]"
+                        placeholder="Thành phẩm"
+                        formatOptionLabel={(option, { context }) => {
+                            if (context === "value") {
+                                return (
+                                    <div className="flex items-center gap-1">
+                                        <h3 className="font-medium responsive-text-sm">
+                                            {option.e?.item_name}
+                                        </h3>
+                                    </div>
+                                );
+                            }
+                            return (
+                                <div className="">
+                                    {option?.isDisabled ? (
+                                        <div className="custom-text">
+                                            <h3 className="text-base font-medium">
+                                                {option.label}
+                                            </h3>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-1">
+                                            <div className="custom-none max-w-[30px] w-[30px] h-[30px] max-h-[30px]">
+                                                {option.e?.images != null ? (
+                                                    <img
+                                                        src={option.e?.images}
+                                                        alt="Product Image"
+                                                        className="max-max-w-[30px] w-[30px] h-[30px] max-h-[30px] text-[8px] object-cover rounded"
+                                                    />
+                                                ) : (
+                                                    <div className=" max-w-[30px] w-[30px] h-[30px] max-h-[30px] object-cover  flex items-center justify-center rounded">
+                                                        <img
+                                                            src="/icon/noimagelogo.png"
+                                                            alt="Product Image"
+                                                            className="max-w-[30px] w-[30px] h-[30px] max-h-[30px] object-cover rounded"
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex flex-col gap-1">
+                                                <h3 className="font-medium responsive-text-sm">
+                                                    {option.e?.item_name}
+                                                </h3>
+                                                <h5 className="font-normal text-neutral-02 responsive-text-xxs">
+                                                    {option.e?.product_variation}
+                                                </h5>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        }}
+                    />
+                    <DateToDateComponent
+                        colSpan={1}
+                        value={isValue.valueDate}
+                        onChange={onChangeValue("valueDate")}
+                        className="h-full 2xl:min-w-[250px]"
+                    />
+                </div>
                 <ProductionsOrdersProvider>
-                    <div className="min-h-full  w-full">
+                    <div className="w-full flex-1 min-h-0">
                         <GanttChart
                             {...shareProps}
                             handleSort={handleSort}
@@ -349,7 +425,6 @@ const ProductionPlan = (props) => {
                             dataOrder={isData.listOrder}
                         />
                     </div>
-
                 </ProductionsOrdersProvider>
             </Container>
             <PopupConfim
