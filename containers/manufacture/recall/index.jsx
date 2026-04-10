@@ -52,6 +52,7 @@ import { useRecallDetail } from "./hooks/useRecallDetail";
 import { useRecallFillterbar } from "./hooks/useRecallFillterbar";
 import { useRecallList } from "./hooks/useRecallList";
 import { printRecallPDF } from "./utils/printRecallPDF";
+import { TagColorLime, TagColorProduct, TagColorRed } from "@/components/UI/common/Tag/TagStatus";
 
 const initialState = {
     onSending: false,
@@ -217,19 +218,6 @@ const Recall = (props) => {
         }
     }, [printData, openPrintPdf, selectedPrintId, isFetchingPrint, dataLang, dataSeting, dataMaterialExpiry, dataProductSerial]);
 
-    // useEffect(() => {
-    //     isState.onSending && _ServerSending();
-    // }, [isState.onSending]);
-
-    // useEffect(() => {
-    //     checkedWare.id != null && queryState({ onSending: true });
-    // }, [checkedWare]);
-
-    // useEffect(() => {
-    //     checkedWare.id != null && queryState({ onSending: true });
-    // }, [checkedWare.id != null]);
-
-
     const multiDataSet = [
         {
             columns: [
@@ -334,7 +322,6 @@ const Recall = (props) => {
     const breadcrumbItems = [
         {
             label: `${dataLang?.Warehouse_title || "Warehouse_title"}`,
-            // href: "/",
         },
         {
             label: `${dataLang?.recall_title || "recall_title"}`,
@@ -404,67 +391,67 @@ const Recall = (props) => {
                     <div className="flex flex-col h-full">
                         <div className="w-full items-center flex justify-between gap-2">
                             <div className="flex gap-3 items-center w-full">
-                                    <SearchComponent
-                                        colSpan={1}
-                                        dataLang={dataLang}
-                                        placeholder={dataLang?.branch_search}
-                                        onChange={_HandleOnChangeKeySearch.bind(this)}
-                                    />
-                                    <DateToDateComponent
-                                        colSpan={1}
-                                        value={isState.valueDate}
-                                        onChange={(e) => queryState({ valueDate: e })}
-                                    />
-                                    <SelectComponent
-                                        options={[
-                                            {
-                                                value: "",
-                                                label: dataLang?.purchase_order_table_branch || "purchase_order_table_branch",
-                                                isDisabled: true,
-                                            },
-                                            ...listBranch,
-                                        ]}
-                                        onChange={(e) => queryState({ idBranch: e })}
-                                        value={isState.idBranch}
-                                        placeholder={dataLang?.purchase_order_table_branch || "purchase_order_table_branch"}
-                                        isClearable={true}
-                                        colSpan={1}
-                                    />
-                                    <SelectComponent
-                                        onInputChange={(event) => {
-                                            _HandleSeachApi(event);
-                                        }}
-                                        options={[
-                                            {
-                                                value: "",
-                                                label: dataLang?.purchase_order_table_code || "purchase_order_table_code",
-                                                isDisabled: true,
-                                            },
-                                            ...listCode,
-                                        ]}
-                                        onChange={(e) => queryState({ idCode: e })}
-                                        value={isState.idCode}
-                                        placeholder={
-                                            dataLang?.purchase_order_table_code || "purchase_order_table_code"
-                                        }
-                                        isClearable={true}
-                                        colSpan={1}
-                                    />
-                                    <SelectComponent
-                                        options={[
-                                            {
-                                                value: "",
-                                                label: dataLang?.productsWarehouse_warehouseImport || "productsWarehouse_warehouseImport",
-                                                isDisabled: true,
-                                            },
-                                            ...dataWarehouse,
-                                        ]}
-                                        onChange={(e) => queryState({ idRecallWarehouse: e })}
-                                        value={isState.idRecallWarehouse}
-                                        placeholder={dataLang?.productsWarehouse_warehouseImport || "productsWarehouse_warehouseImport"}
-                                        isClearable={true}
-                                        colSpan={1}
-                                    />
+                                <SearchComponent
+                                    colSpan={1}
+                                    dataLang={dataLang}
+                                    placeholder={dataLang?.branch_search}
+                                    onChange={_HandleOnChangeKeySearch.bind(this)}
+                                />
+                                <DateToDateComponent
+                                    colSpan={1}
+                                    value={isState.valueDate}
+                                    onChange={(e) => queryState({ valueDate: e })}
+                                />
+                                <SelectComponent
+                                    options={[
+                                        {
+                                            value: "",
+                                            label: dataLang?.purchase_order_table_branch || "purchase_order_table_branch",
+                                            isDisabled: true,
+                                        },
+                                        ...listBranch,
+                                    ]}
+                                    onChange={(e) => queryState({ idBranch: e })}
+                                    value={isState.idBranch}
+                                    placeholder={dataLang?.purchase_order_table_branch || "purchase_order_table_branch"}
+                                    isClearable={true}
+                                    colSpan={1}
+                                />
+                                <SelectComponent
+                                    onInputChange={(event) => {
+                                        _HandleSeachApi(event);
+                                    }}
+                                    options={[
+                                        {
+                                            value: "",
+                                            label: dataLang?.purchase_order_table_code || "purchase_order_table_code",
+                                            isDisabled: true,
+                                        },
+                                        ...listCode,
+                                    ]}
+                                    onChange={(e) => queryState({ idCode: e })}
+                                    value={isState.idCode}
+                                    placeholder={
+                                        dataLang?.purchase_order_table_code || "purchase_order_table_code"
+                                    }
+                                    isClearable={true}
+                                    colSpan={1}
+                                />
+                                <SelectComponent
+                                    options={[
+                                        {
+                                            value: "",
+                                            label: dataLang?.productsWarehouse_warehouseImport || "productsWarehouse_warehouseImport",
+                                            isDisabled: true,
+                                        },
+                                        ...dataWarehouse,
+                                    ]}
+                                    onChange={(e) => queryState({ idRecallWarehouse: e })}
+                                    value={isState.idRecallWarehouse}
+                                    placeholder={dataLang?.productsWarehouse_warehouseImport || "productsWarehouse_warehouseImport"}
+                                    isClearable={true}
+                                    colSpan={1}
+                                />
                             </div>
                             <div className="col-span-1 xl:col-span-2 lg:col-span-2">
                                 <div className="flex items-center justify-end gap-2">
@@ -514,7 +501,7 @@ const Recall = (props) => {
                                         {dataLang?.productsWarehouse_total || "productsWarehouse_total"}
                                     </ColumnTable>
                                     <ColumnTable colSpan={1.5} textAlign={"left"}>
-                                        {dataLang?.production_warehouse_note || "production_warehouse_note"}
+                                        Loại
                                     </ColumnTable>
                                     <ColumnTable colSpan={1} textAlign={"left"}>
                                         {dataLang?.production_warehouse_creator || "production_warehouse_creator"}
@@ -570,7 +557,11 @@ const Recall = (props) => {
                                                         textAlign={"left"}
                                                         className={"truncate"}
                                                     >
-                                                        {e?.note}
+                                                        {e?.type == 3 ? (
+                                                            <TagColorRed name='Phế liệu' />
+                                                        ) : (
+                                                            <TagColorLime name='Nguyên vật liệu' />
+                                                        )}
                                                     </RowItemTable>
                                                     <RowItemTable
                                                         colSpan={1}

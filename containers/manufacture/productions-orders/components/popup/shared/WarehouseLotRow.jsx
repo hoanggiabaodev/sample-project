@@ -36,6 +36,7 @@ const WarehouseLotRow = memo(
     warehouse,
     listWarehouses,
     total_quantity,
+    quantityQuotaPrimary,
     lotRows,
     setLotRows,
     onQuantityChange,
@@ -111,12 +112,19 @@ const WarehouseLotRow = memo(
             quantity_warehouse: 0,
             quantity_enter: 0,
             name_location: '',
+            type_items: undefined,
+            item_variation_id: undefined,
+            serial: undefined,
+            pois_id: undefined,
           });
           return;
         }
 
         setSelectedWarehouse(option.id_warehouse_custom);
-        setInputValue(option.total_quantity);
+        const cappedQuantity = quantityQuotaPrimary != null && quantityQuotaPrimary > 0
+          ? Math.min(option.total_quantity, quantityQuotaPrimary)
+          : option.total_quantity;
+        setInputValue(cappedQuantity);
         updateLotRow({
           id_warehouse_custom: option.id_warehouse_custom,
           warehouse_id: option.warehouse_id || '',
@@ -125,12 +133,16 @@ const WarehouseLotRow = memo(
           expiration_date: option.expiration_date,
           total_quantity: option.total_quantity,
           quantity_warehouse: option.total_quantity,
-          quantity_enter: option.total_quantity,
+          quantity_enter: cappedQuantity,
           name_location: option.name_location,
           name_warehouse: option.name_warehouse || '',
           value_1: option.value_1,
           value_2: option.value_2,
           value_3: option.value_3,
+          type_items: option.type_items,
+          item_variation_id: option.item_variation_id,
+          serial: option.serial,
+          pois_id: option.pois_id,
         });
       },
       [lotRows, id, showToast, updateLotRow]
@@ -242,7 +254,9 @@ const WarehouseLotRow = memo(
                         setState={handleQuantityChange}
                         className='bg-white'
                         disabled={isSemiProduct}
-                        max={Number(total_quantity) || Infinity}
+                        max={quantityQuotaPrimary != null && quantityQuotaPrimary > 0
+                          ? Math.min(Number(total_quantity) || Infinity, quantityQuotaPrimary)
+                          : (Number(total_quantity) || Infinity)}
                         allowDecimal={true}
                         useConfigFormat={false}
                         classNameButton='size-7'

@@ -47,6 +47,8 @@ export const convertWarehousesToDropdownData = listWarehouses => {
           value_1: item.value_1,
           value_2: item.value_2,
           value_3: item.value_3,
+          type_items: item.type_items,
+          item_variation_id: item.item_variation_id,
         });
       });
     } else {
@@ -67,6 +69,8 @@ export const convertWarehousesToDropdownData = listWarehouses => {
         value_1: warehouse.value_1,
         value_2: warehouse.value_2,
         value_3: warehouse.value_3,
+        type_items: warehouse.type_items,
+        item_variation_id: warehouse.item_variation_id,
       });
     }
   });
@@ -264,7 +268,6 @@ export const CustomDropdownRadioGroup = ({
                 <div>
                   {group.options?.map(option => {
                     const isSelected = value === option.id_warehouse_custom;
-                    console.log({ option });
 
                     return (
                       <div

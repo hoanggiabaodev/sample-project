@@ -17,6 +17,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import ModalImage from "react-modal-image";
 import { useRecallDetail } from "../hooks/useRecallDetail";
 import { useWarehouseProperties } from '@/containers/manufacture/warehouse-transfer/hooks/useWarehouseProperties';
+import { TagColorLime, TagColorRed } from "@/components/UI/common/Tag/TagStatus";
 
 const PopupDetail = (props) => {
     const [open, sOpen] = useState(false);
@@ -153,7 +154,7 @@ const PopupDetail = (props) => {
                                             SL kho
                                         </ColumnTablePopup>
                                         <ColumnTablePopup colSpan={2}>
-                                            {props.dataLang?.import_from_note || "import_from_note"}
+                                            Loại
                                         </ColumnTablePopup>
                                     </HeaderTablePopup>
                                     {isFetching ? (
@@ -269,11 +270,11 @@ const PopupDetail = (props) => {
                                                             <h6 className="text-[13px] py-2 font-medium text-center col-span-2">
                                                                 {formatNumber(e?.quantity)} {e?.unit_name_parent ? `/${e?.unit_name_parent}` : ''}
                                                             </h6>
-                                                            <h6 className="text-[13px] py-2 col-span-2 font-medium text-left ml-3.5">
-                                                                {e?.note != undefined ? (
-                                                                    <ExpandableContent content={e?.note} />
+                                                            <h6 className="text-[13px] py-2 col-span-2 font-medium text-center">
+                                                                {data?.type == 3 ? (
+                                                                    <TagColorRed name='Phế liệu' />
                                                                 ) : (
-                                                                    ""
+                                                                    <TagColorLime name='Nguyên vật liệu' />
                                                                 )}
                                                             </h6>
                                                         </div>
