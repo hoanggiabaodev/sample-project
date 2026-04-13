@@ -4,7 +4,6 @@ import ButtonDelete from '@/components/common/orderManagement/ButtonDelete';
 import DropdownDiscount from '@/components/common/orderManagement/DropdownDiscount';
 import DropdownTax from '@/components/common/orderManagement/DropdownTax';
 import { DocumentDate, DocumentNumber } from '@/components/common/orderManagement/GeneralInfo';
-import MenuList from '@/components/common/orderManagement/MenuList';
 import OrderFormTabs from '@/components/common/orderManagement/OrderFormTabs';
 import SelectCustomLabel from '@/components/common/orderManagement/SelectCustomLabel';
 import SelectSearch from '@/components/common/orderManagement/SelectSearch';
@@ -35,6 +34,8 @@ import { formatMoment } from '@/utils/helpers/formatMoment';
 import formatMoneyConfig from '@/utils/helpers/formatMoney';
 import formatNumberConfig from '@/utils/helpers/formatnumber';
 import { useQuery } from '@tanstack/react-query';
+import { DatePicker } from 'antd';
+import dayjs from 'dayjs';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown2, ArrowUp2 } from 'iconsax-react';
 import { debounce } from 'lodash';
@@ -42,9 +43,8 @@ import moment from 'moment/moment';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
-import { PiMapPinLight } from 'react-icons/pi';
+import { PiMapPinLight, PiUser } from 'react-icons/pi';
 import { useSelector } from 'react-redux';
-import { useOrderByPurchase } from './hooks/useOrderByPurchase';
 
 const OrderForm = props => {
   const isShow = useToast();
@@ -73,7 +73,6 @@ const OrderForm = props => {
   const [optionType, sOptionType] = useState('0');
   const [dataItems, sDataItems] = useState([]);
   const [startDate, sStartDate] = useState(new Date());
-  const [delivery_dateNew, sDelivery_dateNew] = useState(new Date());
   const [code, sCode] = useState('');
   const [note, sNote] = useState('');
   const [tax, sTax] = useState();
@@ -82,11 +81,11 @@ const OrderForm = props => {
   const [idStaff, sIdStaff] = useState(null);
   const [idPurchases, sIdPurchases] = useState([]);
   const [idBranch, sIdBranch] = useState(null);
-  const [errDate, sErrDate] = useState(false);
   const [errSupplier, sErrSupplier] = useState(false);
   const [errStaff, sErrStaff] = useState(false);
   const [errPurchase, sErrPurchase] = useState(false);
   const [errBranch, sErrBranch] = useState(false);
+  const [errDeliveryDate, sErrDeliveryDate] = useState(false);
   const [itemAll, sItemAll] = useState([]);
   const [option, sOption] = useState([
     {
@@ -102,6 +101,7 @@ const OrderForm = props => {
       total: 1,
       note: '',
       purchases_order_item_id: '',
+      delivery_date: null,
     },
   ]);
   const [showMoreInfo, setShowMoreInfo] = useState(false);
@@ -137,23 +137,13 @@ const OrderForm = props => {
 
   const dataStaff = idBranch ? listDataStaff : [];
 
-  const { data: dataPurchases = [] } = useOrderByPurchase(
-    {
-      'filter[branch_id]': idBranch != null ? idBranch?.value : -1,
-      purchase_order_id: id ? id : '',
-    },
-    optionType
-  );
-
   useEffect(() => {
-    router.query && sErrDate(false);
     router.query && sErrSupplier(false);
     router.query && sErrStaff(false);
     router.query && sErrPurchase(false);
     router.query && sErrBranch(false);
     router.query && sNote('');
     router.query && sStartDate(new Date());
-    router.query && sDelivery_dateNew(new Date());
   }, [router.query]);
 
   useQuery({
@@ -186,6 +176,7 @@ const OrderForm = props => {
           affterDiscount: Number(e?.price_after_discount),
           note: e?.note,
           total: Number(e?.price_after_discount) * (1 + Number(e?.tax_rate) / 100) * Number(e?.quantity),
+          delivery_date: e?.delivery_date && e?.delivery_date !== '0000-00-00' ? moment(e?.delivery_date).toDate() : null,
         };
       });
       const item = itemlast?.concat(itemsConver);
@@ -220,8 +211,6 @@ const OrderForm = props => {
 
       sStartDate(rResult?.date || !rResult?.date == '0000-00-00' ? moment(rResult?.date).toDate() : null);
 
-      sDelivery_dateNew(rResult?.delivery_date || !rResult?.delivery_date == '0000-00-00' ? moment(rResult?.delivery_date).toDate() : null);
-
       sOptionType(rResult?.order_type);
 
       sIdPurchases(
@@ -238,7 +227,7 @@ const OrderForm = props => {
       }
 
       sNote(rResult?.note);
-    } catch (error) {}
+    } catch (error) { }
   };
 
   const resetValue = () => {
@@ -270,6 +259,8 @@ const OrderForm = props => {
           priceAffterTax: 1,
           total: 1,
           note: '',
+          purchases_order_item_id: '',
+          delivery_date: null,
         },
       ]);
     }
@@ -289,6 +280,8 @@ const OrderForm = props => {
           priceAffterTax: 1,
           total: 1,
           note: '',
+          purchases_order_item_id: '',
+          delivery_date: null,
         },
       ]);
     }
@@ -310,6 +303,8 @@ const OrderForm = props => {
           priceAffterTax: 1,
           total: 1,
           note: '',
+          purchases_order_item_id: '',
+          delivery_date: null,
         },
       ]);
     }
@@ -328,8 +323,6 @@ const OrderForm = props => {
       sOnFetchingItemsAll(true);
     } else if (type === 'staff') {
       sIdStaff(value);
-    } else if (type === 'delivery_dateNew') {
-      sDelivery_dateNew(value);
     } else if (type === 'purchases' && idPurchases != value) {
       if (sortedArr?.length > 0) {
         handleQueryId({ status: true, initialKey: { type, value } });
@@ -421,23 +414,8 @@ const OrderForm = props => {
     }
   };
 
-  const handleClearDate = type => {
-    if (type === 'effectiveDate') {
-    }
-    if (type === 'startDate') {
-      sStartDate(new Date());
-    }
-  };
   const handleTimeChange = date => {
     sStartDate(date);
-  };
-
-  const handleClearDateNew = type => {
-    if (type === 'effectiveDateNew') {
-    }
-    if (type === 'delivery_dateNew') {
-      sDelivery_dateNew(new Date());
-    }
   };
 
   useEffect(() => {
@@ -569,7 +547,7 @@ const OrderForm = props => {
             sItemAll(matchedItems);
           }
         }
-      } catch (error) {}
+      } catch (error) { }
     } else {
       try {
         const { data } = await apiOrder.apiSearchItems({
@@ -598,14 +576,13 @@ const OrderForm = props => {
             sItemAll(matchedItems);
           }
         }
-      } catch (error) {}
+      } catch (error) { }
     }
     sOnFetchingItemsAll(false);
   };
 
   const options = dataItems?.map(e => ({
     label: `${e.name} - ${e.code} - ${e.product_variation} - ${e.text_type} ${e.unit_name}`,
-    // label: `${e.name} <span style={{display: none}}>${e.code}</span><span style={{display: none}}>${e.product_variation} </span><span style={{display: none}}>${e.text_type} ${e.unit_name} </span>`,
     value: e.id,
     e,
   }));
@@ -669,6 +646,7 @@ const OrderForm = props => {
       id: e?.id,
       id_plan: e?.id_plan,
       purchases_order_item_id: e?.purchases_order_item_id,
+      delivery_date: e?.delivery_date,
     };
   });
 
@@ -677,11 +655,14 @@ const OrderForm = props => {
   const _HandleSubmit = e => {
     e.preventDefault();
     const check = newDataOption.some(e => e?.price < 0 || e?.price === '' || e?.quantity <= 0 || e?.quantity === '');
+    const checkDeliveryDate = newDataOption.some(e => !e?.delivery_date);
+
     if (optionType == '0') {
-      if (idSupplier == null || idStaff == null || idBranch == null || check) {
+      if (idSupplier == null || idStaff == null || idBranch == null || check || checkDeliveryDate) {
         idSupplier == null && sErrSupplier(true);
         idStaff == null && sErrStaff(true);
         idBranch == null && sErrBranch(true);
+        checkDeliveryDate && sErrDeliveryDate(true);
         if (idBranch === null || idStaff === null) {
           setShowMoreInfo(true);
         }
@@ -690,10 +671,11 @@ const OrderForm = props => {
         sOnSending(true);
       }
     } else {
-      if (idSupplier == null || idStaff == null || idBranch == null || check) {
+      if (idSupplier == null || idStaff == null || idBranch == null || check || checkDeliveryDate) {
         idSupplier == null && sErrSupplier(true);
         idStaff == null && sErrStaff(true);
         idBranch == null && sErrBranch(true);
+        checkDeliveryDate && sErrDeliveryDate(true);
         if (idBranch === null || idStaff === null) {
           setShowMoreInfo(true);
         }
@@ -720,9 +702,9 @@ const OrderForm = props => {
     sErrPurchase(false);
   }, [idPurchases?.length > 0]);
 
-  const hiddenOptions = idPurchases?.length > 3 ? idPurchases?.slice(0, 3) : [];
-
-  const fakeDataPurchases = idBranch != null ? dataPurchases.filter(x => !hiddenOptions.includes(x.value)) : [];
+  useEffect(() => {
+    sErrDeliveryDate(false);
+  }, [sortedArr.some(e => e?.delivery_date)]);
 
   const formatNumber = number => {
     return formatNumberConfig(+number, dataSeting);
@@ -759,6 +741,7 @@ const OrderForm = props => {
           priceAffterTax: 1,
           total: moneyClient.toFixed(2),
           note: '',
+          delivery_date: null,
         };
         if (newData.discount) {
           newData.affterDiscount *= 1 - Number(newData.discount) / 100;
@@ -817,6 +800,8 @@ const OrderForm = props => {
       }
     } else if (type == 'note') {
       sortedArr[index].note = value?.target?.value;
+    } else if (type == 'delivery_date') {
+      sortedArr[index].delivery_date = value;
     }
     setSortedArr([...sortedArr]);
   };
@@ -896,7 +881,6 @@ const OrderForm = props => {
     let formData = new FormData();
     formData.append('code', code);
     formData.append('date', formatMoment(startDate, FORMAT_MOMENT.DATE_TIME_LONG));
-    formData.append('delivery_date', formatMoment(delivery_dateNew, FORMAT_MOMENT.DATE_LONG));
     formData.append('suppliers_id', idSupplier.value);
     formData.append('order_type ', optionType);
     formData.append('branch_id', idBranch.value);
@@ -918,6 +902,7 @@ const OrderForm = props => {
       formData.append(`items[${index}][discount_percent]`, item?.discount_percent);
       formData.append(`items[${index}][tax_id]`, item?.tax_id != undefined ? item?.tax_id : '');
       formData.append(`items[${index}][note]`, item?.note != undefined ? item?.note : '');
+      formData.append(`items[${index}][delivery_date]`, item?.delivery_date ? formatMoment(item?.delivery_date, FORMAT_MOMENT.DATE_LONG) : '');
     });
     try {
       const { isSuccess, message } = await apiOrder.apiHandingOrder(id, formData);
@@ -925,7 +910,6 @@ const OrderForm = props => {
         isShow('success', dataLang[message] || message);
         sCode('');
         sStartDate(new Date());
-        sDelivery_dateNew(new Date());
         sIdStaff(null);
         sIdSupplier(null);
         sIdBranch(null);
@@ -933,7 +917,6 @@ const OrderForm = props => {
         sIdPurchases([]);
         sNote('');
         sErrBranch(false);
-        sErrDate(false);
         sErrPurchase(false);
         sErrSupplier(false);
         sOption([
@@ -943,19 +926,16 @@ const OrderForm = props => {
             unit: '',
             quantity: 0,
             note: '',
+            purchases_order_item_id: '',
+            delivery_date: null,
           },
         ]);
         setSortedArr([]);
         router.push(routerOrder.home);
       } else {
-        // console.log(newDataOption)
-        // if (newDataOption.length === 0) {
-        //   isShow('error', `Chưa nhập thông tin mặt hàng`)
-        // } else {
         isShow('error', dataLang[message] || message);
-        // }
       }
-    } catch (error) {}
+    } catch (error) { }
     sOnSending(false);
   };
 
@@ -1092,8 +1072,8 @@ const OrderForm = props => {
               <EmptyData />
             ) : (
               <>
-                <div className='grid grid-cols-26 items-center'>
-                  <h4 className='col-span-6 responsive-text-sm font-semibold text-neutral-02 py-2 px-3'>
+                <div className='grid grid-cols-28 items-center'>
+                  <h4 className='col-span-5 responsive-text-sm font-semibold text-neutral-02 py-2'>
                     {dataLang?.purchase_order_purchase_from_item || 'purchase_order_purchase_from_item'}
                     {idPurchases?.length > 0 && (
                       <SelectItemComponent
@@ -1143,13 +1123,15 @@ const OrderForm = props => {
                   <div className='col-span-3 px-3'>
                     <DropdownTax value={tax} totalTax={tax} onChange={val => _HandleChangeInput('tax', val)} dataLang={dataLang} taxOptions={taxOptions} />
                   </div>
-
+                  <h4 className='col-span-3 text-center responsive-text-sm font-semibold text-neutral-02 py-2'>
+                    Ngày dự kiến giao hàng
+                  </h4>
                   <h4 className='col-span-3 text-right responsive-text-sm font-semibold text-neutral-02 py-2 px-3'>
                     {dataLang?.purchase_order_detail_into_money || 'purchase_order_detail_into_money'}
                   </h4>
                   <h4 className='col-span-1 responsive-text-sm font-semibold text-neutral-02 py-2 px-3'></h4>
                 </div>
-                <Customscrollbar className='overflow-auto'>
+                <Customscrollbar className='overflow-auto -mt-4'>
                   <div className='w-full h-full'>
                     <React.Fragment>
                       <div className='divide-y divide-slate-200'>
@@ -1157,10 +1139,10 @@ const OrderForm = props => {
                           <EmptyData />
                         ) : (
                           sortedArr.map((e, index) => (
-                            <div className='grid grid-cols-26' key={e?.id}>
-                              <div className='col-span-6 py-2 2xl:px-4 px-2 flex flex-col gap-2 2xl:gap-3'>
+                            <div className='grid grid-cols-28' key={e?.id}>
+                              <div className='col-span-5 flex flex-col gap-2 2xl:gap-3 pt-2 pb-1'>
                                 <div className='flex items-center gap-2'>
-                                  <div className='size-16 flex-shrink-0'>
+                                  <div className='size-12 flex-shrink-0'>
                                     <img src={e?.items?.e?.images || '/icon/noimagelogo.png'} alt='Product Image' className='object-cover rounded size-full' />
                                   </div>
                                   <div className='flex flex-col gap-1'>
@@ -1203,7 +1185,7 @@ const OrderForm = props => {
                                     name='optionEmail'
                                     placeholder={dataLang?.delivery_receipt_note || 'delivery_receipt_note'}
                                     type='text'
-                                    className='responsive-text-xs placeholder:responsive-text-xs 2xl:h-7 xl:h-5 py-0 px-1 w-full text-[#1C252E] font-normal outline-none placeholder:text-typo-gray-4'
+                                    className='responsive-text-xs placeholder:responsive-text-xs 2xl:h-7 xl:h-5 py-0 px-1 w-full text-[#1C252E] font-normal outline-none !placeholder:text-typo-gray-4'
                                   />
                                 </div>
                               </div>
@@ -1226,9 +1208,8 @@ const OrderForm = props => {
                                     value={e?.price}
                                     onValueChange={_HandleChangeInputOption.bind(this, e?.id, 'price', index)}
                                     readOnly={false}
-                                    className={`${
-                                      (e?.price < 0 && 'border-red-500') || (e?.price === '' && 'border-red-500')
-                                    } rounded-lg appearance-none text-right py-2 pr-5 2xl:pr-6 pl-2 text-neutral-07 responsive-text-sm font-semibold w-full focus:outline-none focus:border-brand-color hover:border-brand-color border border-neutral-N400`}
+                                    className={`${(e?.price < 0 && 'border-red-500') || (e?.price === '' && 'border-red-500')
+                                      } rounded-lg appearance-none text-right py-2 pr-5 2xl:pr-6 pl-2 text-neutral-07 responsive-text-sm font-semibold w-full focus:outline-none focus:border-brand-color hover:border-brand-color border border-neutral-N400`}
                                   />
                                   <span className='absolute right-2 top-1/2 -translate-y-1/2 text-neutral-07 responsive-text-sm font-semibold underline'>đ</span>
                                 </div>
@@ -1255,10 +1236,10 @@ const OrderForm = props => {
                                   value={
                                     e?.tax
                                       ? {
-                                          label: taxOptions.find(item => item.value === e?.tax?.value)?.label,
-                                          value: e?.tax?.value,
-                                          tax_rate: e?.tax?.tax_rate,
-                                        }
+                                        label: taxOptions.find(item => item.value === e?.tax?.value)?.label,
+                                        value: e?.tax?.value,
+                                        tax_rate: e?.tax?.tax_rate,
+                                      }
                                       : null
                                   }
                                   onChange={value => _HandleChangeInputOption(e?.id, 'tax', index, value)}
@@ -1272,6 +1253,19 @@ const OrderForm = props => {
                                   )}
                                   isVisibleLotDate={false}
                                   isKeepOpen={true}
+                                />
+                              </div>
+                              <div className='col-span-3 p-1 flex items-center justify-center'>
+                                <DatePicker
+                                  className='sales-product-date text-[11px] px-1 placeholder:text-secondary-color-text-disabled cursor-pointer h-8 2xl:h-10 w-full'
+                                  allowClear={false}
+                                  placeholder='Ngày giao'
+                                  format='DD/MM/YYYY'
+                                  showTime={false}
+                                  suffixIcon={null}
+                                  status={errDeliveryDate && !e?.delivery_date ? 'error' : ''}
+                                  value={e?.delivery_date ? dayjs(e?.delivery_date) : null}
+                                  onChange={date => _HandleChangeInputOption(e?.id, 'delivery_date', index, date ? date.toDate() : null)}
                                 />
                               </div>
                               <div className='col-span-3 flex items-center justify-end'>
@@ -1326,17 +1320,21 @@ const OrderForm = props => {
                   errMess={dataLang?.purchase_order_errSupplier || 'purchase_order_errSupplier'}
                 />
 
-                {/* Ngày giao hàng */}
-                <DocumentDate
-                  dataLang={dataLang}
-                  value={delivery_dateNew}
-                  onChange={date => _HandleChangeInput('delivery_dateNew', date)}
-                  errDate={errDate}
+                {/* Nhân viên */}
+                <SelectWithRadio
                   isRequired={true}
-                  label={dataLang?.purchase_order_detail_delivery_date || 'purchase_order_detail_delivery_date'}
-                  showTime={false}
+                  label="Nhân viên phụ trách"
+                  placeholderText="Nhân viên phụ trách"
+                  options={dataStaff}
+                  value={idStaff}
+                  onChange={value => {
+                    const newValue = dataStaff.find(item => item.value === value);
+                    _HandleChangeInput('staff', newValue);
+                  }}
+                  isError={errStaff}
+                  icon={<PiUser />}
+                  errMess={dataLang?.purchase_order_errStaff || 'purchase_order_errStaff'}
                 />
-
                 <AnimatePresence initial={false}>
                   {showMoreInfo && (
                     <motion.div
@@ -1347,40 +1345,21 @@ const OrderForm = props => {
                       transition={{ duration: 0.5, ease: 'easeInOut' }}
                       className='overflow-hidden'
                     >
-                      <React.Fragment>
-                        {/* Nhân viên */}
-                        <SelectWithRadio
-                          isRequired={true}
-                          label={dataLang?.purchase_order_staff || 'purchase_order_staff'}
-                          placeholderText={dataLang?.purchase_order_staff || 'purchase_order_staff'}
-                          options={dataStaff}
-                          value={idStaff}
-                          onChange={value => {
-                            const newValue = dataStaff.find(item => item.value === value);
-                            _HandleChangeInput('staff', newValue);
-                          }}
-                          isError={errStaff}
-                          icon={<PiMapPinLight />}
-                          errMess={dataLang?.purchase_order_errStaff || 'purchase_order_errStaff'}
-                        />
-                        {/* Chi nhánh */}
-                        <div className='mt-4'>
-                          <SelectWithRadio
-                            isRequired={true}
-                            label={dataLang?.purchase_order_table_branch || 'purchase_order_table_branch'}
-                            placeholderText={dataLang?.purchase_order_branch || 'purchase_order_branch'}
-                            options={dataBranch}
-                            value={idBranch}
-                            onChange={value => {
-                              const newValue = dataBranch.find(item => item.value === value);
-                              _HandleChangeInput('branch', newValue);
-                            }}
-                            isError={errBranch}
-                            icon={<PiMapPinLight />}
-                            errMess={dataLang?.purchase_order_errBranch || 'purchase_order_errBranch'}
-                          />
-                        </div>
-                      </React.Fragment>
+                      {/* Chi nhánh */}
+                      <SelectWithRadio
+                        isRequired={true}
+                        label={dataLang?.purchase_order_table_branch || 'purchase_order_table_branch'}
+                        placeholderText={dataLang?.purchase_order_branch || 'purchase_order_branch'}
+                        options={dataBranch}
+                        value={idBranch}
+                        onChange={value => {
+                          const newValue = dataBranch.find(item => item.value === value);
+                          _HandleChangeInput('branch', newValue);
+                        }}
+                        isError={errBranch}
+                        icon={<PiMapPinLight />}
+                        errMess={dataLang?.purchase_order_errBranch || 'purchase_order_errBranch'}
+                      />
                     </motion.div>
                   )}
                 </AnimatePresence>
