@@ -118,7 +118,7 @@ const PopupDetail = props => {
                   </div>
                 </div>
                 <div className=' w-[100%]'>
-                  <HeaderTablePopup gridCols={12}>
+                  <HeaderTablePopup gridCols={13}>
                     <ColumnTablePopup colSpan={3}>{props.dataLang?.import_detail_items || 'import_detail_items'}</ColumnTablePopup>
                     <ColumnTablePopup colSpan={2}>
                       Kho xuất - Vị trí xuất
@@ -127,6 +127,7 @@ const PopupDetail = props => {
                     <ColumnTablePopup>{props.dataLang?.production_warehouse_inventory || 'production_warehouse_inventory'}</ColumnTablePopup>
                     <ColumnTablePopup>{'ĐVT'}</ColumnTablePopup>
                     <ColumnTablePopup>{props.dataLang?.production_warehouse_export_sl || 'production_warehouse_export_sl'}</ColumnTablePopup>
+                    <ColumnTablePopup>SL thực tế</ColumnTablePopup>
                     <ColumnTablePopup>{props?.dataLang?.production_warehouse_conversion_gt || 'production_warehouse_conversion_gt'}</ColumnTablePopup>
                     <ColumnTablePopup>{props.dataLang?.production_warehouse_conversion_sl || 'production_warehouse_conversion_sl'}</ColumnTablePopup>
                     <ColumnTablePopup colSpan={2}>{props.dataLang?.import_from_note || 'import_from_note'}</ColumnTablePopup>
@@ -137,7 +138,7 @@ const PopupDetail = props => {
                     <Customscrollbar className='min-h-[90px] max-h-[170px] 2xl:max-h-[250px]'>
                       <div className='divide-y divide-slate-200 min:h-[170px]  max:h-[170px]'>
                         {data?.items?.map(e => (
-                          <div className='grid items-center grid-cols-12 hover:bg-slate-50 ' key={e.id?.toString()}>
+                          <div className='grid items-center grid-cols-13 hover:bg-slate-50 ' key={e.id?.toString()}>
                             <h6 className='text-[13px]  px-2 py-2 col-span-3 text-left '>
                               <div className='flex items-center gap-2'>
                                 <div>
@@ -202,19 +203,20 @@ const PopupDetail = props => {
                                 </div>
                               </div>
                             </h6>
-                            <h6 className='text-[13px]   px-2 py-2 col-span-2 text-center break-words'>
+                            <h6 className='text-[13px] px-2 py-2 col-span-2 text-center break-words'>
                               <h6 className='font-medium'>
                                 {e?.warehouse_location?.warehouse_name} - {e?.warehouse_location?.location_name}
                               </h6>
                             </h6>
-                            <h6 className='text-[13px]   py-2 col-span-1 font-medium text-center break-words'>{formatNumber(e?.warehouse_location?.quantity)}</h6>
-                            <h6 className='text-[13px]   py-2 col-span-1 font-medium text-center break-words'>{e?.unit_data?.unit}</h6>
-                            <h6 className='text-[13px]   py-2 col-span-1 font-medium text-center mr-1'>{formatNumber(e?.quantity)}</h6>
-                            <h6 className='text-[13px]   py-2 col-span-1 font-medium text-center '>{formatNumber(e?.coefficient)}</h6>
-                            <h6 className='text-[13px]   py-2 col-span-1 font-medium text-center '>
+                            <h6 className='text-[13px] py-2 col-span-1 font-medium text-center break-words'>{formatNumber(e?.warehouse_location?.quantity)}</h6>
+                            <h6 className='text-[13px] py-2 col-span-1 font-medium text-center break-words'>{e?.unit_data?.unit}</h6>
+                            <h6 className='text-[13px] py-2 col-span-1 font-medium text-center mr-1'>{formatNumber(e?.quantity)}</h6>
+                            <h6 className='text-[13px] py-2 col-span-1 font-medium text-center mr-1'>{formatNumber(e?.quantity_real)}</h6>
+                            <h6 className='text-[13px] py-2 col-span-1 font-medium text-center '>{formatNumber(e?.coefficient)}</h6>
+                            <h6 className='text-[13px] py-2 col-span-1 font-medium text-center '>
                               {formatNumber(e?.quantity_exchange)} {e?.unit_data?.unit}
                             </h6>
-                            <h6 className='text-[13px]   py-2 col-span-2 font-medium text-left ml-3.5'>{e?.note != undefined ? <ExpandableContent content={e?.note} /> : ''}</h6>
+                            <h6 className='text-[13px] py-2 col-span-2 font-medium text-left ml-3.5'>{e?.note != undefined ? <ExpandableContent content={e?.note} /> : ''}</h6>
                           </div>
                         ))}
                       </div>

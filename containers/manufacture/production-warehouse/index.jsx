@@ -118,7 +118,7 @@ const ProductionWarehouse = props => {
   const { data: listBranch = [] } = useBranchList();
 
   // danh sách xuất kho
-  const { data, isFetching, refetch } = useProductionWarehouseList(params);
+  const { data, isFetching,isLoading, refetch } = useProductionWarehouseList(params);
 
   /// xanh sách kho xuất
   const { data: listWarehouse = [[]] } = useWarehouseComboboxByManufacture();
@@ -523,7 +523,7 @@ const ProductionWarehouse = props => {
                     {dataLang?.import_action || 'import_action'}
                   </ColumnTable>
                 </HeaderTable>
-                {isFetching && !isState.refreshing ? (
+                {isLoading ? (
                   <Loading className='h-80' color='#0f4f9e' />
                 ) : data?.rResult?.length > 0 ? (
                   <div className='h-full divide-y divide-slate-200'>

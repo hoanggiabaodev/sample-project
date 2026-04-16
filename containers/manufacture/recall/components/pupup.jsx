@@ -137,7 +137,7 @@ const PopupDetail = (props) => {
                                     </div>
                                 </div>
                                 <div className=" w-[100%]">
-                                    <HeaderTablePopup gridCols={hasManufactureQty ? 11 : 10}>
+                                    <HeaderTablePopup gridCols={hasManufactureQty ? 13 : 10}>
                                         <ColumnTablePopup colSpan={3} textAlign="left">
                                             {props.dataLang?.import_detail_items || "import_detail_items"}
                                         </ColumnTablePopup>
@@ -146,9 +146,14 @@ const PopupDetail = (props) => {
                                         </ColumnTablePopup>
                                         {!hasManufactureQty && <ColumnTablePopup>{"ĐVT"}</ColumnTablePopup>}
                                         {hasManufactureQty && (
-                                            <ColumnTablePopup colSpan={2}>
-                                                SL sản xuất
-                                            </ColumnTablePopup>
+                                            <>
+                                                <ColumnTablePopup colSpan={2}>
+                                                    SL sản xuất
+                                                </ColumnTablePopup>
+                                                <ColumnTablePopup colSpan={2}>
+                                                    SL thực tế
+                                                </ColumnTablePopup>
+                                            </>
                                         )}
                                         <ColumnTablePopup colSpan={2}>
                                             SL kho
@@ -165,7 +170,7 @@ const PopupDetail = (props) => {
                                                 <div className="divide-y divide-slate-200 min:h-[170px]  max:h-[170px]">
                                                     {data?.items?.map((e) => (
                                                         <div
-                                                            className={`grid items-center ${hasManufactureQty ? 'grid-cols-11' : 'grid-cols-10'} hover:bg-slate-50`}
+                                                            className={`grid items-center ${hasManufactureQty ? 'grid-cols-13' : 'grid-cols-10'} hover:bg-slate-50`}
                                                             key={e.id?.toString()}
                                                         >
                                                             <h6 className="text-[13px]  px-2 py-2 col-span-3 text-left ">
@@ -261,11 +266,18 @@ const PopupDetail = (props) => {
                                                                 </h6>
                                                             )}
                                                             {hasManufactureQty && (
-                                                                <h6 className="text-[13px] py-2 col-span-2 font-medium text-center">
-                                                                    {e?.unit_name_manufacture
-                                                                        ? `${formatNumber(e?.quantity_manufacture)}${e?.unit_name_manufacture ? `/${e?.unit_name_manufacture}` : ""}`
-                                                                        : "-"}
-                                                                </h6>
+                                                                <>
+                                                                    <h6 className="text-[13px] py-2 col-span-2 font-medium text-center">
+                                                                        {e?.unit_name_manufacture
+                                                                            ? `${formatNumber(e?.quantity_manufacture)}${e?.unit_name_manufacture ? `/${e?.unit_name_manufacture}` : ""}`
+                                                                            : "-"}
+                                                                    </h6>
+                                                                    <h6 className="text-[13px] py-2 col-span-2 font-medium text-center">
+                                                                        {e?.unit_name_manufacture
+                                                                            ? `${formatNumber(e?.quantity_real)}${e?.unit_name_manufacture ? `/${e?.unit_name_manufacture}` : ""}`
+                                                                            : "-"}
+                                                                    </h6>
+                                                                </>
                                                             )}
                                                             <h6 className="text-[13px] py-2 font-medium text-center col-span-2">
                                                                 {formatNumber(e?.quantity)} {e?.unit_name_parent ? `/${e?.unit_name_parent}` : ''}
