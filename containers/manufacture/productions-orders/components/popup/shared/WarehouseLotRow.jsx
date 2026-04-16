@@ -51,6 +51,7 @@ const WarehouseLotRow = memo(
 
     const [selectedWarehouse, setSelectedWarehouse] = useState(warehouse ?? '');
     const [inputValue, setInputValue] = useState(total_quantity || 0);
+    const [inputQuantityReal, setInputQuantityReal] = useState(total_quantity || 0);
     const showToast = useToast();
     const prevTotalQuantityRef = useRef(total_quantity);
     const isSemiProduct = typeOrigin === 'semi_products';
@@ -61,6 +62,7 @@ const WarehouseLotRow = memo(
       if (total_quantity !== undefined && prevTotalQuantityRef.current !== total_quantity) {
         prevTotalQuantityRef.current = total_quantity;
         setInputValue(total_quantity);
+        setInputQuantityReal(total_quantity);
         setLotRows(prev => {
           const currentRow = prev.find(row => row.id === id);
           if (currentRow && currentRow.total_quantity !== total_quantity) {
@@ -71,6 +73,7 @@ const WarehouseLotRow = memo(
                   total_quantity: total_quantity,
                   quantity_warehouse: total_quantity,
                   quantity_enter: total_quantity,
+                  quantity_real: total_quantity,
                 }
                 : row
             );
@@ -125,6 +128,7 @@ const WarehouseLotRow = memo(
           ? Math.min(option.total_quantity, quantityQuotaPrimary)
           : option.total_quantity;
         setInputValue(cappedQuantity);
+        setInputQuantityReal(cappedQuantity);
         updateLotRow({
           id_warehouse_custom: option.id_warehouse_custom,
           warehouse_id: option.warehouse_id || '',
@@ -134,6 +138,7 @@ const WarehouseLotRow = memo(
           total_quantity: option.total_quantity,
           quantity_warehouse: option.total_quantity,
           quantity_enter: cappedQuantity,
+          quantity_real: cappedQuantity,
           name_location: option.name_location,
           name_warehouse: option.name_warehouse || '',
           value_1: option.value_1,
@@ -151,12 +156,21 @@ const WarehouseLotRow = memo(
     const handleQuantityChange = useCallback(
       value => {
         setInputValue(value);
-        updateLotRow({ quantity_enter: value });
+        setInputQuantityReal(value);
+        updateLotRow({ quantity_enter: value, quantity_real: value });
         if (typeof onQuantityChange === 'function') {
           onQuantityChange();
         }
       },
       [updateLotRow, onQuantityChange]
+    );
+
+    const handleQuantityRealChange = useCallback(
+      value => {
+        setInputQuantityReal(value);
+        updateLotRow({ quantity_real: value });
+      },
+      [updateLotRow]
     );
 
     const handleDelete = useCallback(() => {
@@ -169,7 +183,7 @@ const WarehouseLotRow = memo(
     const currentRow = lotRows.find(row => row.id === id);
 
     // Xác định colSpan và className dựa trên variant
-    const colSpan = variant === 'reexport' ? 5 : 12;
+    const colSpan = variant === 'reexport' ? 6 : 14;
     const bgClassName = variant === 'reexport' ? '!bg-gradient-to-r from-[#EBF5FF] via-[#E8F4FF] to-[#EBF5FF]' : '!bg-[#EBF5FF80]';
     const borderClassName =
       variant === 'current' && index !== undefined && lastIndex !== undefined ? twMerge(index === 0 && 'border-t border-[#F3F3F4]', index === lastIndex && 'border-b border-[#F3F3F4]') : '';
@@ -187,22 +201,13 @@ const WarehouseLotRow = memo(
                       <td className='py-2 px-3 text-center w-[62px]'></td>
                     </>
                   )}
-                  <td className={variant === 'current' ? 'py-2 px-3 text-left' : 'py-2 px-4 text-left'} colSpan={variant === 'reexport' ? 2 : 1}>
+                  <td className={variant === 'current' ? 'py-2 px-3 text-left' : 'py-2 px-4 text-left'} colSpan={variant === 'reexport' ? 2 : 2}>
                     <div className='flex gap-x-4 justify-between items-center'>
                       {selectedWarehouse ? (
                         <div>
-                          <div className={twMerge('flex flex-row gap-x-2 text-[#3276FA] text-[11px]', variant === 'reexport' ? 'font-medium' : 'font-normal')}>
-                            {variant === 'reexport' ? (
-                              <>
-                                <p className='px-2 py-1 rounded-lg bg-blue-50'>LOT: {lot || '-'}</p>
-                                <p className='px-2 py-1 rounded-lg bg-blue-50'>Date: {formatDate(date, useMoment) || '-'}</p>
-                              </>
-                            ) : (
-                              <>
-                                <p>LOT: {lot}</p>
-                                <p>Date: {formatDate(date, useMoment)}</p>
-                              </>
-                            )}
+                          <div className={twMerge('flex flex-row gap-x-2 text-[#3276FA] text-[11px]')}>
+                            <p>LOT: {lot || '-'}</p>
+                            <p>Date: {formatDate(date, useMoment) || '-'}</p>
                           </div>
                           {typeItem === 'material' && Array.isArray(warehousePropertyLabels) && warehousePropertyLabels.length > 0 && (
                             <div className='flex flex-row gap-x-2 text-[#3276FA] text-[11px] mt-1'>
@@ -238,8 +243,9 @@ const WarehouseLotRow = memo(
                         offset={variant === 'current' ? 4 : undefined}
                         maxHeightClass={variant === 'current' ? 'max-h-52' : undefined}
                         buttonClassName={
-                          variant === 'current' ? 'flex justify-between items-center w-[300px] text-[#3A3E4C] font-medium border border-[#D0D5DD] px-3 py-2 text-sm bg-white rounded-lg' : undefined
+                          variant === 'current' ? 'flex justify-between items-center w-[250px] text-[#3A3E4C] font-medium border border-[#D0D5DD] px-3 py-2 text-sm bg-white rounded-lg' : undefined
                         }
+                        className={variant === 'current' ? undefined : 'w-[220px]'}
                         contentClassName={variant === 'current' ? 'fixed rounded-xl bg-[#FFFFFF] shadow-lg border z-[9999] p-3' : undefined}
                         formatDate={date => formatDate(date, useMoment)}
                         formatNumber={value => formatNumberFn(Number(value))}
@@ -261,6 +267,25 @@ const WarehouseLotRow = memo(
                         useConfigFormat={false}
                         classNameButton='size-7'
                       />
+                      <span className='text-[#141522] text-left text-xs font-medium min-w-10 whitespace-nowrap'>/{unitName}</span>
+                    </div>
+                  </td>
+                  <td className='py-2 px-3 text-center w-[200px]'>
+                    <div className='flex justify-center items-end'>
+                      <div className='flex justify-center items-center gap-2'>
+                        {variant === 'reexport' && (
+                          <span className='text-[#141522] text-left text-xs font-medium min-w-10 whitespace-nowrap'>Thực tế</span>
+                        )}
+                        <InputNumberCustom
+                          state={inputQuantityReal}
+                          setState={handleQuantityRealChange}
+                          className='bg-white'
+                          disabled={isSemiProduct}
+                          allowDecimal={true}
+                          useConfigFormat={false}
+                          classNameButton='size-7'
+                        />
+                      </div>
                       <span className='text-[#141522] text-left text-xs font-medium min-w-10 whitespace-nowrap'>/{unitName}</span>
                     </div>
                   </td>

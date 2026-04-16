@@ -87,6 +87,16 @@ const PopupDetail = (props) => {
                                                     )}
                                         </h3>
                                     </div>
+                                    <div className="grid grid-cols-2 my-4 font-semibold">
+                                        <h3 className="text-[13px]">
+                                            Nhân viên phụ trách
+                                        </h3>
+                                        <CustomAvatar
+                                            data={data}
+                                            fullName={data?.staff_name}
+                                            profileImage={data?.profile_image}
+                                        />
+                                    </div>
                                 </div>
 
                                 <div className="col-span-2 mx-auto">
@@ -150,16 +160,6 @@ const PopupDetail = (props) => {
                                         <TagBranch className='w-fit'>
                                             {data?.branch_name}
                                         </TagBranch>
-                                    </div>
-                                    <div className="grid grid-cols-2 my-4 font-semibold">
-                                        <h3 className="text-[13px]">
-                                            Nhân viên phụ trách
-                                        </h3>
-                                        <CustomAvatar
-                                            data={data}
-                                            fullName={data?.staff_name}
-                                            profileImage={data?.profile_image}
-                                        />
                                     </div>
                                 </div>
                             </div>

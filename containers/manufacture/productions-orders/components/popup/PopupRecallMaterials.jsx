@@ -73,6 +73,7 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
   const [selectedProductIds, setSelectedProductIds] = useState([]);
   const [selectedWarehouses, setSelectedWarehouses] = useState({}); // { materialId: selectedOption }
   const [recallQuantities, setRecallQuantities] = useState({}); // { materialId: quantity }
+  const [recallQuantityReals, setRecallQuantityReals] = useState({}); // { materialId: quantity_real }
   const [scrapQuantities, setScrapQuantities] = useState({}); // { materialId: scrap quantity }
   const [selectedWarehouseLocation, setSelectedWarehouseLocation] = useState(null); // Selected warehouse location
   const [selectedMaterialIds, setSelectedMaterialIds] = useState([]);
@@ -155,13 +156,19 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
   }, [fullyRecalledSet, selectedMaterialIds.length]);
 
   const handleToggleMaterial = useCallback(
-    materialId => {
+    (materialId, fromRow = false) => {
       if (!materialId) return;
       if (fullyRecalledSet.has(materialId)) {
         showToast('error', 'Nguyên liệu này đã thu hồi hết');
         return;
       }
-      setSelectedMaterialIds(prev => (prev.includes(materialId) ? prev.filter(id => id !== materialId) : [...prev, materialId]));
+      setSelectedMaterialIds(prev => {
+        if (prev.includes(materialId)) {
+          if (fromRow && prev.length === 1) return prev;
+          return prev.filter(id => id !== materialId);
+        }
+        return [...prev, materialId];
+      });
     },
     [fullyRecalledSet, showToast]
   );
@@ -308,11 +315,13 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
 
       const selectedWarehouse = selectedWarehouses[materialId];
       const quantityEnter = Number(recallQuantities[materialId] ?? item.quantity_recall ?? 0);
+      const quantityReal = Number(recallQuantityReals[materialId] ?? quantityEnter);
       const scrapQuantity = Number(scrapQuantities[materialId] ?? item.quantity_scrap ?? 0);
 
       result[key] = {
         ...item,
         quantity_enter: Number.isNaN(quantityEnter) ? 0 : quantityEnter,
+        quantity_real: Number.isNaN(quantityReal) ? quantityEnter : quantityReal,
         quantity_scrap: scrapQuantity,
         lot_enter: selectedWarehouse?.lot || '',
         expiration_date_enter: selectedWarehouse?.expiration_date || '',
@@ -324,7 +333,7 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
     });
 
     return result;
-  }, [materialsRecall, recallQuantities, scrapQuantities, selectedMaterialIds, selectedWarehouses]);
+  }, [materialsRecall, recallQuantities, recallQuantityReals, scrapQuantities, selectedMaterialIds, selectedWarehouses]);
 
   const handleConfirmRecall = useCallback(() => {
     if (!selectedWarehouseLocation?.warehouse_id) {
@@ -509,6 +518,7 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
                         <th className='font-normal pt-3 pb-1 px-3 text-center text-[#667085] whitespace-nowrap'>SL đã thu hồi</th>
                         {hasAnyValidLotDate && <th className='font-normal pt-3 pb-1 px-3 text-center text-[#667085] whitespace-nowrap'>Lot/date - Serial</th>}
                         <th className='font-normal pt-3 pb-1 px-3 text-center text-[#667085] whitespace-nowrap'>SL cần thu hồi</th>
+                        <th className='font-normal pt-3 pb-1 px-3 text-center text-[#667085] whitespace-nowrap'>SL thực tế</th>
                         <th className='font-normal pt-3 pb-1 px-3 text-center text-[#667085] whitespace-nowrap'>SL phế liệu</th>
                         <th className='font-normal pt-3 pb-1 px-2 text-center text-[#667085] whitespace-nowrap'>Quy đổi</th>
                       </tr>
@@ -520,6 +530,7 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
                         const warehouseData = mapLotsToDropdown(material.item_variation_id, material.lots);
                         const selectedWarehouse = selectedWarehouses[materialId];
                         const recallQuantity = recallQuantities[materialId] || 0;
+                        const recallQuantityReal = recallQuantityReals[materialId] || recallQuantity;
                         const scrapQuantity = scrapQuantities[materialId] ?? Number(material.quantity_scrap || 0);
                         const totalRecallQuantity = recallQuantity + scrapQuantity;
                         const selectedWarehouseQuantity = Number(selectedWarehouse?.total_quantity ?? 0);
@@ -587,7 +598,7 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
                               </div>
                             </td>
                             {fullyRecalled ? (
-                              <td className='py-4 px-3 text-center' colSpan={hasAnyValidLotDate ? 3 : 2}>
+                              <td className='py-4 px-3 text-center' colSpan={hasAnyValidLotDate ? 5 : 4}>
                                 <div className='py-2 text-xs font-normal text-[#991B1B] flex items-center justify-center gap-x-[2px]'>
                                   <IoIosAlert className='text-[#991B1B]' size={17} />
                                   Không còn nguyên liệu để thu hồi
@@ -610,6 +621,10 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
                                             }));
                                             // Reset SL phế liệu về 0 khi đổi lot, SL cần thu hồi = total_quantity lot
                                             setRecallQuantities(prev => ({
+                                              ...prev,
+                                              [materialId]: Number(option?.total_quantity ?? 0),
+                                            }));
+                                            setRecallQuantityReals(prev => ({
                                               ...prev,
                                               [materialId]: Number(option?.total_quantity ?? 0),
                                             }));
@@ -648,7 +663,10 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
                                           ...prev,
                                           [materialId]: value,
                                         }));
-                                        // Nếu không yêu cầu Lot/Date, tự chọn material khi user nhập số lượng
+                                        setRecallQuantityReals(prev => ({
+                                          ...prev,
+                                          [materialId]: value,
+                                        }));
                                         if (!materialHasLotDate) {
                                           setSelectedMaterialIds(prev => (prev.includes(materialId) ? prev : [...prev, materialId]));
                                         }
@@ -665,6 +683,41 @@ const PopupRecallMaterials = ({ code, onClose, id, branchId }) => {
                                       allowDecimal={true}
                                       useConfigFormat={false}
                                       exceedMessage={`Tổng SL thu hồi + phế liệu không được vượt quá ${formatNumber(totalMax)}`}
+                                    />
+                                    <span className='text-[#141522] text-xs font-medium min-w-10 whitespace-nowrap'>/{material.unit_manufacture_name}</span>
+                                  </div>
+                                </td>
+                                <td className='py-4 px-2'>
+                                  <div
+                                    className='flex justify-center items-end'
+                                    onClick={e => {
+                                      e.stopPropagation();
+                                      if (requireSelectLot) {
+                                        showToast('error', 'Vui lòng chọn Lot/Date trước khi nhập SL thực tế');
+                                      }
+                                    }}
+                                  >
+                                    <InputNumberCustom
+                                      state={recallQuantityReal}
+                                      setState={value => {
+                                        setRecallQuantityReals(prev => ({
+                                          ...prev,
+                                          [materialId]: value,
+                                        }));
+                                        if (!materialHasLotDate) {
+                                          setSelectedMaterialIds(prev => (prev.includes(materialId) ? prev : [...prev, materialId]));
+                                        }
+                                      }}
+                                      onBeforeChange={() => {
+                                        if (requireSelectLot) {
+                                          showToast('error', 'Vui lòng chọn Lot/Date trước khi nhập SL thực tế');
+                                          return true;
+                                        }
+                                        return false;
+                                      }}
+                                      className='bg-white'
+                                      allowDecimal={true}
+                                      useConfigFormat={false}
                                     />
                                     <span className='text-[#141522] text-xs font-medium min-w-10 whitespace-nowrap'>/{material.unit_manufacture_name}</span>
                                   </div>

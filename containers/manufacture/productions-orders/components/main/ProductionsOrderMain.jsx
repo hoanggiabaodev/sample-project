@@ -379,9 +379,9 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
 
     isInitialRun.current = false;
 
-    const cookieLsxActive = CookieCore.get('lsx_active') || '{}';
-    const parseCookieLsxActive = JSON?.parse(cookieLsxActive);
-    const foundFlag = flagProductionOrders?.find(item => item?.id === parseCookieLsxActive?.id);
+    const cookieLsxActive = CookieCore?.get('lsx_active') || '{}';
+    const parseCookieLsxActive = JSON?.parse(cookieLsxActive) || {};
+    const foundFlag = flagProductionOrders?.find(item => item?.id === parseCookieLsxActive?.id) || null;
 
     if (router.query?.poi_id && foundFlag) {
       // Có poi_id trên URL + có trong cookie
