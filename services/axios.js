@@ -97,6 +97,13 @@ const _ServerInstance = async (method, url, dataObject = {}, callback) => {
         } else if (status === 403) {
           showToat('error', message);
           setTimeout(() => (window.location.href = '/error/403'), 1500);
+        } else if (status === 401) {
+          showToat('error', message || 'Phiên đăng nhập đã hết hạn');
+          Cookies.remove('tokenFMRP');
+          Cookies.remove('databaseappFMRP');
+          sessionStorage.clear();
+          localStorage.clear();
+          setTimeout(() => (window.location.href = '/auth/login'), 1500);
         } else if (status === 404) {
           showToat('error', message);
           window.location.href = '/error/404';
