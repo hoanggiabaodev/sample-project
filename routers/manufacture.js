@@ -39,6 +39,12 @@ const routerRecall = {
     form: `${url}/recall/form`,
 };
 
+/// Yêu cầu cấp nguyên vật liệu
+const routerMaterialRequest = {
+    home: `${url}/material-request`,
+    form: `${url}/material-request/form`,
+};
+
 // Xuất kho khác
 
 const routerExportToOther = {
@@ -65,6 +71,7 @@ export {
     routerProductionWarehouse,
     routerProductsWarehouse,
     routerRecall,
+    routerMaterialRequest,
     routerExportToOther,
     routerInventory,
     routerQc
