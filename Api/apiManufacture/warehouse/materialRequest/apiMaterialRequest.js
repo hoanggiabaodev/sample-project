@@ -47,8 +47,9 @@ const apiMaterialRequest = {
         const response = await axiosCustom('POST', id ? `/api_web/Api_material_request/materialRequest/${id}?csrf_protection=true` : `/api_web/Api_material_request/materialRequest/?csrf_protection=true`, data);
         return response.data
     },
-    async approveMaterialRequest(id, data) {
-        const response = await axiosCustom('POST', `/api_web/material-requests/approve-save/${id}?csrf_protection=true`, { data });
+    async approveMaterialRequest(data) {
+        const payload = { data };
+        const response = await axiosCustom('POST', `/api_web/material-requests/approve-save?csrf_protection=true`, payload);
         return response.data
     }
 }
