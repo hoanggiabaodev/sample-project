@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { IoIosAlert } from 'react-icons/io';
 import { twMerge } from 'tailwind-merge';
 import { CustomDropdownRadioGroup, convertWarehousesToDropdownData } from './WarehouseDropdown';
-import InputNumberCustom from '@/components/common/input/InputNumberCustom';
+import InputNumberCustom from './shared/InputNumberCustom';
 import CollapseRowWrapper from '../../productions-orders/components/popup/shared/CollapseRowWrapper';
 import moment from 'moment';
 import { default as formatNumber } from '@/utils/helpers/formatnumber';
