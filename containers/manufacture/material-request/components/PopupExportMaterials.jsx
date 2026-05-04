@@ -13,7 +13,7 @@ import { FiPlus } from 'react-icons/fi';
 import { IoIosAlert } from 'react-icons/io';
 import { Tooltip } from 'react-tippy';
 import { twMerge } from 'tailwind-merge';
-import WarehouseLotRow from '../../productions-orders/components/popup/shared/WarehouseLotRow';
+import WarehouseLotRow from './WarehouseLotRow';
 import apiProductionsOrders from '@/Api/apiManufacture/manufacture/productionsOrders/apiProductionsOrders';
 import { useMaterialRequestApproveDetail } from '../hooks/useMaterialRequestApproveDetail';
 import { useMaterialRequestsApproveSave } from '../hooks/useMaterialRequestsApproveSave';

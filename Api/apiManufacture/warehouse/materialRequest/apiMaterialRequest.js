@@ -51,6 +51,11 @@ const apiMaterialRequest = {
         const payload = { data };
         const response = await axiosCustom('POST', `/api_web/material-requests/approve-save?csrf_protection=true`, payload);
         return response.data
+    },
+    async unapproveMaterialRequest(data) {
+        const payload = { data };
+        const response = await axiosCustom('POST', `/api_web/material-requests/unapprove?csrf_protection=true`, payload);
+        return response.data
     }
 }
 export default apiMaterialRequest

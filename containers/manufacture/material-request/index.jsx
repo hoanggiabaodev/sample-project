@@ -49,6 +49,7 @@ import { useMaterialRequestCombobox } from "./hooks/useMaterialRequestCombobox";
 import { useMaterialRequestDetail } from "./hooks/useMaterialRequestDetail";
 import { useMaterialRequestCounts } from "./hooks/useMaterialRequestFillterbar";
 import { useMaterialRequestList } from "./hooks/useMaterialRequestList";
+import { useMaterialRequestsUnapprove } from "./hooks/useMaterialRequestsUnapprove";
 import { printMaterialRequestPDF } from "./utils/printMaterialRequestPDF";
 import { TagColorLime, TagColorRed } from "@/components/UI/common/Tag/TagStatus";
 import ButtonWarehouse from "@/components/UI/btnWarehouse/btnWarehouse";
@@ -123,6 +124,8 @@ const MaterialRequest = (props) => {
     // const { data: dataWarehouse = [] } = useWarehouseComboboxByManufacture()
 
     const { data: dataFilterbar, refetch: refetchFilterbar } = useMaterialRequestCounts({ ...params, limit: 0, page: undefined, status: undefined });
+
+    const { onUnapprove } = useMaterialRequestsUnapprove();
 
     const totalQuantity = useMemo(() => {
         if (!data?.rResult) return 0;
@@ -269,6 +272,18 @@ const MaterialRequest = (props) => {
         if (value.target.value === "1") {
             setSelectedExportId(id);
             setOpenExportPopup(true);
+        }
+    };
+
+    const _HandleUnapprove = async (id) => {
+        try {
+            const res = await onUnapprove({ id });
+            if (res?.isSuccess) {
+                refetch();
+                refetchFilterbar();
+            }
+        } catch (error) {
+            console.error("Lỗi bỏ duyệt:", error);
         }
     };
 
@@ -478,6 +493,7 @@ const MaterialRequest = (props) => {
                                                         <ButtonWarehouse
                                                             warehouseman_id={e?.status?.name === 'Đã duyệt' ? '1' : '0'}
                                                             _HandleChangeInput={_HandleChangeInput}
+                                                            _HandleUnapprove={_HandleUnapprove}
                                                             id={e?.id}
                                                         />
                                                     </RowItemTable>
