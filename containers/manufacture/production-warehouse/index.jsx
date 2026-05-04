@@ -359,6 +359,8 @@ const ProductionWarehouse = props => {
               <RowItemTable colSpan={3.5} textAlign={'right'} className='p-2'>
                 {dataLang?.import_total || 'import_total'}
               </RowItemTable>
+              <RowItemTable colSpan={0.5} textAlign='left' className={'p-2 mr-1'}>
+              </RowItemTable>
               <RowItemTable colSpan={1} textAlign='left' className={'p-2 mr-1'}>
                 {renderMoneyOrDash(data?.rTotal?.grand_total)}
               </RowItemTable>
@@ -488,7 +490,7 @@ const ProductionWarehouse = props => {
             </div>
             <Customscrollbar className='h-full overflow-y-auto'>
               <div className='w-full'>
-                <HeaderTable gridCols={10}>
+                <HeaderTable gridCols={11}>
                   <ColumnTable colSpan={0.5} textAlign={'center'}>
                     {dataLang?.stt || 'stt'}
                   </ColumnTable>
@@ -501,6 +503,9 @@ const ProductionWarehouse = props => {
                   <ColumnTable colSpan={1} textAlign={'left'}>
                     Số lệnh sản xuất
                   </ColumnTable>
+                  <ColumnTable colSpan={1} textAlign={'left'}>
+                    Số yêu cầu cấp NVL
+                   </ColumnTable>
                   {/* <ColumnTable colSpan={1} textAlign={"center"}>
                                             {dataLang?.production_warehouse_expWarehouse || "production_warehouse_expWarehouse"}
                                         </ColumnTable> */}
@@ -528,7 +533,7 @@ const ProductionWarehouse = props => {
                 ) : data?.rResult?.length > 0 ? (
                   <div className='h-full divide-y divide-slate-200'>
                     {data?.rResult?.map((e, index) => (
-                      <RowTable gridCols={10} key={e.id.toString()}>
+                      <RowTable gridCols={11} key={e.id.toString()}>
                         <RowItemTable colSpan={0.5} textAlign={'center'}>
                           {index + 1}
                         </RowItemTable>
@@ -548,6 +553,9 @@ const ProductionWarehouse = props => {
                             {e?.production_order_reference_no}
                             <span className='responsive-text-xxs text-[#0375F3]'>{e?.reference_no_detail}</span>
                           </div>
+                        </RowItemTable>
+                        <RowItemTable colSpan={1} textAlign={'left'}>
+                          {e?.material_request_code}
                         </RowItemTable>
                         {/* <LinkWarehouse
                                                             colSpan={1}

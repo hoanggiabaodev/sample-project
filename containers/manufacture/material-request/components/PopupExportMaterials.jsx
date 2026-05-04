@@ -1,5 +1,4 @@
-import CheckboxDefault from '@/components/common/checkbox/CheckboxDefault';
-import { ApproximateEqualsIcon, CheckIcon, CloseXIcon, MagnifyingGlassIcon } from '@/components/icons';
+import { CheckIcon, CloseXIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import Loading from '@/components/UI/loading/loading';
 import NoData from '@/components/UI/noData/nodata';
@@ -14,9 +13,10 @@ import { FiPlus } from 'react-icons/fi';
 import { IoIosAlert } from 'react-icons/io';
 import { Tooltip } from 'react-tippy';
 import { twMerge } from 'tailwind-merge';
-import WarehouseLotRow from '../../productions-orders/components/popup/shared/WarehouseLotRow';
+import WarehouseLotRow from './WarehouseLotRow';
 import apiProductionsOrders from '@/Api/apiManufacture/manufacture/productionsOrders/apiProductionsOrders';
 import { useMaterialRequestApproveDetail } from '../hooks/useMaterialRequestApproveDetail';
+import { useMaterialRequestsApproveSave } from '../hooks/useMaterialRequestsApproveSave';
 
 const deca = Lexend_Deca({
   subsets: ['latin'],
@@ -31,6 +31,7 @@ const ProductRow = memo(({ item, index, displayIndex, classNameButton, po_id }) 
   const [selected, setSelected] = useState(true);
   const autoSelectedRef = useRef(false);
   const isSemiProduct = item.type_origin === 'semi_products';
+  const availableWarehousesRef = useRef([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -38,6 +39,7 @@ const ProductRow = memo(({ item, index, displayIndex, classNameButton, po_id }) 
     const populateLotRows = warehouses => {
       if (!isMounted) return;
       if (warehouses?.length) {
+        availableWarehousesRef.current = warehouses;
         setLotRows(
           warehouses.map(w => ({
             ...w,
@@ -88,15 +90,25 @@ const ProductRow = memo(({ item, index, displayIndex, classNameButton, po_id }) 
   }, [item.item_id, item.item_variation_option_value_id, item.pp_id, item.type_item, item.type_origin, po_id]);
 
   useEffect(() => {
-    if (lotRows.length > 0 && item.type_origin !== 'semi_products') {
-      setSelected(true);
-    }
+    item.warehouses = lotRows.map(row => ({
+      ...row,
+      quantity_enter: row.quantity_enter ?? row.total_quantity ?? 0,
+      quantity_real: row.quantity_real ?? row.total_quantity ?? 0,
+    }));
+  }, [lotRows, item]);
+
+  useEffect(() => {
+    item.warehouses = lotRows.map(row => ({
+      ...row,
+      quantity_enter: row.quantity_enter ?? row.total_quantity ?? 0,
+      quantity_real: row.quantity_real ?? row.total_quantity ?? 0,
+    }));
   }, [lotRows, item]);
 
   const handleAddLotRow = async () => {
     setIsOpen(true);
-    
-    const existingWarehouses = item.warehouses || [];
+
+    const availableWarehouses = availableWarehousesRef.current || [];
 
     setLotRows(prev => [
       {
@@ -108,7 +120,7 @@ const ProductRow = memo(({ item, index, displayIndex, classNameButton, po_id }) 
         quantity: 0,
         quantity_enter: 0,
         quantity_real: 0,
-        warehouses: existingWarehouses,
+        warehouses: availableWarehouses,
       },
       ...prev,
     ]);
@@ -216,6 +228,7 @@ const PopupExportMaterialsMaterialRequest = ({ code, onClose, id, branchId }) =>
   const [searchTerm, setSearchTerm] = useState('');
 
   const { data: detailData, isFetching: isLoading } = useMaterialRequestApproveDetail(true, id);
+  const { onSave: saveApprove, isLoading: isSaving } = useMaterialRequestsApproveSave();
 
   const formatNumber = useCallback((number) => formatNumberConfig(+number, dataSeting), [dataSeting]);
 
@@ -246,8 +259,40 @@ const PopupExportMaterialsMaterialRequest = ({ code, onClose, id, branchId }) =>
   }, [items]);
 
   const handleConfirm = async () => {
-    showToast('success', 'Cập nhật trạng thái thành công!');
-    onClose();
+    try {
+      const itemsData = items.map(item => {
+        const isSemiProduct = item.type_origin === 'semi_products';
+        const warehousesData = isSemiProduct ? [] : (item.warehouses || [])
+          .filter(wh => wh?.id_warehouse_custom && Number(wh?.quantity_enter ?? wh?.total_quantity ?? 0) > 0)
+          .map(wh => ({
+            id: wh.id,
+            warehouse_id: wh.warehouse_id || '',
+            location_id: wh.location_id || '',
+            lot: wh.lot || '',
+            expiration_date: wh.expiration_date || '',
+            id_warehouse_custom: wh.id_warehouse_custom || '',
+            quantity_enter: Number(wh.quantity_enter ?? wh.total_quantity ?? 0),
+            quantity_real: Number(wh.quantity_real ?? wh.total_quantity ?? 0),
+          }));
+
+        return {
+          id: item.id,
+          item_id: item.item_id,
+          item_variation_option_value_id: item.item_variation_option_value_id || '',
+          quantity: item.quantity || 0,
+          type_origin: item.type_origin || '',
+          type_item: item.type_item || '',
+          warehouses: warehousesData,
+        };
+      });
+
+      const result = await saveApprove({ id, data: { items: itemsData } });
+      if (result?.isSuccess) {
+        onClose();
+      }
+    } catch (error) {
+      console.error("Lỗi:", error);
+    }
   };
 
   return (
