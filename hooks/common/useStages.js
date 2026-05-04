@@ -15,6 +15,7 @@ export const useStageList = (dataLang) => {
                     label: e.name,
                     value: e.id,
                     price_default: e.price_default,
+                    type_product: e?.type_product,
                 })),
             });
 
