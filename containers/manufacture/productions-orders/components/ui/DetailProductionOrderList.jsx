@@ -11,7 +11,6 @@ import { IMAGES } from '@/constants/images';
 import { StateContext } from '@/context/_state/productions-orders/StateContext';
 import useSetingServer from '@/hooks/useConfigNumber';
 import formatNumberConfig from '@/utils/helpers/formatnumber';
-import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { memo, useCallback, useContext, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -20,7 +19,7 @@ import PopupConfimStage from '../popup/PopupConfimStage';
 
 // Sub-component for ProductRow to use hooks
 const ProductRow = memo(
-  ({ product, index, item, totalLength, formatNumber, handleToggleSheetDetail, isStateProvider, dataLang, openManagerComboId, setOpenManagerComboId, branchId, canManageManagers = true }) => {
+  ({ product, orderTitle, formatNumber, handleToggleSheetDetail, isStateProvider, dataLang, openManagerComboId, setOpenManagerComboId, branchId, canManageManagers = true }) => {
 
     const transformPoiStaffAndGroups = data => {
       if (!data) {
@@ -60,12 +59,11 @@ const ProductRow = memo(
 
     return (
       <div
-        key={`product-${index}`}
+        key={`product-${product.id}`}
         onClick={() => handleToggleSheetDetail(product)}
-        className={`col-span-16 grid grid-cols-23 gap-2 items-center group hover:bg-gray-100 cursor-pointer transition-all duration-150 ease-in-out 3xl:py-4 py-2 ${totalLength - 1 === index ? 'border-transparent' : 'border-b'
-          }`}
+        className='col-span-16 grid grid-cols-24 gap-2 items-center group hover:bg-gray-100 cursor-pointer transition-all duration-150 ease-in-out 3xl:py-4 py-2 border-b'
       >
-        <h4 className='col-span-1 flex items-center justify-center text-center text-[#141522] font-semibold xl:text-sm text-xs uppercase px-1'>{index + 1 ?? '-'}</h4>
+        <h4 className='col-span-2 flex items-center justify-center text-center text-[#141522] font-semibold xl:text-sm text-xs uppercase px-1'>{orderTitle ?? '-'}</h4>
 
         <h4 className='col-span-5 text-[#344054] font-normal flex items-center py-2 px-1'>
           <div className='flex items-start gap-2'>
@@ -91,8 +89,8 @@ const ProductRow = memo(
           </div>
         </h4>
 
-        <h4 className='col-span-2 text-start text-[#141522] font-semibold xl:text-sm text-xs px-1'>{product?.unit_name ?? ''}</h4>
-        <h4 className='col-span-2 text-center text-[#141522] font-semibold xl:text-sm text-xs uppercase px-1'>{product.quantity > 0 ? formatNumber(product.quantity) : '-'}</h4>
+        <h4 className='col-span-1 text-start text-[#141522] font-semibold xl:text-sm text-xs px-1'>{product?.unit_name ?? ''}</h4>
+        <h4 className='col-span-1 text-center text-[#141522] font-semibold xl:text-sm text-xs uppercase px-1'>{product.quantity > 0 ? formatNumber(product.quantity) : '-'}</h4>
         <h4 className='col-span-2 text-center text-[#141522] font-semibold xl:text-sm text-xs uppercase px-1'>{product.quantity_stage_end > 0 ? formatNumber(product.quantity_stage_end) : '-'}</h4>
         <h4 className='col-span-3 text-center text-[#141522] font-semibold xl:text-sm text-xs px-1 flex justify-center items-center'>
           {managerAvatars.length > 0 ? (
@@ -108,8 +106,13 @@ const ProductRow = memo(
           <p className={`${color?.color} 3xl:text-sm text-xs px-2 py-1 rounded font-normal w-fit h-fit`}>{color?.title}</p>
         </h4>
 
-        <h4 className='col-span-5 flex items-center justify-center xl:text-sm text-xs px-1'>
-          <ProgressStageBar total={product?.count_stage} done={product?.count_stage_active} quantity={product?.quantity_stage} name_active={product?.stage_name_active ?? ''} />
+        <h4 className='col-span-7 flex items-center justify-center xl:text-sm text-xs px-1'>
+          <ProgressStageBar
+           total={product?.count_stage} 
+           done={product?.count_stage_active} 
+           quantity={product?.quantity_stage} 
+           name_active={product?.stage_name_active ?? ''} 
+           stages={product?.list_stages || []} />
         </h4>
       </div>
     );
@@ -120,7 +123,6 @@ ProductRow.displayName = 'ProductRow';
 
 const DetailProductionOrderList = memo(
   ({
-    handleToggleAccordionList,
     isLoadingRight,
     dataLang,
     handleToggleSheetDetail,
@@ -134,7 +136,6 @@ const DetailProductionOrderList = memo(
     isShow,
     handClickDropdownCompleteStage,
     listPrintTask,
-    refreshData,
     handleQueryId,
     refetchProductionOrderList,
     groupButtonRef,
@@ -144,7 +145,6 @@ const DetailProductionOrderList = memo(
     const dataSeting = useSetingServer();
     const formatNumber = useCallback(num => formatNumberConfig(+num, dataSeting), [dataSeting]);
     const { isStateProvider } = useContext(StateContext);
-    const [visibleProducts, setVisibleProducts] = useState({});
     const [openManagerComboId, setOpenManagerComboId] = useState(null);
 
     // Lấy branch_id từ production order
@@ -179,26 +179,12 @@ const DetailProductionOrderList = memo(
       </div>
     );
 
-    const handleShowMoreProducts = useCallback((itemId, total) => {
-      setVisibleProducts(prev => ({ ...prev, [itemId]: total }));
-    }, []);
-
-    const handleToggleAccordion = useCallback(
-      id => {
-        handleToggleAccordionList(id, 'listPOItems');
-        setVisibleProducts(prev => ({ ...prev, [id]: 4 }));
-      },
-      [handleToggleAccordionList]
-    );
-
     const renderProductRow = useCallback(
-      (product, index, item, totalLength) => {
+      (product, orderTitle) => {
         return (
           <ProductRow
             product={product}
-            index={index}
-            item={item}
-            totalLength={totalLength}
+            orderTitle={orderTitle}
             formatNumber={formatNumber}
             handleToggleSheetDetail={handleToggleSheetDetail}
             isStateProvider={isStateProvider}
@@ -219,43 +205,61 @@ const DetailProductionOrderList = memo(
 
     if (!list.length) return <NoData />;
 
+    // Flatten all products from all orders
+    const allProducts = list.flatMap(order =>
+      (order.items_products || []).map(product => ({
+        ...product,
+        orderTitle: order.title,
+      }))
+    );
+
+    const totalOrders = list.length;
+
     return (
       <div className='flex flex-col gap-4 h-full flex-1 min-h-0 overflow-hidden'>
         {/* Toolbar - Process Steps và Action Buttons */}
         <div className='flex items-center justify-between'>
-          {/* Process Steps */}
-          <div className='flex items-center gap-0'>
-            <div className='relative z-[3] flex items-center justify-center min-w-[140px]'>
-              <UnionStepIcon active={processSteps?.materials_plan?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
-              <span
-                className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ${processSteps?.materials_plan?.is_active ? 'text-white' : 'text-[#9295A4]'}`}
-              >
-                1. Kế hoạch NVL
-              </span>
-            </div>
+          {/* Left side - Total Orders Count + Process Steps */}
+          <div className='flex items-center gap-4'>
+            {/* Process Steps */}
+            <div className='flex items-center gap-0'>
+              <div className='relative z-[3] flex items-center justify-center min-w-[140px]'>
+                <UnionStepIcon active={processSteps?.materials_plan?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
+                <span
+                  className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ${processSteps?.materials_plan?.is_active ? 'text-white' : 'text-[#9295A4]'}`}
+                >
+                  1. Kế hoạch NVL
+                </span>
+              </div>
 
-            <div className='relative z-[2] flex items-center justify-center min-w-[160px] -ml-[23px]'>
-              <UnionStepIcon active={processSteps?.export_production?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
-              <span
-                className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ml-3 ${processSteps?.export_production?.is_active ? 'text-white' : 'text-[#9295A4]'
-                  }`}
-              >
-                2. Xuất kho sản xuất
-              </span>
-            </div>
+              <div className='relative z-[2] flex items-center justify-center min-w-[160px] -ml-[23px]'>
+                <UnionStepIcon active={processSteps?.export_production?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
+                <span
+                  className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ml-3 ${processSteps?.export_production?.is_active ? 'text-white' : 'text-[#9295A4]'
+                    }`}
+                >
+                  2. Xuất kho sản xuất
+                </span>
+              </div>
 
-            <div className='relative z-[1] flex items-center justify-center min-w-[120px] -ml-[23px]'>
-              <UnionStepIcon active={processSteps?.import_finished_goods?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
-              <span
-                className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ${processSteps?.import_finished_goods?.is_active ? 'text-white' : 'text-[#9295A4]'
-                  }`}
-              >
-                3. Nhập kho TP
-              </span>
+              <div className='relative z-[1] flex items-center justify-center min-w-[120px] -ml-[23px]'>
+                <UnionStepIcon active={processSteps?.import_finished_goods?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
+                <span
+                  className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ${processSteps?.import_finished_goods?.is_active ? 'text-white' : 'text-[#9295A4]'
+                    }`}
+                >
+                  3. Nhập kho TP
+                </span>
+              </div>
             </div>
           </div>
           {/* Action Buttons */}
           <div ref={groupButtonRef} className='flex items-center justify-end gap-2 p-0.5 mb-2'>
+            {/* Total Orders Count */}
+            <div className='flex items-center gap-2 px-3 py-2 bg-[#EBF5FF] rounded-lg border border-[#3276FA]'>
+              <span className='text-[#0F4F9E] font-semibold text-sm'>Tổng số đơn:</span>
+              <span className='text-[#0F4F9E] font-bold text-base'>{totalOrders}</span>
+            </div>
             <button className='3xl:h-10 h-[38px] flex items-center gap-1 px-2 rounded-2xl bg-[#DFF3E2] text-[#4E4E4E] hover:opacity-80 transition-opacity'>
               <TimerIcon size={24} color='#4E4E4E' />
               <span className='responsive-text-base font-normal'>
@@ -400,68 +404,20 @@ const DetailProductionOrderList = memo(
         </div>
 
         <Customscrollbar className='flex-1 min-h-0'>
-          {list.map(item => (
-            <div key={`product-${item.id}`} className='grid grid-cols-12 items-start select-none mb-2'>
-              <div
-                onClick={() => handleToggleAccordion(item.id)}
-                className={`col-span-12 border flex items-center justify-between px-3 rounded-lg cursor-pointer custom-transition group ${item.showChild ? 'border-[#3276FA] bg-[#EBF5FF] text-[#0F4F9E]' : 'border-[#D0D5DD] bg-white text-[#3A3E4C] hover:border-[#3276FA] hover:bg-[#EBF5FF] hover:text-[#0F4F9E]'
-                  }`}
-              >
-                <div className='flex items-center gap-2'>
-                  <div className={`${item.showChild ? 'text-[#0F4F9E]' : 'text-[#9295A4] group-hover:text-[#0F4F9E]'} 3xl:size-5 size-4 custom-transition`}>
-                    <NoteIcon className='size-full' />
-                  </div>
-                  <h2 className='font-normal 3xl:text-base text-sm py-2 space-x-1'>
-                    <span>Đơn hàng:</span>
-                    <span>{item.title}</span>
-                  </h2>
-                  {item.showChild && (
-                    <span className='rounded-full bg-[#0F4F9E] !text-white xl:text-xs text-[8px] xl:size-5 size-4  flex items-center justify-center'>{item.items_products?.length ?? 0}</span>
-                  )}
-                </div>
-                <div className={`${item.showChild ? 'rotate-180 text-[#0F4F9E]' : 'text-[#9295A4] group-hover:text-[#0F4F9E]'} size-4 custom-transition`}>
-                  <CaretDownIcon className='size-full' />
-                </div>
-              </div>
+          {/* Header */}
+          <div className='col-span-16 grid grid-cols-24 gap-2 py-4 border-b sticky top-0 bg-white z-10'>
+            <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-2 px-1'>Số đơn hàng</h4>
+            <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-5 px-1'>{dataLang?.Q_materials_finish_product || 'Q_materials_finish_product'}</h4>
+            <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-1 px-1'>ĐVT</h4>
+            <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-1 px-1'>SL cần</h4>
+            <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-2 px-1'>SL đã nhập</h4>
+            <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-3 px-1'>Phụ trách sản xuất</h4>
+            <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-3 px-1'>{dataLang?.Q_materials_status || 'Q_materials_status'}</h4>
+            <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold block col-span-7 px-1'>{dataLang?.Q_materials_progress || 'Q_materials_progress'}</h4>
+          </div>
 
-              <AnimatePresence initial={false}>
-                {item.showChild && (
-                  <motion.div
-                    key={`accordion-body-${item.id}-open`}
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: 'easeInOut' }}
-                    className='col-span-12 grid grid-cols-16 mt-2'
-                  >
-                    <div className='col-span-16 grid grid-cols-23 gap-2 py-4 border-b'>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-1 px-1'>STT</h4>
-                      <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-5 px-1'>{dataLang?.Q_materials_finish_product || 'Q_materials_finish_product'}</h4>
-                      <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-2 px-1'>{dataLang?.Q_materials_unit || 'Q_materials_unit'}</h4>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-2 px-1'>SL cần</h4>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-2 px-1'>SL đã nhập</h4>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-3 px-1'>Phụ trách sản xuất</h4>
-                      <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-3 px-1'>{dataLang?.Q_materials_status || 'Q_materials_status'}</h4>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold block col-span-5 px-1'>{dataLang?.Q_materials_progress || 'Q_materials_progress'}</h4>
-                    </div>
-
-                    {item.items_products &&
-                      item.items_products
-                        ?.slice(0, visibleProducts[item.id] || 4)
-                        ?.map((product, index) => renderProductRow(product, index, item, item.items_products?.length > 4 ? visibleProducts[item.id] || 4 : item.items_products?.length))}
-
-                    {(item.items_products?.length || 0) > (visibleProducts[item.id] || 4) && (
-                      <div className='col-span-16 flex justify-center py-2'>
-                        <button onClick={() => handleShowMoreProducts(item.id, item.items_products.length)} className='text-[#667085] 3xl:text-base text-sm hover:underline'>
-                          Xem thêm ({item.items_products.length - (visibleProducts[item.id] || 4)}) Thành phẩm
-                        </button>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          ))}
+          {/* All Products */}
+          {allProducts.map((product, index) => renderProductRow(product, product.orderTitle))}
         </Customscrollbar>
 
       </div>
