@@ -188,6 +188,10 @@ const WarehouseLotRow = memo(
     const borderClassName =
       variant === 'current' && index !== undefined && lastIndex !== undefined ? twMerge(index === 0 && 'border-t border-[#F3F3F4]', index === lastIndex && 'border-b border-[#F3F3F4]') : '';
 
+    if (total_quantity === 0) {
+      return null;
+    }
+
     return (
       <tr key={id}>
         <td colSpan={colSpan} className={twMerge('p-0', bgClassName, borderClassName)}>
