@@ -40,8 +40,13 @@ const ProductRow = memo(({ item, index, displayIndex, classNameButton, po_id }) 
       if (!isMounted) return;
       if (warehouses?.length) {
         availableWarehousesRef.current = warehouses;
+        const normalizedWarehouses = warehouses.filter(w => {
+          const totalQuantity = Number(w?.total_quantity ?? 0);
+          const quantityEnter = Number(w?.quantity_enter ?? 0);
+          return !(w?.id_warehouse_custom && totalQuantity === 0 && quantityEnter === 0);
+        });
         setLotRows(
-          warehouses.map(w => ({
+          normalizedWarehouses.map(w => ({
             ...w,
             id: w.id || w.id_warehouse_custom || createUniqueRowId(),
             quantity: w.total_quantity || 0,
@@ -222,7 +227,7 @@ const ProductRow = memo(({ item, index, displayIndex, classNameButton, po_id }) 
   );
 });
 
-const PopupExportMaterialsMaterialRequest = ({ code, onClose, id, branchId }) => {
+const PopupExportMaterials = ({ code, onClose, id, branchId }) => {
   const showToast = useToast();
   const dataSeting = useSetingServer();
   const [searchTerm, setSearchTerm] = useState('');
@@ -289,9 +294,12 @@ const PopupExportMaterialsMaterialRequest = ({ code, onClose, id, branchId }) =>
       const result = await saveApprove({ id, data: { items: itemsData } });
       if (result?.isSuccess) {
         onClose();
+      } else {
+        showToast('error', result?.message || 'Có lỗi xảy ra');
       }
     } catch (error) {
       console.error("Lỗi:", error);
+      showToast('error', error?.message || 'Có lỗi xảy ra');
     }
   };
 
@@ -399,4 +407,4 @@ const PopupExportMaterialsMaterialRequest = ({ code, onClose, id, branchId }) =>
   );
 };
 
-export default PopupExportMaterialsMaterialRequest;
+export default PopupExportMaterials;

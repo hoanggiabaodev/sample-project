@@ -124,9 +124,19 @@ const WarehouseLotRow = memo(
         }
 
         setSelectedWarehouse(option.id_warehouse_custom);
+        const optionTotal = Number(option.total_quantity || 0);
         const cappedQuantity = quantityQuotaPrimary != null && quantityQuotaPrimary > 0
-          ? Math.min(option.total_quantity, quantityQuotaPrimary)
-          : option.total_quantity;
+          ? Math.min(optionTotal, quantityQuotaPrimary)
+          : optionTotal;
+
+        if (optionTotal === 0 && cappedQuantity === 0) {
+          setSelectedWarehouse('');
+          setInputValue(0);
+          setInputQuantityReal(0);
+          handleDelete();
+          return;
+        }
+
         setInputValue(cappedQuantity);
         setInputQuantityReal(cappedQuantity);
         updateLotRow({
@@ -153,29 +163,36 @@ const WarehouseLotRow = memo(
       [lotRows, id, showToast, updateLotRow]
     );
 
+    const handleDelete = useCallback(() => {
+      setLotRows(prev => prev.filter(row => row.id !== id));
+    }, [id, setLotRows]);
+
     const handleQuantityChange = useCallback(
       value => {
         setInputValue(value);
         setInputQuantityReal(value);
         updateLotRow({ quantity_enter: value, quantity_real: value });
+        if (selectedWarehouse && Number(value) === 0) {
+          handleDelete();
+          return;
+        }
         if (typeof onQuantityChange === 'function') {
           onQuantityChange();
         }
       },
-      [updateLotRow, onQuantityChange]
+      [selectedWarehouse, handleDelete, updateLotRow, onQuantityChange]
     );
 
     const handleQuantityRealChange = useCallback(
       value => {
         setInputQuantityReal(value);
         updateLotRow({ quantity_real: value });
+        if (selectedWarehouse && Number(inputValue) === 0 && Number(value) === 0) {
+          handleDelete();
+        }
       },
-      [updateLotRow]
+      [selectedWarehouse, inputValue, handleDelete, updateLotRow]
     );
-
-    const handleDelete = useCallback(() => {
-      setLotRows(prev => prev.filter(row => row.id !== id));
-    }, [id, setLotRows]);
 
     const formatNumberFn = formatNumberProp || formatNumber;
 
@@ -187,6 +204,10 @@ const WarehouseLotRow = memo(
     const bgClassName = variant === 'reexport' ? '!bg-gradient-to-r from-[#EBF5FF] via-[#E8F4FF] to-[#EBF5FF]' : '!bg-[#EBF5FF80]';
     const borderClassName =
       variant === 'current' && index !== undefined && lastIndex !== undefined ? twMerge(index === 0 && 'border-t border-[#F3F3F4]', index === lastIndex && 'border-b border-[#F3F3F4]') : '';
+
+    // if (total_quantity === 0) {
+    //   return null;
+    // }
 
     return (
       <tr key={id}>

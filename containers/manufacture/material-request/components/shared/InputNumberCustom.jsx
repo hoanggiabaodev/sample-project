@@ -26,7 +26,7 @@ const InputNumberCustom = memo(
     const showToast = useToast();
     const [inputValue, setInputValue] = useState(state || 0);
     const [formattedValue, setFormattedValue] = useState(
-      state === 0 ? '' : (useConfigFormat ? formatNumberConfig(state || 0, dataSeting) : formatNumberConfig(state || 0))
+      useConfigFormat ? formatNumberConfig(state ?? 0, dataSeting) : formatNumberConfig(state ?? 0)
     );
 
     const formatNumber = useCallback(
@@ -72,8 +72,8 @@ const InputNumberCustom = memo(
     useEffect(() => {
       const clamped = clampValue(state || 0);
       setInputValue(clamped);
-      setFormattedValue(clamped === 0 ? '' : (useConfigFormat ? formatNumberConfig(clamped, dataSeting) : formatNumberConfig(clamped)));
-    }, [state, dataSeting, useConfigFormat, clampValue]);
+      setFormattedValue(formatNumber(clamped));
+    }, [state, dataSeting, useConfigFormat, clampValue, formatNumber]);
 
     const handleInputChange = useCallback(
       e => {
@@ -109,7 +109,7 @@ const InputNumberCustom = memo(
         if (numericValue.endsWith('.')) {
           setFormattedValue(numericValue);
         } else {
-          setFormattedValue(clamped === 0 ? '' : formatNumber(clamped));
+          setFormattedValue(formatNumber(clamped));
         }
       },
       [disabled, allowDecimal, formatNumber, parseNumericValue, max, min, showToast, exceedMessage, underflowMessage, onBeforeChange]
@@ -121,7 +121,7 @@ const InputNumberCustom = memo(
       const finalValue = number < normalizedMin ? normalizedMin : number > max ? max : number;
       setState(finalValue);
       setInputValue(finalValue);
-      setFormattedValue(finalValue === 0 ? '' : formatNumber(finalValue));
+      setFormattedValue(formatNumber(finalValue));
     }, [inputValue, min, max, setState, formatNumber, parseNumericValue]);
 
     const handleIncrement = useCallback(() => {
@@ -135,7 +135,7 @@ const InputNumberCustom = memo(
       const newValue = Math.min(current + 1, max);
       setState(newValue);
       setInputValue(newValue);
-      setFormattedValue(newValue === 0 ? '' : formatNumber(newValue));
+      setFormattedValue(formatNumber(newValue));
     }, [disabled, inputValue, max, setState, formatNumber, parseNumericValue, showToast, exceedMessage, onBeforeChange]);
 
     const handleDecrement = useCallback(() => {
@@ -150,7 +150,7 @@ const InputNumberCustom = memo(
       const newValue = current - 1;
       setState(newValue);
       setInputValue(newValue);
-      setFormattedValue(newValue === 0 ? '' : formatNumber(newValue));
+      setFormattedValue(formatNumber(newValue));
     }, [disabled, inputValue, min, setState, formatNumber, parseNumericValue, showToast, underflowMessage, onBeforeChange]);
 
     const handleButtonClick = useCallback(

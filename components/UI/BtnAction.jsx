@@ -565,6 +565,7 @@ export const BtnAction = React.memo(props => {
               'suppliers',
               'warehouse',
               'material_request',
+              'material_requests',
             ];
 
             checkType.includes(props.type) && ((props.onRefreshGroup && props.onRefreshGroup()) || (props.onRefreshGr && props.onRefreshGr()));
@@ -628,6 +629,7 @@ export const BtnAction = React.memo(props => {
       payment: `/api_web/Api_expense_voucher/expenseVoucher/${props.id}?csrf_protection=true`,
       check_quality: `/api_web/Api_Qc/delete/${props.id}`,
       material_request: `/api_web/material-requests/delete/${props.id}?csrf_protection=true`,
+      material_requests: `/api_web/material-requests/delete/${props.id}?csrf_protection=true`,
     };
     ///báo giá
 
@@ -814,7 +816,7 @@ export const BtnAction = React.memo(props => {
     count++;
 
     // Count print button
-    if (!['deliveryReceipt', 'returnSales', 'import', 'returns', 'receipts', 'payment', 'production_warehouse', 'order', 'internal_plan', 'material_request'].includes(props?.type)) {
+    if (!['deliveryReceipt', 'returnSales', 'import', 'returns', 'receipts', 'payment', 'production_warehouse', 'order', 'internal_plan', 'material_request', 'material_requests'].includes(props?.type)) {
       if (props?.type === 'sales_product') {
         count++;
       } else {
@@ -998,7 +1000,7 @@ export const BtnAction = React.memo(props => {
           {props.dataLang?.purchase_order_table_edit || 'purchase_order_table_edit'}
         </Popup_dspc>
       );
-    } else if (!['order', 'products', 'servicev_voucher', 'receipts', 'payment', 'recall', 'production_warehouse', 'material_request'].includes(props.type)) {
+    } else if (!['order', 'products', 'servicev_voucher', 'receipts', 'payment', 'recall', 'production_warehouse', 'material_request', 'material_requests'].includes(props.type)) {
       const totalButtons = calculateTotalButtons();
 
       allButtons.push(
@@ -1082,7 +1084,8 @@ export const BtnAction = React.memo(props => {
       props?.type !== 'exportToOther' &&
       props?.type !== 'order' &&
       props?.type !== 'internal_plan' &&
-      props?.type !== 'material_request'
+      props?.type !== 'material_request' &&
+      props?.type !== 'material_requests'
     ) {
       allButtons.push(<FilePDF key='pdf' {...shareProps} props={props} openAction={openAction} setOpenAction={setOpenAction} />);
     }

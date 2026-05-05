@@ -20,6 +20,7 @@ import Pagination from "@/components/UI/pagination";
 import PopupCustom from "@/components/UI/popup";
 import PopupConfim from "@/components/UI/popupConfim/popupConfim";
 import { PrinterIcon } from "@/components/icons";
+import ExcelIcon from "@/components/icons/common/Excel";
 import { CONFIRMATION_OF_CHANGES, TITLE_STATUS } from "@/constants/changeStatus/changeStatus";
 import { FORMAT_MOMENT } from "@/constants/formatDate/formatDate";
 import { WARNING_STATUS_ROLE } from "@/constants/warningStatus/warningStatus";
@@ -90,12 +91,13 @@ const MaterialRequest = (props) => {
     const [selectedPrintId, setSelectedPrintId] = useState(null);
     const [openExportPopup, setOpenExportPopup] = useState(false);
     const [selectedExportId, setSelectedExportId] = useState(null);
+    const [unapproveConfirm, setUnapproveConfirm] = useState({ open: false, id: null });
 
     const queryState = (key) => sIsState((prev) => ({ ...prev, ...key }));
 
     const { is_admin: role, permissions_current: auth } = useSelector((state) => state.auth);
 
-    const { checkAdd, checkExport } = useActionRole(auth, "material_request");
+    const { checkExport, checkBrowser } = useActionRole(auth, "material_request");
 
     const { limit, updateLimit: sLimit } = useLimitAndTotalItems();
 
@@ -268,22 +270,40 @@ const MaterialRequest = (props) => {
         return data.rResult.find((item) => String(item?.id) === String(selectedExportId)) || null;
     }, [data?.rResult, selectedExportId]);
 
-    const _HandleChangeInput = (id, checkedUn, type, value) => {
+    const _HandleChangeInput = async (id, checkedUn, type, value) => {
         if (value.target.value === "1") {
-            setSelectedExportId(id);
-            setOpenExportPopup(true);
+            try {
+                const res = await apiMaterialRequest.apiMaterialRequestApproveDetail(id);
+                if (res?.isSuccess) {
+                    setSelectedExportId(id);
+                    setOpenExportPopup(true);
+                } else {
+                    isShow('error', res?.message || 'Phiếu đã được duyệt hoặc từ chối');
+                }
+            } catch (error) {
+                isShow('error', error?.message || 'Có lỗi xảy ra');
+            }
         }
     };
 
-    const _HandleUnapprove = async (id) => {
+    const _HandleUnapprove = (id) => {
+        setUnapproveConfirm({ open: true, id });
+    };
+
+    const _ConfirmUnapprove = async () => {
         try {
-            const res = await onUnapprove({ id });
+            const res = await onUnapprove({ id: unapproveConfirm.id });
             if (res?.isSuccess) {
                 refetch();
                 refetchFilterbar();
+            } else {
+                isShow("error", res?.message);
             }
         } catch (error) {
             console.error("Lỗi bỏ duyệt:", error);
+            isShow("error", "Có lỗi xảy ra");
+        } finally {
+            setUnapproveConfirm({ open: false, id: null });
         }
     };
 
@@ -404,7 +424,7 @@ const MaterialRequest = (props) => {
                             <div className="col-span-1 xl:col-span-2 lg:col-span-2">
                                 <div className="flex items-center justify-end gap-2">
                                     <OnResetData sOnFetching={(e) => { }} onClick={refetch.bind(this)} />
-                                    {role == true || checkExport ? (
+                                    {/* {role == true || checkExport ? (
                                         <div className={``}>
                                             {data?.rResult?.length > 0 && (
                                                 <ExcelFileComponent
@@ -418,12 +438,14 @@ const MaterialRequest = (props) => {
                                     ) : (
                                         <button
                                             onClick={() => isShow("error", WARNING_STATUS_ROLE)}
-                                            className={`xl:px-4 px-3 xl:py-2.5 py-1.5 2xl:text-xs xl:text-xs text-[7px] flex items-center space-x-2 bg-[#C7DFFB] rounded hover:scale-105 transition`}
+                                            className={`3xl:py-3 3xl:px-4 py-2 px-3 flex items-center space-x-2 bg-white hover:bg-primary-07 rounded-lg border border-blue-fmrp transition`}
                                         >
-                                            <Grid6 className="scale-75 2xl:scale-100 xl:scale-100" size={18} />
-                                            <span>{dataLang?.client_list_exportexcel}</span>
+                                            <ExcelIcon className='3xl:size-5 size-4 text-blue-fmrp' />
+                                            <span className='text-blue-fmrp responsive-text-sm font-medium whitespace-nowrap'>
+                                                {dataLang?.client_list_exportexcel}
+                                            </span>
                                         </button>
-                                    )}
+                                    )} */}
                                 </div>
                             </div>
                         </div>
@@ -495,6 +517,8 @@ const MaterialRequest = (props) => {
                                                             _HandleChangeInput={_HandleChangeInput}
                                                             _HandleUnapprove={_HandleUnapprove}
                                                             id={e?.id}
+                                                            canBrowser={role || checkBrowser}
+                                                            onDenied={() => isShow("error", WARNING_STATUS_ROLE)}
                                                         />
                                                     </RowItemTable>
 
@@ -581,6 +605,17 @@ const MaterialRequest = (props) => {
                 isOpen={isOpen}
                 save={() => { }}
                 cancel={() => handleQueryId({ status: false })}
+            />
+
+            <PopupConfim
+                dataLang={dataLang}
+                type="warning"
+                nameModel={"material_request"}
+                title="Bỏ duyệt yêu cầu cấp vật liệu"
+                subtitle="Bạn có chắc chắn muốn bỏ duyệt phiếu này?"
+                isOpen={unapproveConfirm.open}
+                save={_ConfirmUnapprove}
+                cancel={() => setUnapproveConfirm({ open: false, id: null })}
             />
 
             <PopupCustom
