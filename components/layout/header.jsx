@@ -344,8 +344,8 @@ const Header = () => {
               // isPro: authState?.is_upgrade,
             },
             {
-              viewOwn: auth?.material_request?.is_view_own,
-              view: auth?.material_request?.is_view,
+              viewOwn: auth?.material_requests?.is_view_own,
+              view: auth?.material_requests?.is_view,
               name: 'Yêu cầu cấp nguyên vật liệu',
               link: '/manufacture/material-request',
             },
