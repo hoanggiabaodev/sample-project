@@ -90,6 +90,7 @@ const MaterialRequest = (props) => {
     const [selectedPrintId, setSelectedPrintId] = useState(null);
     const [openExportPopup, setOpenExportPopup] = useState(false);
     const [selectedExportId, setSelectedExportId] = useState(null);
+    const [unapproveConfirm, setUnapproveConfirm] = useState({ open: false, id: null });
 
     const queryState = (key) => sIsState((prev) => ({ ...prev, ...key }));
 
@@ -268,22 +269,40 @@ const MaterialRequest = (props) => {
         return data.rResult.find((item) => String(item?.id) === String(selectedExportId)) || null;
     }, [data?.rResult, selectedExportId]);
 
-    const _HandleChangeInput = (id, checkedUn, type, value) => {
+    const _HandleChangeInput = async (id, checkedUn, type, value) => {
         if (value.target.value === "1") {
-            setSelectedExportId(id);
-            setOpenExportPopup(true);
+            try {
+                const res = await apiMaterialRequest.apiMaterialRequestApproveDetail(id);
+                if (res?.isSuccess) {
+                    setSelectedExportId(id);
+                    setOpenExportPopup(true);
+                } else {
+                    isShow('error', res?.message || 'Phiếu đã được duyệt hoặc từ chối');
+                }
+            } catch (error) {
+                isShow('error', error?.message || 'Có lỗi xảy ra');
+            }
         }
     };
 
-    const _HandleUnapprove = async (id) => {
+    const _HandleUnapprove = (id) => {
+        setUnapproveConfirm({ open: true, id });
+    };
+
+    const _ConfirmUnapprove = async () => {
         try {
-            const res = await onUnapprove({ id });
+            const res = await onUnapprove({ id: unapproveConfirm.id });
             if (res?.isSuccess) {
                 refetch();
                 refetchFilterbar();
+            } else {
+                isShow("error", res?.message);
             }
         } catch (error) {
             console.error("Lỗi bỏ duyệt:", error);
+            isShow("error", "Có lỗi xảy ra");
+        } finally {
+            setUnapproveConfirm({ open: false, id: null });
         }
     };
 
@@ -581,6 +600,17 @@ const MaterialRequest = (props) => {
                 isOpen={isOpen}
                 save={() => { }}
                 cancel={() => handleQueryId({ status: false })}
+            />
+
+            <PopupConfim
+                dataLang={dataLang}
+                type="warning"
+                nameModel={"material_request"}
+                title="Bỏ duyệt yêu cầu cấp vật liệu"
+                subtitle="Bạn có chắc chắn muốn bỏ duyệt phiếu này?"
+                isOpen={unapproveConfirm.open}
+                save={_ConfirmUnapprove}
+                cancel={() => setUnapproveConfirm({ open: false, id: null })}
             />
 
             <PopupCustom

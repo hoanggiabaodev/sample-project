@@ -222,7 +222,7 @@ const ProductRow = memo(({ item, index, displayIndex, classNameButton, po_id }) 
   );
 });
 
-const PopupExportMaterialsMaterialRequest = ({ code, onClose, id, branchId }) => {
+const PopupExportMaterials = ({ code, onClose, id, branchId }) => {
   const showToast = useToast();
   const dataSeting = useSetingServer();
   const [searchTerm, setSearchTerm] = useState('');
@@ -289,9 +289,12 @@ const PopupExportMaterialsMaterialRequest = ({ code, onClose, id, branchId }) =>
       const result = await saveApprove({ id, data: { items: itemsData } });
       if (result?.isSuccess) {
         onClose();
+      } else {
+        showToast('error', result?.message || 'Có lỗi xảy ra');
       }
     } catch (error) {
       console.error("Lỗi:", error);
+      showToast('error', error?.message || 'Có lỗi xảy ra');
     }
   };
 
@@ -399,4 +402,4 @@ const PopupExportMaterialsMaterialRequest = ({ code, onClose, id, branchId }) =>
   );
 };
 
-export default PopupExportMaterialsMaterialRequest;
+export default PopupExportMaterials;
