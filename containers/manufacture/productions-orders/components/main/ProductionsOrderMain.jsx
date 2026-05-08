@@ -34,8 +34,8 @@ import useSetingServer from '@/hooks/useConfigNumber';
 import useStatusExprired from '@/hooks/useStatusExprired';
 import useToast from '@/hooks/useToast';
 import { useToggle } from '@/hooks/useToggle';
-import { fetchItemsManufactures, fetchPDFManufactures, fetchPDFPlanManufactures } from '@/managers/api/productions-order/useLinkFilePDF';
-import { useProductionOrderDetail } from '@/managers/api/productions-order/useProductionOrderDetail';
+import { fetchItemsManufactures, fetchPDFPlanManufactures } from '@/managers/api/productions-order/useLinkFilePDF';
+import { useProductionOrderDetail, useProductionOrderDetailQR } from '@/managers/api/productions-order/useProductionOrderDetail';
 import { useProductionOrderPermission } from '@/managers/api/productions-order/useProductionOrderPermission';
 import { useProductionOrdersList } from '@/managers/api/productions-order/useProductionOrdersList';
 import { formatMoment } from '@/utils/helpers/formatMoment';
@@ -51,6 +51,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { v4 as uddid } from 'uuid';
 import { useProductionOrdersCombobox } from '../../hooks/useProductionOrdersCombobox';
 import { useProductionOrdersComboboxDetail } from '../../hooks/useProductionOrdersComboboxDetail';
+import { printProductionsOrderPDF } from '../../utils/printProductionsOrderPDF';
 import PopupCompleteCommand from '../popup/PopupCompleteCommand';
 import PopupPrintTemProduct from '../popup/PopupPrintTemProduct';
 import PopupRecallMaterials from '../popup/PopupRecallMaterials';
@@ -1192,18 +1193,42 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
   };
 
   const [loadingButton, setLoading] = useState(false);
-
+  const { data: dataProductionOrderDetailQR, refetch: refetchQR } = useProductionOrderDetailQR({
+    id: isStateProvider?.productionsOrders?.idDetailProductionOrder,
+    enabled: false,
+  });
   //phần in ra phiếu in lệnh sản xuất
   const handPrintManufacture = async idManufacture => {
     setLoading(true);
     try {
-      const response = await fetchPDFManufactures({
-        idManufacture: idManufacture,
-      });
+      const qrResult = await refetchQR();
+      const qrData = qrResult?.data;
 
-      if (response && typeof response === 'string') {
-        window.open(response, '_blank');
+      if (!qrData || (!qrData.productionOrder?.reference_no && (!qrData.items || qrData.items.length === 0))) {
+        setLoading(false);
+        return;
       }
+
+      const printData = {
+        code: qrData.productionOrder?.reference_no || '',
+        date: qrData.productionOrder?.date || '',
+        items: (qrData.items || []).map(item => ({
+          reference_no_detail: item.reference_no_detail,
+          qr_url: item.qr_url,
+          item_name: item.item_name,
+          code: item.item_code,
+          product_variation: item.product_variation,
+          unit_name: item.unit_name,
+          quantity: Number(item.quantity) || 0,
+          required_date: item.timeline_end || '',
+        })),
+      };
+
+      await printProductionsOrderPDF({
+        data: printData,
+        dataLang: dataLang,
+        dataSeting: dataSeting,
+      });
       setLoading(false);
     } catch (error) {
       setLoading(false);

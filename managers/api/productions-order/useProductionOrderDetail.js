@@ -25,3 +25,17 @@ export const useProductionOrderDetail = ({ id, enabled }) => {
         ...optionsQuery
     });
 };
+
+export const useProductionOrderDetailQR = ({ id, enabled }) => {
+    const fetchProductionOrderDetailQR = async () => {
+        const { data } = await apiProductionsOrders.apiDetailProductionOrdersQR(id);
+        return data;
+    };
+
+    return useQuery({
+        queryKey: ["apiDetailProductionOrdersQR", id],
+        queryFn: fetchProductionOrderDetailQR,
+        enabled: !!id && enabled,
+        ...optionsQuery,
+    });
+};
