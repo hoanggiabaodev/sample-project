@@ -174,8 +174,8 @@ export const printProductionsOrderPDF = async ({ data, dataSeting }) => {
           stack: [
             {
               text: [
-                { text: 'Mã LSX: ', style: 'pwMetaLabel', fontSize: 8 },
-                { text: `${data?.code || 'LSX-XXXX'}`, style: 'pwMetaValue', fontSize: 8, bold: true },
+                { text: 'Mã LSX: ', style: 'pwMetaLabel', fontSize: 10 },
+                { text: `${data?.code || 'LSX-XXXX'}`, style: 'pwMetaValue', fontSize: 10, bold: true },
               ],
             },
           ],
@@ -185,11 +185,11 @@ export const printProductionsOrderPDF = async ({ data, dataSeting }) => {
           stack: [
             {
               text: [
-                { text: 'Ngày: ', style: 'pwMetaLabel', fontSize: 8 },
+                { text: 'Ngày: ', style: 'pwMetaLabel', fontSize: 10 },
                 {
                   text: `${data?.date ? formatMoment(data?.date, FORMAT_MOMENT.DATE_SLASH_LONG) : moment().format('DD/MM/YYYY')}`,
                   style: 'pwMetaValue',
-                  fontSize: 8,
+                  fontSize: 10,
                 },
               ],
               alignment: 'right',
@@ -210,24 +210,24 @@ export const printProductionsOrderPDF = async ({ data, dataSeting }) => {
     const requiredDate = item?.required_date || item?.delivery_date || data?.delivery_date || '';
 
     const nameStack = [
-      { text: productName, fontSize: 8 },
-      ...(productCode ? [{ text: `Mã: ${productCode}`, fontSize: 7, color: CODETEXT, margin: [0, 1, 0, 0] }] : []),
-      ...(productVariation ? [{ text: productVariation, fontSize: 7, color: SUBTEXT, margin: [0, 1, 0, 0] }] : []),
+      { text: productName, fontSize: 10 },
+      ...(productCode ? [{ text: `Mã: ${productCode}`, fontSize: 9, color: CODETEXT, margin: [0, 1, 0, 0] }] : []),
+      ...(productVariation ? [{ text: productVariation, fontSize: 9, color: SUBTEXT, margin: [0, 1, 0, 0] }] : []),
     ];
 
     return {
       table: {
-        widths: ['*', 'auto', 58],
+        widths: ['*', 'auto', 64],
         body: [
           [
-            { text: 'Mặt hàng', alignment: 'left', bold: true, fontSize: 8, color: TEXT },
-            { text: 'SL', alignment: 'center', bold: true, fontSize: 8, color: TEXT },
-            { text: 'Ngày cần hàng', alignment: 'center', bold: true, fontSize: 8, color: TEXT },
+            { text: 'Mặt hàng', alignment: 'left', bold: true, fontSize: 10, color: TEXT },
+            { text: 'SL', alignment: 'center', bold: true, fontSize: 10, color: TEXT },
+            { text: 'Ngày cần hàng', alignment: 'center', bold: true, fontSize: 10, color: TEXT },
           ],
           [
             { stack: nameStack, alignment: 'left' },
-            { text: `${formatNumber(+qty)}`, alignment: 'center', fontSize: 8 },
-            { text: requiredDate ? formatMoment(requiredDate, FORMAT_MOMENT.DATE_SLASH_LONG) : '', alignment: 'center', fontSize: 8 },
+            { text: `${formatNumber(+qty)}`, alignment: 'center', fontSize: 10 },
+            { text: requiredDate ? formatMoment(requiredDate, FORMAT_MOMENT.DATE_SLASH_LONG) : '', alignment: 'center', fontSize: 10 },
           ],
         ],
         layout: {
