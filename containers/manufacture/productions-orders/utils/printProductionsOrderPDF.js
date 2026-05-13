@@ -207,7 +207,7 @@ export const printProductionsOrderPDF = async ({ data, dataSeting }) => {
     const productCode = item?.item?.code || item?.code || '';
     const productVariation = item?.item?.product_variation || item?.product_variation || '';
     const qty = item?.quantity || 0;
-    const requiredDate = item?.required_date || item?.delivery_date || data?.delivery_date || '';
+    const requiredDate = item?.required_date || '';
 
     const nameStack = [
       { text: productName, fontSize: 10 },
