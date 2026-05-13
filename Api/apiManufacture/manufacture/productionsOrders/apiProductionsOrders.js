@@ -88,6 +88,11 @@ const apiProductionsOrders = {
         const response = await axiosCustom('GET', `/api_web/api_manufactures/getDetailProductionOrder/${id}`);
         return response.data
     },
+    async apiDetailProductionOrdersQR(id) {
+        // api chi tiết danh sách LSX tổng
+        const response = await axiosCustom('GET', `/api_web/api_manufactures/getDetailProductionOrder/${id}?is_qr=1 `);
+        return response.data
+    },
     // bộ lọc lsx
     async apiComboboxProductionOrders(param) {
         const response = await axiosCustom('GET', `/api_web/api_manufactures/searchPO`, param);

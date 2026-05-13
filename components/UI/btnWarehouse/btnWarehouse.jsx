@@ -1,7 +1,7 @@
 import DropdownFilledIcon from "@/components/icons/common/DropdownFilledIcon";
 import { useEffect, useRef, useState } from "react";
 
-const ButtonWarehouse = ({ _HandleChangeInput, warehouseman_id, id }) => {
+const ButtonWarehouse = ({ _HandleChangeInput, _HandleUnapprove, warehouseman_id, id, canBrowser = true, onDenied }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -19,10 +19,19 @@ const ButtonWarehouse = ({ _HandleChangeInput, warehouseman_id, id }) => {
   }, []);
 
   const toggleDropdown = () => {
+    if (!canBrowser) {
+      onDenied?.();
+      return;
+    }
     setIsOpen(!isOpen);
   };
 
   const handleSelect = (value) => {
+    if (!canBrowser) {
+      onDenied?.();
+      return;
+    }
+
     const mockEvent = {
       target: {
         checked: value !== "0",
@@ -30,7 +39,11 @@ const ButtonWarehouse = ({ _HandleChangeInput, warehouseman_id, id }) => {
       }
     };
     
-    _HandleChangeInput(id, warehouseman_id, "browser", mockEvent);
+    if (value === "0" && _HandleUnapprove) {
+      _HandleUnapprove(id);
+    } else {
+      _HandleChangeInput(id, warehouseman_id, "browser", mockEvent);
+    }
     setIsOpen(false);
   };
 

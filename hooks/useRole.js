@@ -37,7 +37,8 @@ const useActionRole = (auth, type) => {
         "other_payslips_coupon": "receipts",
         "other_payslips": "payment",
         "internal_plans": "internal_plan",
-        "production_plans_fmrp": "production_plans_fmrp"
+        "production_plans_fmrp": "production_plans_fmrp",
+        "material_requests": "material_request"
 
         // Thêm các type ||  nameModel
 

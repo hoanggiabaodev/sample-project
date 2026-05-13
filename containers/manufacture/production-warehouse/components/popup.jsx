@@ -84,7 +84,7 @@ const PopupDetail = props => {
                   </div>
                   <div className='col-span-3'>
                     <div className='grid grid-cols-2 my-2 font-medium'>
-                      <h3 className=' text-[13px] '>{props?.dataLang?.production_warehouse_LSX || 'production_warehouse_LSX'}</h3>
+                      <h3 className=' text-[13px] '>{props.dataLang?.production_warehouse_LSX || 'production_warehouse_LSX'}</h3>
                       <h3 className='text-[13px]'>{data?.reference_no_detail}</h3>
                     </div>
                     <div className='grid grid-cols-2 my-2 font-medium'>
@@ -93,6 +93,12 @@ const PopupDetail = props => {
                         <TagWarehouse data={data} />
                       </div>
                     </div>
+                    {data?.material_request_code && (
+                    <div className='grid grid-cols-2 my-2 font-medium'>
+                      <h3 className=' text-[13px] '>Số yêu cầu cấp NVL</h3>
+                      <h3 className='text-[13px]'>{data?.material_request_code}</h3>
+                    </div>
+                    )}
                     {/* <div className="grid grid-cols-2 my-2 font-medium">
                                             <h3 className="text-[13px]">
                                                 {props?.dataLang?.production_warehouse_expWarehouse || "production_warehouse_expWarehouse"}
