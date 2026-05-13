@@ -1220,7 +1220,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
           product_variation: item.product_variation,
           unit_name: item.unit_name,
           quantity: Number(item.quantity) || 0,
-          required_date: item.timeline_end || '',
+          required_date: item.delivery_date || '',
         })),
       };
 
