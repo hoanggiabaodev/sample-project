@@ -162,6 +162,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
 
   const params = useMemo(
     () => ({
+      is_view_po: 1,
       branch_id: isStateProvider?.productionsOrders.valueBr?.value || '',
       _po_id: isStateProvider?.productionsOrders.valueProductionOrders?.value || '',
       search: isStateProvider?.productionsOrders.search == '' ? '' : isStateProvider?.productionsOrders.search,
@@ -175,7 +176,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
         status: isStateProvider?.productionsOrders.selectStatusFilter,
       }),
     }),
-    [isStateProvider]
+    [isStateProvider],
   );
 
   const { data: listOrders = [] } = useOrdersSearchCombobox(isStateProvider?.productionsOrders.searchOrders);
@@ -1681,14 +1682,14 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                       <h1 className='3xl:text-2xl xl:text-xl text-lg font-semibold text-[#003DA0]'>{item?.reference_no}</h1>
 
                       <div className='flex flex-col gap-0.5'>
-                        <h3 className='text-[#667085] font-normal 3xl:text-base xl:text-sm text-xs'>
+                        {/* <h3 className='text-[#667085] font-normal 3xl:text-base xl:text-sm text-xs'>
                           <span>
                             {dataLang?.materials_planning_create_on || 'materials_planning_create_on'}
                             {': '}
                           </span>
                           <span>{formatMoment(item?.date, FORMAT_MOMENT.DATE_SLASH_LONG)}</span>
-                        </h3>
-
+                        </h3> */}
+{/* 
                         <div className='flex flex-wrap items-start gap-x-1'>
                           <span className='text-[#667085] whitespace-nowrap font-normal 3xl:text-base xl:text-sm text-xs'>
                             {dataLang?.materials_planning_foloww_up || 'materials_planning_foloww_up'}:
@@ -1699,9 +1700,9 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                               {index < item.listObject.length - 1 && <span>,</span>}
                             </span>
                           ))}
-                        </div>
+                        </div> */}
 
-                        <AnimatePresence initial={false}>
+                        {/* <AnimatePresence initial={false}>
                           {item?.id === isStateProvider?.productionsOrders.idDetailProductionOrder && (
                             <motion.div
                               key='extra-info'
@@ -1718,7 +1719,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                               </h3>
                             </motion.div>
                           )}
-                        </AnimatePresence>
+                        </AnimatePresence> */}
                       </div>
                     </div>
                   </div>

@@ -349,6 +349,12 @@ const Header = () => {
               name: 'Yêu cầu cấp nguyên vật liệu',
               link: '/manufacture/material-request',
             },
+            {
+              viewOwn: auth?.production_input?.is_view_own,
+              view: auth?.production_input?.is_view,
+              name: 'Theo dõi tiến độ Lệnh Sản Xuất',
+              link: '/manufacture/production-input',
+            }
           ],
         },
         {

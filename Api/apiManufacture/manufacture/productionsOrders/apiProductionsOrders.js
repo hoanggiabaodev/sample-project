@@ -85,7 +85,7 @@ const apiProductionsOrders = {
     },
     async apiDetailProductionOrders(id) {
         // api chi tiết danh sách LSX tổng
-        const response = await axiosCustom('GET', `/api_web/api_manufactures/getDetailProductionOrder/${id}`);
+        const response = await axiosCustom('GET', `/api_web/api_manufactures/getDetailProductionOrder/${id}?is_view_po=1`);
         return response.data
     },
     async apiDetailProductionOrdersQR(id) {
