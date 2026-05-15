@@ -162,7 +162,6 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
 
   const params = useMemo(
     () => ({
-      is_view_po: 1,
       branch_id: isStateProvider?.productionsOrders.valueBr?.value || '',
       _po_id: isStateProvider?.productionsOrders.valueProductionOrders?.value || '',
       search: isStateProvider?.productionsOrders.search == '' ? '' : isStateProvider?.productionsOrders.search,
