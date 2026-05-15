@@ -227,7 +227,7 @@ const ProductionInput = props => {
   return (
     <React.Fragment>
       <Head>
-        <title>{dataLang?.production_input || 'Tổng hợp lệnh sản xuất'}</title>
+        <title>{dataLang?.production_input || 'Theo dõi tiến độ Lệnh Sản Xuất'}</title>
       </Head>
 
       <div className='flex flex-col h-screen xl:pt-[72px] pt-[60px] 3xl:px-6 2xl:px-4 xl:px-4 px-3 3xl:space-y-1 space-y-1 overflow-hidden'>
@@ -236,7 +236,7 @@ const ProductionInput = props => {
 
         <div className='flex items-center justify-between w-full shrink-0'>
           <h2 className='text-title-section text-[#52575E] capitalize font-medium'>
-            {dataLang?.production_input || 'Tổng hợp lệnh sản xuất'}
+            {dataLang?.production_input || 'Theo dõi tiến độ Lệnh Sản Xuất'}
           </h2>
         </div>
 
@@ -248,11 +248,11 @@ const ProductionInput = props => {
               scrollableNodePropsClassName='[&>div]:flex [&>div]:items-center [&>div]:justify-start h-fit'
             >
               <div className='flex items-center'>
-                {statusTabs.map(e => (
+                {/* {statusTabs.map(e => (
                   <TabFilter backgroundColor='#e2f0fe' dataLang={dataLang} key={e.id} onClick={_HandleSelectTab.bind(this, e.id)} total={null} active={e.id}>
                     {e.name}
                   </TabFilter>
-                ))}
+                ))} */}
               </div>
               <hr className='!ml-0 absolute bottom-0 left-0 right-0 border-b border-t-0 border-border-gray-1 z-[-1]' />
             </Customscrollbar>
