@@ -118,14 +118,8 @@ const getStageProductVariation = stage => {
 
 const getStageQuantity = stage => {
   if (Array.isArray(stage?.items)) {
-    const totalQuantity = stage.items.reduce((total, item) => {
-      return total + Number(item?.total_quantity ?? 0);
-    }, 0);
-
+    const totalQuantity = Number(stage.items[0]?.total_quantity ?? 0);
     if (totalQuantity > 0) return totalQuantity;
-
-    const quotaPrimary = Number(stage.items[0]?.product_info?.quota_primary ?? 0);
-    if (quotaPrimary > 0) return quotaPrimary;
 
     return Number(stage.items[0]?.total_quantity_error ?? 0);
   }
