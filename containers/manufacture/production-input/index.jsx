@@ -1,4 +1,9 @@
 import apiProductionsOrders from '@/Api/apiManufacture/manufacture/productionsOrders/apiProductionsOrders';
+import ButtonAnimationNew from '@/components/common/button/ButtonAnimationNew';
+import FilterDropdown from '@/components/common/dropdown/FilterDropdown';
+import RadioDropdown from '@/components/common/dropdown/RadioDropdown';
+import SelectComponentNew from '@/components/common/select/SelectComponentNew';
+import { CaretDownIcon, FunnelIcon, MagnifyingGlassIcon } from '@/components/icons';
 import TabFilter from '@/components/UI/TabFilter';
 import Breadcrumb from '@/components/UI/breadcrumb/BreadcrumbCustom';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
@@ -6,13 +11,15 @@ import { AvatarStack } from '@/components/UI/common/user';
 import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination';
 import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit';
 import DateToDateComponent from '@/components/UI/filterComponents/dateTodateComponent';
-import SearchComponent from '@/components/UI/filterComponents/searchComponent';
-import SelectComponent from '@/components/UI/filterComponents/selectComponent';
 import Loading from '@/components/UI/loading/loading';
+import MultiValue from '@/components/UI/mutiValue/multiValue';
 import NoData from '@/components/UI/noData/nodata';
 import Pagination from '@/components/UI/pagination';
 import { optionsQuery } from '@/configs/optionsQuery';
 import { useBranchList } from '@/hooks/common/useBranch';
+import { useInternalPlansSearchCombobox } from '@/hooks/common/useInternalPlans';
+import { useItemsVariantSearchCombobox } from '@/hooks/common/useItems';
+import { useOrdersSearchCombobox } from '@/hooks/common/useOrder';
 import { useLimitAndTotalItems } from '@/hooks/useLimitAndTotalItems';
 import usePagination from '@/hooks/usePagination';
 import useSetingServer from '@/hooks/useConfigNumber';
@@ -20,11 +27,15 @@ import useTab from '@/hooks/useTab';
 import { formatMoment } from '@/utils/helpers/formatMoment';
 import formatNumberConfig from '@/utils/helpers/formatnumber';
 import { useQuery } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import { debounce } from 'lodash';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import React, { useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import 'react-datepicker/dist/react-datepicker.css';
+import { useProductionOrdersCombobox } from '../productions-orders/hooks/useProductionOrdersCombobox';
+import { useProductionOrdersComboboxDetail } from '../productions-orders/hooks/useProductionOrdersComboboxDetail';
 
 const FIXED_ORDER_WIDTH = 120;
 const FIXED_PRODUCT_WIDTH = 230;
@@ -119,7 +130,20 @@ const transformPoiStaffAndGroups = data => {
 
 const initialState = {
   keySearch: '',
+  search: '',
   idBranch: null,
+  valueBr: null,
+  valueOrders: null,
+  valuePlan: null,
+  valueProductionOrders: null,
+  valueProductionOrdersDetail: null,
+  valueProducts: [],
+  searchOrders: '',
+  searchPlan: '',
+  searchPODetail: '',
+  searchItemsVariant: '',
+  searchProductionOrders: '',
+  seletedRadioFilter: null,
   valueDate: { startDate: null, endDate: null },
 };
 
@@ -133,18 +157,62 @@ const ProductionInput = props => {
   const [isState, setIsState] = useState(initialState);
 
   const queryState = key => setIsState(prev => ({ ...prev, ...key }));
+  const dispatch = useDispatch();
+
+  const [isOpenSearch, setIsOpenSearch] = useState(false);
+
+  const toggleSearch = () => {
+    setIsOpenSearch(!isOpenSearch);
+  };
+
+  const onChangeSearch = useMemo(
+    () =>
+      debounce(e => {
+        queryState({ search: e.target.value, keySearch: e.target.value });
+      }, 500),
+    []
+  );
+
+  const handleFilter = (type, value) => {
+    queryState({ [type]: value });
+  };
+
+  const handleSearchProductionOrders = debounce(value => {
+    queryState({ searchProductionOrders: value });
+  }, 500);
+
+  const handleSearchDataItems = debounce(value => {
+    queryState({ searchItemsVariant: value });
+  }, 500);
+
+  const handleSearchDataOrder = debounce(value => {
+    queryState({ searchOrders: value });
+  }, 500);
+
+  const handleSearchDataPoDetail = debounce(value => {
+    queryState({ searchPODetail: value });
+  }, 500);
+
+  const handleSearchDataPlan = debounce(value => {
+    queryState({ searchPlan: value });
+  }, 500);
 
   const params = {
     search: isState.keySearch,
     limit: limit,
     page: router.query?.page || 1,
-    branch_id: isState.idBranch != null ? isState.idBranch.value : null,
+    branch_id: isState.valueBr != null ? isState.valueBr.value : null,
     date_start: isState.valueDate?.startDate != null ? formatMoment(isState.valueDate?.startDate, 'DD/MM/YYYY') : null,
     date_end: isState.valueDate?.endDate != null ? formatMoment(isState.valueDate?.endDate, 'DD/MM/YYYY') : null,
     status: router.query?.tab !== 'all' && router.query?.tab != null ? router.query?.tab : null,
   };
 
-  const { data: listBranch = [] } = useBranchList();
+  const { data: listBr = [] } = useBranchList();
+  const { data: listOrders = [] } = useOrdersSearchCombobox(isState.searchOrders);
+  const { data: listPlan = [] } = useInternalPlansSearchCombobox(isState.searchPlan);
+  const { data: comboboxProductionOrdersDetail = [] } = useProductionOrdersComboboxDetail(isState.searchPODetail);
+  const { data: listProducts = [] } = useItemsVariantSearchCombobox(isState.searchItemsVariant);
+  const { data: comboboxProductionOrders = [] } = useProductionOrdersCombobox(isState.searchProductionOrders);
 
   const { data: listData, isLoading: isLoadingList } = useQuery({
     queryKey: ['api_production_input_list', params],
@@ -214,10 +282,41 @@ const ProductionInput = props => {
 
   const formatNumber = num => formatNumberConfig(+num, dataSeting);
 
-  const _HandleOnChangeKeySearch = debounce(({ target: { value } }) => {
-    queryState({ keySearch: value });
-    router.replace({ pathname: router.route, query: { tab: router.query?.tab } });
-  }, 500);
+  const stateFilterDropdown = useSelector(state => state.stateFilterDropdown);
+
+  const activeFilterCount = [
+    isState.valueBr,
+    isState.valueOrders,
+    isState.valuePlan,
+    isState.valueProductionOrders,
+    isState.valueProductionOrdersDetail,
+    isState.valueProducts || [],
+  ].filter(item => {
+    if (Array.isArray(item)) return item.length > 0;
+    return item !== null && item !== undefined;
+  }).length;
+
+  const triggerFilterAll = (
+    <button
+      className={`${stateFilterDropdown?.open || activeFilterCount > 0
+        ? 'text-[#0F4F9E] border-[#3276FA] bg-[#EBF5FF]'
+        : 'bg-white text-[#9295A4] border-[#D0D5DD] hover:text-[#0F4F9E] hover:bg-[#EBF5FF] hover:border-[#3276FA]'
+        } flex items-center space-x-2 border rounded-lg 3xl:h-10 h-9 px-3 group custom-transition`}
+    >
+      <span className='3xl:size-5 size-4 shrink-0'>
+        <FunnelIcon className='w-full h-full' />
+      </span>
+      <span className={`${stateFilterDropdown?.open || activeFilterCount > 0 ? 'text-[#0F4F9E]' : 'text-[#3A3E4C] group-hover:text-[#0F4F9E]'} text-nowrap 3xl:text-base text-sm custom-transition`}>
+        {dataLang?.productions_orders_filter || 'Bộ lọc'}
+      </span>
+      {activeFilterCount > 0 && (
+        <span className='rounded-full bg-[#0F4F9E] text-white text-xs xl:size-5 size-4 flex items-center justify-center'>{activeFilterCount}</span>
+      )}
+      <span className='3xl:size-4 size-3.5 shrink-0'>
+        <CaretDownIcon className={`${stateFilterDropdown?.open || activeFilterCount > 0 ? 'rotate-180' : 'rotate-0'} w-full h-full custom-transition`} />
+      </span>
+    </button>
+  );
 
   const breadcrumbItems = [
     { label: 'Sản xuất' },
@@ -260,31 +359,234 @@ const ProductionInput = props => {
         </div>
 
         <div className='flex flex-col flex-1 min-h-0 gap-2'>
-          <div className='w-full items-center flex justify-between gap-2 shrink-0'>
-            <div className='flex gap-3 items-center w-full'>
-              <SearchComponent
-                colSpan={1}
-                dataLang={dataLang}
-                placeholder={dataLang?.branch_search || 'Tìm kiếm...'}
-                onChange={_HandleOnChangeKeySearch.bind(this)}
-              />
-              <DateToDateComponent
-                colSpan={1}
-                value={isState.valueDate}
-                onChange={e => queryState({ valueDate: e })}
-              />
-              <SelectComponent
-                options={[
-                  { value: '', label: dataLang?.purchase_order_table_branch || 'Chi nhánh', isDisabled: true },
-                  ...listBranch,
-                ]}
-                onChange={e => queryState({ idBranch: e })}
-                value={isState.idBranch}
-                placeholder={dataLang?.purchase_order_table_branch || 'Chi nhánh'}
-                isClearable={true}
-                colSpan={1}
-              />
+          <div className='flex items-center gap-2 w-full shrink-0'>
+            <div className='relative flex items-center justify-end'>
+              <AnimatePresence>
+                {isOpenSearch && (
+                  <motion.div
+                    initial={{ width: 0, opacity: 0 }}
+                    animate={{ width: '100%', opacity: 1 }}
+                    exit={{ width: 0, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: 'easeInOut' }}
+                    className='overflow-hidden'
+                  >
+                    <form className='relative flex items-center w-full'>
+                      <input
+                        onChange={e => onChangeSearch(e)}
+                        className={`${isOpenSearch ? 'rounded-l-lg border-r-0 border-[#D0D5DD] focus:border-[#3276FA]' : 'rounded-lg border-[#D0D5DD]'
+                          } relative border  bg-white pl-2 3xl:h-10 h-9 text-base-default 3xl:w-[300px] w-[280px] focus:outline-none placeholder:text-[#3A3E4C] 3xl:placeholder:text-base placeholder:text-sm placeholder:font-normal`}
+                        type='text'
+                        placeholder={dataLang?.productions_orders_find || 'Tìm kiếm...'}
+                      />
+                    </form>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <motion.div layout transition={{ duration: 0.3, ease: 'easeInOut' }}>
+                <ButtonAnimationNew
+                  icon={
+                    <div className='3xl:size-6 size-5'>
+                      <MagnifyingGlassIcon className='size-full' />
+                    </div>
+                  }
+                  hideTitle={true}
+                  className={`${isOpenSearch ? 'rounded-r-lg bg-[#1760B9] text-white border-[#3276FA]' : 'rounded-lg text-[#9295A4] border-[#D0D5DD]'
+                    } flex items-center justify-center 3xl:w-12 w-10 3xl:h-10 h-9 shrink-0 border`}
+                  onClick={toggleSearch}
+                />
+              </motion.div>
             </div>
+
+            <DateToDateComponent
+              placeholder={dataLang?.productions_orders_select_day || 'dd/mm/yyyy → dd/mm/yyyy'}
+              value={{
+                startDate: isState.valueDate?.startDate || null,
+                endDate: isState.valueDate?.endDate || null,
+              }}
+              onChange={value => {
+                queryState({
+                  valueDate: {
+                    dateStart: value?.startDate || null,
+                    dateEnd: value?.endDate || null,
+                  },
+                });
+              }}
+              className='text-base-default w-[290px] z-[51]'
+            />
+
+            <FilterDropdown
+              trigger={triggerFilterAll}
+              placement='bottom-left'
+              style={{
+                boxShadow: '0px 20px 24px -4px #10182814, 0px 4px 4px 0px #00000040',
+              }}
+              className='z-[999] flex flex-col gap-4 border-[#D8DAE5] rounded-lg 2xl:min-w-[700px] min-w-[550px]'
+              dropdownId='dropdownFilterMain'
+            >
+              <div className='3xl:text-xl text-lg text-[#344054] font-medium'>{dataLang?.productions_orders_filter || 'Bộ lọc'}</div>
+
+              <div className='grid w-full grid-cols-2 gap-3'>
+                <div className='col-span-1 space-y-1'>
+                  <h3 className='text-xs text-[#051B44] font-normal'>{dataLang?.productions_orders_details_branch || 'Chi nhánh'}</h3>
+                  <SelectComponentNew
+                    isClearable={true}
+                    value={isState.valueBr}
+                    onChange={e => handleFilter('valueBr', e)}
+                    options={listBr}
+                    classParent='ml-0 !font-semibold focus:ring-none focus:outline-none text-sm focus-visible:ring-none focus-visible:outline-none placeholder:text-sm placeholder:text-[#52575E]'
+                    classNamePrefix={'productionSmoothing'}
+                    placeholder={dataLang?.productions_orders_details_all || 'Tất cả'}
+                  />
+                </div>
+
+                <div className='col-span-1 space-y-1'>
+                  <h3 className='text-xs text-[#051B44] font-normal'>
+                    {dataLang?.productions_orders_sales_order || 'Đơn bán hàng'}/{dataLang?.productions_orders_internal_plan || 'Nội bộ'}
+                  </h3>
+                  <RadioDropdown />
+                </div>
+
+                <div className='col-span-1 space-y-1'>
+                  <h3 className='text-xs text-[#051B44] font-normal'>{dataLang?.productions_orders_sales_order || 'Đơn bán hàng'}</h3>
+                  <SelectComponentNew
+                    isClearable={true}
+                    value={isState.valueOrders}
+                    options={listOrders}
+                    onInputChange={e => {
+                      handleSearchDataOrder(e);
+                    }}
+                    classParent='ml-0 text-sm'
+                    onChange={e => handleFilter('valueOrders', e)}
+                    classNamePrefix={'productionSmoothing'}
+                    placeholder={dataLang?.productions_orders_sales_order || 'Đơn bán hàng'}
+                    isDisabled={isState?.seletedRadioFilter?.id !== 1}
+                  />
+                </div>
+
+                <div className='col-span-1 space-y-1'>
+                  <h3 className='text-xs text-[#051B44] font-normal'>{dataLang?.productions_orders_internal_plan || 'Nội bộ'}</h3>
+                  <SelectComponentNew
+                    isClearable={true}
+                    value={isState.valuePlan}
+                    options={listPlan}
+                    onInputChange={e => {
+                      handleSearchDataPlan(e);
+                    }}
+                    classParent='ml-0 text-sm'
+                    onChange={e => handleFilter('valuePlan', e)}
+                    classNamePrefix={'productionSmoothing'}
+                    placeholder={dataLang?.productions_orders_internal_plan || 'Nội bộ'}
+                    isDisabled={isState?.seletedRadioFilter?.id !== 2}
+                  />
+                </div>
+
+                <div className='col-span-1 space-y-1'>
+                  <h3 className='text-xs text-[#051B44] font-normal'>{dataLang?.productions_orders_details_number || 'Số lệnh SX'}</h3>
+                  <SelectComponentNew
+                    isClearable={true}
+                    value={isState.valueProductionOrders}
+                    onInputChange={e => {
+                      handleSearchProductionOrders(e);
+                    }}
+                    onChange={e => handleFilter('valueProductionOrders', e)}
+                    options={comboboxProductionOrders}
+                    classParent='ml-0 text-sm'
+                    classNamePrefix={'productionSmoothing'}
+                    placeholder={dataLang?.productions_orders_details_number || 'Số lệnh SX'}
+                  />
+                </div>
+
+                <div className='col-span-1 space-y-1'>
+                  <h3 className='text-xs text-[#051B44] font-normal'>{dataLang?.productions_orders_details_lxs_number || 'Số LXS'}</h3>
+                  <SelectComponentNew
+                    isClearable={true}
+                    value={isState.valueProductionOrdersDetail}
+                    onInputChange={e => {
+                      handleSearchDataPoDetail(e);
+                    }}
+                    onChange={e => handleFilter('valueProductionOrdersDetail', e)}
+                    options={comboboxProductionOrdersDetail}
+                    classParent='ml-0 text-sm'
+                    classNamePrefix={'productionSmoothing'}
+                    placeholder={dataLang?.productions_orders_details_lxs_number || 'Số LXS'}
+                  />
+                </div>
+
+                <div className='col-span-2 space-y-1 3xl:col-span-1'>
+                  <h3 className='text-xs text-[#051B44] font-normal'>{dataLang?.productions_orders_item || 'Mặt hàng'}</h3>
+                  <SelectComponentNew
+                    isClearable={true}
+                    value={isState.valueProducts}
+                    options={[{ label: 'Mặt hàng', value: '', isDisabled: true }, ...listProducts]}
+                    onChange={e => handleFilter('valueProducts', e)}
+                    classParent='ml-0'
+                    classNamePrefix={'productionSmoothing'}
+                    placeholder={dataLang?.productions_orders_item || 'Mặt hàng'}
+                    onInputChange={e => {
+                      handleSearchDataItems(e);
+                    }}
+                    isMulti={true}
+                    components={{ MultiValue }}
+                    maxShowMuti={1}
+                    formatOptionLabel={option => {
+                      return (
+                        <div className=''>
+                          {option?.isDisabled ? (
+                            <div className='custom-text'>
+                              <h3 className='text-base font-medium bg-transparent'>{option.label}</h3>
+                            </div>
+                          ) : (
+                            <div className='flex items-center gap-2'>
+                              <div className='custom-none max-w-[30px] w-[30px] h-[30px] max-h-[30px]'>
+                                {option.e?.images != null ? (
+                                  <img src={option.e?.images} alt='Product Image' className='max-max-w-[30px] w-[30px] h-[30px] max-h-[30px] text-[8px] object-cover rounded' />
+                                ) : (
+                                  <div className=' max-w-[30px] w-[30px] h-[30px] max-h-[30px] object-cover  flex items-center justify-center rounded'>
+                                    <img src='/icon/noimagelogo.png' alt='Product Image' className='max-w-[30px] w-[30px] h-[30px] max-h-[30px] object-cover rounded' />
+                                  </div>
+                                )}
+                              </div>
+                              <div className='w-full custom-text'>
+                                <h3 className='font-medium 3xl:text-[12px] 2xl:text-[10px] xl:text-[9.5px] text-[9px]'>{option.e?.item_name}</h3>
+                                <h5 className='font-medium 3xl:text-[12px] 2xl:text-[10px] xl:text-[9.5px] text-[9px] '>{option.e?.product_variation}</h5>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }}
+                    menuPlacement='auto'
+                    menuPosition='fixed'
+                    styles={{
+                      multiValueLabel: provided => ({
+                        ...provided,
+                        '& .custom-none': {
+                          display: 'none',
+                        },
+                        '& .custom-text': {
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          maxWidth: '50px',
+                        },
+                        '& .custom-text h5': {
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        },
+                      }),
+                      menu: provided => ({
+                        ...provided,
+                        width: '125%',
+                        left: 'auto',
+                        right: 0,
+                      }),
+                    }}
+                  />
+                </div>
+              </div>
+            </FilterDropdown>
           </div>
 
           {isLoading ? (
