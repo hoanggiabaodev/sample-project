@@ -106,6 +106,16 @@ const getStageProductCode = stage => {
   );
 };
 
+const getStageProductVariation = stage => {
+  return (
+    stage?.product_info?.variation ||
+    stage?.product_info?.product_variation ||
+    stage?.variation ||
+    stage?.product_variation ||
+    ''
+  );
+};
+
 const getStageQuantity = stage => {
   if (Array.isArray(stage?.items)) {
     const totalQuantity = stage.items.reduce((total, item) => {
@@ -753,6 +763,12 @@ const DetailProductionOrderList = memo(
                                         {getStageProductCode(stage) ? (
                                           <p className={`font-normal text-[10px] leading-4 uppercase ${stageMutedColor}`}>
                                             {getStageProductCode(stage)}
+                                          </p>
+                                        ) : null}
+
+                                        {getStageProductVariation(stage) ? (
+                                          <p className={`font-normal text-[10px] leading-4 ${stageMutedColor}`}>
+                                            {getStageProductVariation(stage)}
                                           </p>
                                         ) : null}
                                       </div>
