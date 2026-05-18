@@ -8,7 +8,7 @@ const options = [
     { id: 2, label: "Kế hoạch nội bộ" },
 ];
 
-const RadioDropdown = () => {
+const RadioDropdown = ({ value, onChange }) => {
     const [open, setOpen] = useState(false);
 
     const { isStateProvider, queryStateProvider } = useContext(StateContext);
@@ -37,8 +37,8 @@ const RadioDropdown = () => {
             >
                 <span className="">
                     {
-                        isStateProvider?.productionsOrders?.seletedRadioFilter ?
-                            <span className='text-sm font-medium text-[#141522]'>{isStateProvider?.productionsOrders?.seletedRadioFilter?.label}</span>
+                        (value ? value?.label : isStateProvider?.productionsOrders?.seletedRadioFilter?.label) ?
+                            <span className='text-sm font-medium text-[#141522]'>{value ? value?.label : isStateProvider?.productionsOrders?.seletedRadioFilter?.label}</span>
                             :
                             <span className='text-sm font-light text-[#52575E]'>Chọn bộ lọc</span>
                     }
@@ -56,64 +56,52 @@ const RadioDropdown = () => {
                             transition={{ duration: 0.2, ease: "easeOut" }}
                             className="absolute mt-1 p-1 w-full bg-white border border-[#D8DAE5] rounded-lg shadow-lg z-[9999999]"
                         >
-                            {
-                                options.map(option => (
-                                    <label
-                                        key={option.id}
-                                        className="flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-gray-50"
-                                    >
-                                        <input
-                                            type="radio"
-                                            checked={isStateProvider?.productionsOrders?.seletedRadioFilter?.id === option.id}
-                                            onChange={() => {
-                                                if (option.id == 1) {
-                                                    // queryStateProvider((prev) => ({
-                                                    //     productionsOrders: {
-                                                    //         ...prev.productionsOrders,
-                                                    //         seletedRadioFilter: option,
-                                                    //         valuePlan: null,
-                                                    //     }
-                                                    // }))
+                                        {
+                                            options.map(option => (
+                                                <label
+                                                    key={option.id}
+                                                    className="flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-gray-50"
+                                                >
+                                                    <input
+                                                        type="radio"
+                                                        checked={(value ? value?.id : isStateProvider?.productionsOrders?.seletedRadioFilter?.id) === option.id}
+                                                        onChange={() => {
+                                                            if (typeof onChange === 'function') {
+                                                                onChange(option);
+                                                            } else {
+                                                                if (option.id == 1) {
+                                                                    queryStateProvider({
+                                                                        productionsOrders: {
+                                                                            ...isStateProvider?.productionsOrders,
+                                                                            seletedRadioFilter: option,
+                                                                            valuePlan: null,
+                                                                        }
+                                                                    })
 
-                                                    queryStateProvider({
-                                                        productionsOrders: {
-                                                            ...isStateProvider?.productionsOrders,
-                                                            seletedRadioFilter: option,
-                                                            valuePlan: null,
-                                                        }
-                                                    })
+                                                                } else if (option.id == 2) {
+                                                                    queryStateProvider({
+                                                                        productionsOrders: {
+                                                                            ...isStateProvider?.productionsOrders,
+                                                                            seletedRadioFilter: option,
+                                                                            valueOrders: null,
+                                                                        }
+                                                                    })
+                                                                }
+                                                            }
 
-                                                } else if (option.id == 2) {
-                                                    // queryStateProvider((prev) => ({
-                                                    //     productionsOrders: {
-                                                    //         ...prev.productionsOrders,
-                                                    //         seletedRadioFilter: option,
-                                                    //         valueOrders: null,
-                                                    //     }
-                                                    // }))
-
-                                                    queryStateProvider({
-                                                        productionsOrders: {
-                                                            ...isStateProvider?.productionsOrders,
-                                                            seletedRadioFilter: option,
-                                                            valueOrders: null,
-                                                        }
-                                                    })
-                                                }
-                                                // ✅ Delay đóng dropdown để tránh xung đột với FilterDropdown
-                                                setTimeout(() => {
-                                                    setOpen(false);
-                                                }, 50);
-                                            }}
-                                            className="form-radio text-sm text-[#0F4F9E]"
-                                        />
-                                        <span className='text-sm text-[#141522] font-normal'>{option.label}</span>
-                                    </label>
-                                ))
+                                                            setTimeout(() => {
+                                                                setOpen(false);
+                                                            }, 50);
+                                                        }}
+                                                        className="form-radio text-sm text-[#0F4F9E]"
+                                                    />
+                                                    <span className='text-sm text-[#141522] font-normal'>{option.label}</span>
+                                                </label>
+                                            ))
+                                        }
+                                    </motion.div>
+                                )
                             }
-                        </motion.div>
-                    )
-                }
             </AnimatePresence>
         </div>
     );
