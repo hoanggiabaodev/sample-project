@@ -938,10 +938,11 @@ const ProductionInput = props => {
                                           />
                                           <div className='flex items-center gap-1 text-[#667085] font-semibold text-xs px-2 py-1 bg-[#E4E7EC] rounded'>
                                             <Image
-                                              src={IMAGES.time}
-                                              alt='Time Icon'
+                                              src={IMAGES.timesvg}
+                                              alt='Time'
                                               width={14}
                                               height={14}
+                                              className='text-[#667085]'
                                             />
 
                                               {formatWorkingTime(stageStaffData)}
