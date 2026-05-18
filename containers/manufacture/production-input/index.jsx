@@ -45,36 +45,65 @@ const getStageName = stage =>
 
 const getStageItems = stage => (Array.isArray(stage?.items) ? stage.items : []);
 
-const getStageProductName = stage =>
-  getStageItems(stage)?.[0]?.product_info?.item_name ||
-  stage?.btp_name ||
-  stage?.semi_product_name ||
-  stage?.item_name ||
-  stage?.product_name ||
-  stage?.name_btp ||
-  stage?.name_item ||
-  stage?.name ||
-  '-';
+const getStageProductName = stage => {
+  const items = getStageItems(stage) || [];
+  const names = items
+    .map(item => item?.product_info?.item_name || item?.item_name || item?.product_name || item?.name)
+    .filter(Boolean);
 
-const getStageProductCode = stage =>
-  getStageItems(stage)?.[0]?.product_info?.item_code ||
-  stage?.btp_code ||
-  stage?.semi_product_code ||
-  stage?.item_code ||
-  stage?.product_code ||
-  stage?.code_item ||
-  stage?.code ||
-  '';
+  if (names.length > 0) return names.join(', ');
 
-const getStageProductVariation = stage => {
   return (
-    getStageItems(stage)?.[0]?.product_info?.variation ||
-    getStageItems(stage)?.[0]?.product_info?.product_variation ||
-    getStageItems(stage)?.[0]?.variation ||
-    stage?.product_variation ||
-    stage?.variation ||
+    stage?.btp_name ||
+    stage?.semi_product_name ||
+    stage?.item_name ||
+    stage?.product_name ||
+    stage?.name_btp ||
+    stage?.name_item ||
+    stage?.name ||
+    '-'
+  );
+};
+
+const getStageProductCode = stage => {
+  const items = getStageItems(stage) || [];
+  const codes = items
+    .map(item => item?.product_info?.item_code || item?.item_code || item?.product_code || item?.code)
+    .filter(Boolean);
+
+  if (codes.length > 0) return codes.join(', ');
+
+  return (
+    stage?.btp_code ||
+    stage?.semi_product_code ||
+    stage?.item_code ||
+    stage?.product_code ||
+    stage?.code_item ||
+    stage?.code ||
     ''
   );
+};
+
+const getStageProductVariation = stage => {
+  const items = getStageItems(stage) || [];
+  const variations = items
+    .map(item => item?.product_info?.variation || item?.product_info?.product_variation || item?.variation || item?.product_variation)
+    .filter(Boolean);
+
+  if (variations.length > 0) return variations.join(', ');
+
+  return stage?.product_variation || stage?.variation || '';
+};
+
+const getStageItemsInfo = stage => {
+  const items = getStageItems(stage) || [];
+  if (!items.length) return [];
+
+  return items.map(item => ({
+    name: item?.product_info?.item_name || item?.item_name || item?.product_name || item?.name || '-',
+    code: item?.product_info?.item_code || item?.item_code || item?.product_code || item?.code || '',
+    variation: item?.product_info?.variation || item?.product_info?.product_variation || item?.variation || item?.product_variation || '',
+  }));
 };
 
 const getStageQuantity = stage =>
@@ -878,37 +907,58 @@ const ProductionInput = props => {
                                 const stageQty = getStageQuantity(stage);
                                 const stageStaffData = getStageStaffData(stage);
                                 const staffAvatars = transformPoiStaffAndGroups(stageStaffData);
+                                const stageItems = getStageItems(stage) || [];
                                 return (
                                   <React.Fragment
                                     key={`stage-body-${product?.id}-${headerStage?.id || stageIndex}`}
                                   >
                                     {!isProductStage && (
                                       <td
-                                        className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top bg-white group-hover:bg-[#F8FBFF]`}
+                                        className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top bg-white group-hover:bg-[#F8FBFF]`}
                                       >
-                                        {getStageProductName(stage) !== '-' ? (
-                                          <div className='flex flex-col gap-1 text-left'>
-                                            <p className='text-[#141522] font-semibold text-xs leading-4'>
-                                              {getStageProductName(stage)}
-                                            </p>
-                                            {getStageProductCode(stage) ? (
-                                              <p className='text-[#667085] font-normal text-[10px] leading-4 uppercase'>
-                                                {getStageProductCode(stage)}
-                                              </p>
-                                            ) : null}
-                                            {getStageProductVariation(stage) ? (
-                                              <p className={`text-[#667085] font-normal text-[10px] leading-4`}>
-                                                {getStageProductVariation(stage)}
-                                              </p>
-                                            ) : null}
-                                          </div>
-                                        ) : (
-                                          <span className='text-[#141522] font-semibold text-sm'>-</span>
-                                        )}
+                                        {(() => {
+                                          const itemsInfo = getStageItemsInfo(stage);
+                                          if (!Array.isArray(itemsInfo) || itemsInfo.length === 0) {
+                                            return <span className='text-[#141522] font-semibold text-sm'>-</span>;
+                                          }
+
+                                          return (
+                                            <div className='flex flex-col items-start gap-2 text-left'>
+                                              {itemsInfo.map((it, idx) => {
+                                                const isLast = idx === itemsInfo.length - 1;
+                                                const hasCode = Boolean(it.code);
+                                                const hasVariation = Boolean(it.variation);
+
+                                                return (
+                                                  <div key={`${it.name}-${idx}`} className='flex items-start gap-2 min-h-[64px] py-1'>
+                                                    <div className='flex flex-col gap-0'>
+                                                      <p className='text-[#141522] font-semibold text-xs leading-4'>
+                                                        {it.name}
+                                                      </p>
+                                                      {hasCode ? (
+                                                        <p className='text-[#667085] font-normal text-[10px] leading-4 uppercase'>
+                                                          {it.code}{!hasVariation && !isLast ? <span className='text-[#141522] font-semibold'>,</span> : null}
+                                                        </p>
+                                                      ) : null}
+                                                      {hasVariation ? (
+                                                        <p className='text-[#667085] font-normal text-[10px] leading-4'>
+                                                          {it.variation}{!isLast ? <span className='text-[#141522] font-semibold'>,</span> : null}
+                                                        </p>
+                                                      ) : null}
+                                                      {!hasCode && !hasVariation && !isLast ? (
+                                                        <p className='text-[#141522] font-semibold text-xs leading-4'>,</p>
+                                                      ) : null}
+                                                    </div>
+                                                  </div>
+                                                );
+                                              })}
+                                            </div>
+                                          );
+                                        })()}
                                       </td>
                                     )}
                                     <td
-                                      className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${isProductStage
+                                      className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top ${isProductStage
                                         ? 'bg-[#FFFDF0]'
                                         : 'bg-white group-hover:bg-[#F8FBFF]'
                                         }`}
@@ -917,42 +967,68 @@ const ProductionInput = props => {
                                         <p className='text-[#D0D5DD] font-bold text-xl'>
                                           {stageQty > 0 ? formatNumber(stageQty) : 0}
                                         </p>
-                                      ) : stageQty > 0 ? (
-                                        <span className='text-[#141522] font-semibold text-sm'>{formatNumber(stageQty)}</span>
                                       ) : (
-                                        <span className='text-[#141522] font-semibold text-sm'>-</span>
+                                        (() => {
+                                          if (!Array.isArray(stageItems) || stageItems.length === 0) {
+                                            return <span className='text-[#141522] font-semibold text-sm'>-</span>;
+                                          }
+
+                                          return (
+                                                <div className='flex flex-col items-start gap-2'>
+                                                  {stageItems.map((it, i) => {
+                                                    const qty = Number(it?.total_quantity ?? it?.quantity ?? 0);
+                                                    return (
+                                                      <div key={`qty-${i}`} className='min-h-[70px] py-1 flex items-start'>
+                                                        <div className='text-[#141522] font-semibold text-sm'>
+                                                          {qty > 0 ? formatNumber(qty) : '-'}
+                                                        </div>
+                                                      </div>
+                                                    );
+                                                  })}
+                                                </div>
+                                          );
+                                        })()
                                       )}
                                     </td>
                                     <td
-                                      className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${isProductStage
+                                      className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top ${isProductStage
                                         ? 'bg-[#FFFDF0]'
                                         : 'bg-white group-hover:bg-[#F8FBFF]'
                                         }`}
                                     >
-                                      {staffAvatars?.length > 0 ? (
-                                        <div className='flex flex-col items-center gap-2'>
-                                          <AvatarStack
-                                            people={staffAvatars}
-                                            size={28}
-                                            className='!p-1'
-                                          />
-                                          <div className='flex items-center gap-1 text-[#667085] font-semibold text-xs px-2 py-1 bg-[#E4E7EC] rounded'>
-                                            <Image
-                                              src={IMAGES.timesvg}
-                                              alt='Time'
-                                              width={14}
-                                              height={14}
-                                              className='text-[#667085]'
-                                            />
+                                      {(() => {
+                                        if (!Array.isArray(stageItems) || stageItems.length === 0) {
+                                          return <span className='text-[#141522] text-sm'>-</span>;
+                                        }
 
-                                              {formatWorkingTime(stageStaffData)}
+                                        return (
+                                          <div className='flex flex-col items-start gap-2'>
+                                            {stageItems.map((it, i) => {
+                                              const itemStaffs = Array.isArray(it?.staffs)
+                                                ? it.staffs
+                                                : Array.isArray(it?.staff)
+                                                ? it.staff
+                                                : [];
+                                              const people = transformPoiStaffAndGroups(itemStaffs);
+
+                                              return (
+                                                <div key={`staff-${i}`} className='flex items-start gap-3 min-h-[64px] py-1'>
+                                                  <div className='flex flex-col items-start gap-1'>
+                                                    {people?.length > 0 ? (
+                                                      <AvatarStack people={people} size={24} className='!p-1' />
+                                                    ) : (
+                                                      <span className='text-[#141522] font-semibold text-sm'>-</span>
+                                                    )}
+                                                    <div className='text-[#667085] font-semibold text-xs px-2 py-1 bg-[#E4E7EC] rounded'>
+                                                      {formatWorkingTime(itemStaffs)}
+                                                    </div>
+                                                  </div>
+                                                </div>
+                                              );
+                                            })}
                                           </div>
-                                        </div>
-                                      ) : (
-                                        <span className='text-[#141522] text-sm'>
-                                          -
-                                        </span>
-                                      )}
+                                        );
+                                      })()}
                                     </td>
                                   </React.Fragment>
                                 );
