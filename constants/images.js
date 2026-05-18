@@ -38,7 +38,7 @@ export const IMAGES = {
   // s
   summary_LSX: '/nodata/summaryLSX.webp',
   // t
-  time: '/icon/time.svg',
+  timesvg: '/icon/time1.svg',
   // u
   upgrade_pro: '/upgrade/upgrade.png',
   upgrade_pro_gif: '/upgrade/upgrade.gif',
