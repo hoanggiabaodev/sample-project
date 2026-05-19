@@ -750,7 +750,7 @@ const DetailProductionOrderList = memo(
                                   >
                                     {getStageProductName(stage) !== '-' ? (
                                       <div className='flex flex-col gap-1 text-left'>
-                                        <p className={`font-semibold text-xs leading-4 ${stageTextColor}`}>
+                                        <p className={` text-xs leading-4 ${stageTextColor}`}>
                                           {getStageProductName(stage)}
                                         </p>
 

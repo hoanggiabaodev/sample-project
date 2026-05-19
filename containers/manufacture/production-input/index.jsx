@@ -1063,7 +1063,7 @@ const ProductionInput = props => {
                                   >
                                     {!isProductStage && (
                                       <td
-                                        className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top bg-[#FAFAFA] group-hover:bg-[#F3F3F3]`}
+                                        className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top bg-white group-hover:bg-[#F8FBFF]`}
                                       >
                                         {(() => {
                                           const itemsInfo = getStageItemsInfo(stage);
@@ -1081,7 +1081,7 @@ const ProductionInput = props => {
                                                 return (
                                                   <div key={`${it.name}-${idx}`} className='flex items-start gap-2 min-h-[64px] py-1'>
                                                     <div className='flex flex-col gap-0'>
-                                                      <p className='text-[#141522] font-semibold text-xs leading-4'>
+                                                      <p className='text-[#48495b] font-normal text-xs leading-4'>
                                                         {it.name}
                                                       </p>
                                                       {hasCode ? (
@@ -1109,7 +1109,7 @@ const ProductionInput = props => {
                                     <td
                                       className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${isProductStage
                                         ? 'bg-[#FFFDF0]'
-                                        : 'bg-[#FAFAFA] group-hover:bg-[#F3F3F3]'
+                                        : 'bg-white group-hover:bg-[#F8FBFF]'
                                         }`}
                                     >
                                       {isProductStage ? (
@@ -1142,7 +1142,7 @@ const ProductionInput = props => {
                                     <td
                                       className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top ${isProductStage
                                         ? 'bg-[#FFFDF0]'
-                                        : 'bg-[#FAFAFA] group-hover:bg-[#F3F3F3]'
+                                        : 'bg-white group-hover:bg-[#F8FBFF]'
                                         }`}
                                     >
                                       {(() => {
