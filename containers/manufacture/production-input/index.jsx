@@ -1,11 +1,11 @@
 import ButtonAnimationNew from '@/components/common/button/ButtonAnimationNew';
-// Radio filter removed per UI change
 import SelectComponentNew from '@/components/common/select/SelectComponentNew';
 import { MagnifyingGlassIcon } from '@/components/icons';
 import Breadcrumb from '@/components/UI/breadcrumb/BreadcrumbCustom';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import { AvatarStack } from '@/components/UI/common/user';
 import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination';
+import OnResetData from '@/components/UI/btnResetData/btnReset';
 import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit';
 import DateToDateComponent from '@/components/UI/filterComponents/dateTodateComponent';
 import Loading from '@/components/UI/loading/loading';
@@ -135,6 +135,7 @@ const transformPoiStaffAndGroups = data => {
 const now = new Date();
 const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 const currentMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+const productionInputDateRangeCookieKey = 'productionInputDateRange';
 
 // Load stage filter from cookie
 const getInitialStages = () => {
@@ -147,6 +148,24 @@ const getInitialStages = () => {
     console.error('Error loading stages from cookie:', error);
   }
   return [];
+};
+
+const getInitialDateRange = () => {
+  try {
+    const savedDateRange = Cookies.get(productionInputDateRangeCookieKey);
+    if (savedDateRange) {
+      const parsedDateRange = JSON.parse(savedDateRange);
+
+      return {
+        startDate: parsedDateRange?.startDate ? new Date(parsedDateRange.startDate) : currentMonthStart,
+        endDate: parsedDateRange?.endDate ? new Date(parsedDateRange.endDate) : currentMonthEnd,
+      };
+    }
+  } catch (error) {
+    console.error('Error loading date range from cookie:', error);
+  }
+
+  return { startDate: currentMonthStart, endDate: currentMonthEnd };
 };
 
 const initialState = {
@@ -165,7 +184,7 @@ const initialState = {
   searchPODetail: '',
   searchItemsVariant: '',
   searchProductionOrders: '',
-  valueDate: { startDate: currentMonthStart, endDate: currentMonthEnd },
+  valueDate: getInitialDateRange(),
 };
 
 const ProductionInput = props => {
@@ -188,6 +207,25 @@ const ProductionInput = props => {
       console.error('Error saving stages to cookie:', error);
     }
   }, [isState.valueStages]);
+
+  useEffect(() => {
+    try {
+      if (isState.valueDate?.startDate || isState.valueDate?.endDate) {
+        Cookies.set(
+          productionInputDateRangeCookieKey,
+          JSON.stringify({
+            startDate: isState.valueDate?.startDate || null,
+            endDate: isState.valueDate?.endDate || null,
+          }),
+          { expires: 30 }
+        );
+      } else {
+        Cookies.remove(productionInputDateRangeCookieKey);
+      }
+    } catch (error) {
+      console.error('Error saving date range to cookie:', error);
+    }
+  }, [isState.valueDate]);
 
   const queryState = key => setIsState(prev => ({ ...prev, ...key }));
 
@@ -274,7 +312,7 @@ const ProductionInput = props => {
   const { data: comboboxProductionOrders = [] } = useProductionOrdersCombobox(isState.searchProductionOrders);
   
 
-  const { data: productInputData, isLoading: isLoadingTable } = useProductInput(params.page, limit, {
+  const { data: productInputData, isLoading: isLoadingTable, refetch } = useProductInput(params.page, limit, {
     params: {
       search: params.search || '',
       date_start: params.date_start || '',
@@ -450,7 +488,7 @@ const ProductionInput = props => {
               className='text-base-default w-[100px] z-[51] min-w-[120px] 2xl:min-w-[150px]'
             />
 
-            <div className='space-y-1 2xl:w-[170px] 2xl:min-w-[170px]'>
+            <div className='space-y-1 w-[150px] min-w-[150px] 2xl:w-[170px] 2xl:min-w-[170px]'>
               <SelectComponentNew
                 isClearable={true}
                 value={isState.valueOrders}
@@ -510,7 +548,7 @@ const ProductionInput = props => {
               />
             </div> */}
 
-            <div className='space-y-1 w-[170px] min-w-[170px]'>
+            <div className='space-y-1 w-[160px] min-w-[160px] xl:w-[170px] 2xl:min-w-[170px]'>
               <SelectComponentNew
                 isClearable={true}
                 value={isState.valueStaff}
@@ -593,119 +631,129 @@ const ProductionInput = props => {
                 }}
               />
             </div>
-            <div className='relative space-y-1 w-[170px] min-w-[170px] 2xl:w-[180px] 2xl:min-w-[180px] ml-auto'>
-              {Array.isArray(isState.valueStages) && isState.valueStages.length > 0 && (
-                <span className='absolute -top-2 -right-2 z-[2] min-w-5 h-5 px-1.5 bg-[#EE1E1E] text-white text-[10px] font-bold flex items-center justify-center shadow'>
-                  {isState.valueStages.length}
-                </span>
-              )}
 
-              <SelectComponentNew
-                isClearable={true}
-                isMulti={true}
-                value={isState.valueStages}
-                options={stageOptions}
-                onChange={e => handleFilter('valueStages', e)}
-                classParent='ml-0 text-sm'
-                classNamePrefix='stageFilterSelect'
-                placeholder={dataLang?.productions_orders_filter_stage || 'Công đoạn'}
-                components={{ MultiValue }}
-                maxShowMuti={1}
-                menuPlacement='auto'
-                menuPosition='fixed'
-                styles={{
-                  control: (provided, state) => ({
-                    ...provided,
-                    minHeight: '36px',
-                    borderRadius: '10px',
-                    borderColor: isState.valueStages?.length > 0 ? '#1760B9' : '#D0D5DD',
-                    background: isState.valueStages?.length > 0 ? '#EEF6FF' : '#FFFFFF',
-                    boxShadow: state.isFocused
-                      ? '0 0 0 3px rgba(23, 96, 185, 0.16)'
-                      : isState.valueStages?.length > 0
-                        ? '0 4px 12px rgba(15, 79, 158, 0.12)'
-                        : 'none',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                      borderColor: '#1760B9',
-                      background: '#F5FAFF',
-                    },
-                  }),
-                  valueContainer: provided => ({
-                    ...provided,
-                    flexWrap: 'nowrap',
-                    overflow: 'hidden',
-                    paddingLeft: '10px',
-                  }),
-                  placeholder: provided => ({
-                    ...provided,
-                    color: '#0F4F9E',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                  }),
-                  singleValue: provided => ({
-                    ...provided,
-                    color: '#0F4F9E',
-                    fontWeight: 700,
-                  }),
-                  multiValue: provided => ({
-                    ...provided,
-                    backgroundColor: '#D6E7FF',
-                    borderRadius: '999px',
-                    border: '1px solid #B7D6FF',
-                  }),
-                  multiValueLabel: provided => ({
-                    ...provided,
-                    color: '#0F4F9E',
-                    fontWeight: 700,
-                    fontSize: '12px',
-                    paddingLeft: '8px',
-                  }),
-                  multiValueRemove: provided => ({
-                    ...provided,
-                    color: '#0F4F9E',
-                    borderRadius: '999px',
-                    ':hover': {
-                      backgroundColor: '#B7D6FF',
+            <div className='ml-auto flex items-center gap-2 shrink-0'>
+              <div className='shrink-0'>
+                <OnResetData
+                  sOnFetching={() => { }}
+                  onClick={() => refetch()}
+                  className='h-9 3xl:h-9 py-0 px-3 text-xs'
+                />
+              </div>
+              <div className='relative space-y-1 w-[170px] min-w-[170px] 2xl:w-[180px] 2xl:min-w-[180px]'>
+                {Array.isArray(isState.valueStages) && isState.valueStages.length > 0 && (
+                  <span className='absolute -top-2 -right-2 z-[2] min-w-5 h-5 px-1.5 bg-[#EE1E1E] text-white text-[10px] font-bold flex items-center justify-center shadow'>
+                    {isState.valueStages.length}
+                  </span>
+                )}
+
+                <SelectComponentNew
+                  isClearable={true}
+                  isMulti={true}
+                  value={isState.valueStages}
+                  options={stageOptions}
+                  onChange={e => handleFilter('valueStages', e)}
+                  classParent='ml-0 text-sm'
+                  classNamePrefix='stageFilterSelect'
+                  placeholder={dataLang?.productions_orders_filter_stage || 'Công đoạn'}
+                  components={{ MultiValue }}
+                  maxShowMuti={1}
+                  menuPlacement='auto'
+                  menuPosition='fixed'
+                  styles={{
+                    control: (provided, state) => ({
+                      ...provided,
+                      minHeight: '36px',
+                      borderRadius: '10px',
+                      borderColor: isState.valueStages?.length > 0 ? '#1760B9' : '#D0D5DD',
+                      background: isState.valueStages?.length > 0 ? '#EEF6FF' : '#FFFFFF',
+                      boxShadow: state.isFocused
+                        ? '0 0 0 3px rgba(23, 96, 185, 0.16)'
+                        : isState.valueStages?.length > 0
+                          ? '0 4px 12px rgba(15, 79, 158, 0.12)'
+                          : 'none',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      '&:hover': {
+                        borderColor: '#1760B9',
+                        background: '#F5FAFF',
+                      },
+                    }),
+                    valueContainer: provided => ({
+                      ...provided,
+                      flexWrap: 'nowrap',
+                      overflow: 'hidden',
+                      paddingLeft: '10px',
+                    }),
+                    placeholder: provided => ({
+                      ...provided,
                       color: '#0F4F9E',
-                    },
-                  }),
-                  dropdownIndicator: provided => ({
-                    ...provided,
-                    color: '#0F4F9E',
-                    ':hover': {
-                      color: '#1760B9',
-                    },
-                  }),
-                  clearIndicator: provided => ({
-                    ...provided,
-                    color: '#EE1E1E',
-                    ':hover': {
-                      color: '#C10007',
-                    },
-                  }),
-                  menu: provided => ({
-                    ...provided,
-                    zIndex: 9999,
-                    borderRadius: '12px',
-                    overflow: 'hidden',
-                    boxShadow: '0 12px 32px rgba(15, 79, 158, 0.18)',
-                  }),
-                  option: (provided, state) => ({
-                    ...provided,
-                    fontSize: '13px',
-                    fontWeight: state.isSelected ? 700 : 500,
-                    color: state.isSelected ? '#0F4F9E' : '#344054',
-                    backgroundColor: state.isSelected
-                      ? '#D6E7FF'
-                      : state.isFocused
-                        ? '#EEF6FF'
-                        : '#FFFFFF',
-                    cursor: 'pointer',
-                  }),
-                }}
-              />
+                      fontWeight: 700,
+                      fontSize: '13px',
+                    }),
+                    singleValue: provided => ({
+                      ...provided,
+                      color: '#0F4F9E',
+                      fontWeight: 700,
+                    }),
+                    multiValue: provided => ({
+                      ...provided,
+                      backgroundColor: '#D6E7FF',
+                      borderRadius: '999px',
+                      border: '1px solid #B7D6FF',
+                    }),
+                    multiValueLabel: provided => ({
+                      ...provided,
+                      color: '#0F4F9E',
+                      fontWeight: 700,
+                      fontSize: '12px',
+                      paddingLeft: '8px',
+                    }),
+                    multiValueRemove: provided => ({
+                      ...provided,
+                      color: '#0F4F9E',
+                      borderRadius: '999px',
+                      ':hover': {
+                        backgroundColor: '#B7D6FF',
+                        color: '#0F4F9E',
+                      },
+                    }),
+                    dropdownIndicator: provided => ({
+                      ...provided,
+                      color: '#0F4F9E',
+                      ':hover': {
+                        color: '#1760B9',
+                      },
+                    }),
+                    clearIndicator: provided => ({
+                      ...provided,
+                      color: '#EE1E1E',
+                      ':hover': {
+                        color: '#C10007',
+                      },
+                    }),
+                    menu: provided => ({
+                      ...provided,
+                      zIndex: 9999,
+                      borderRadius: '12px',
+                      overflow: 'hidden',
+                      boxShadow: '0 12px 32px rgba(15, 79, 158, 0.18)',
+                    }),
+                    option: (provided, state) => ({
+                      ...provided,
+                      fontSize: '13px',
+                      fontWeight: state.isSelected ? 700 : 500,
+                      color: state.isSelected ? '#0F4F9E' : '#344054',
+                      backgroundColor: state.isSelected
+                        ? '#D6E7FF'
+                        : state.isFocused
+                          ? '#EEF6FF'
+                          : '#FFFFFF',
+                      cursor: 'pointer',
+                    }),
+                  }}
+                />
+              </div>
             </div>
           </div>
 
@@ -1015,7 +1063,7 @@ const ProductionInput = props => {
                                   >
                                     {!isProductStage && (
                                       <td
-                                        className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top bg-white group-hover:bg-[#F8FBFF]`}
+                                        className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top bg-[#FAFAFA] group-hover:bg-[#F3F3F3]`}
                                       >
                                         {(() => {
                                           const itemsInfo = getStageItemsInfo(stage);
@@ -1061,7 +1109,7 @@ const ProductionInput = props => {
                                     <td
                                       className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${isProductStage
                                         ? 'bg-[#FFFDF0]'
-                                        : 'bg-white group-hover:bg-[#F8FBFF]'
+                                        : 'bg-[#FAFAFA] group-hover:bg-[#F3F3F3]'
                                         }`}
                                     >
                                       {isProductStage ? (
@@ -1094,7 +1142,7 @@ const ProductionInput = props => {
                                     <td
                                       className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top ${isProductStage
                                         ? 'bg-[#FFFDF0]'
-                                        : 'bg-white group-hover:bg-[#F8FBFF]'
+                                        : 'bg-[#FAFAFA] group-hover:bg-[#F3F3F3]'
                                         }`}
                                     >
                                       {(() => {
