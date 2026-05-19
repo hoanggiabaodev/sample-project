@@ -409,7 +409,7 @@ const ProductionInput = props => {
                       <input
                         onChange={e => onChangeSearch(e)}
                         className={`${isOpenSearch ? 'rounded-l-lg border-r-0 border-[#D0D5DD] focus:border-[#3276FA]' : 'rounded-lg border-[#D0D5DD]'
-                          } relative border  bg-white pl-2 3xl:h-10 h-9 text-base-default 3xl:w-[300px] w-[280px] focus:outline-none placeholder:text-[#3A3E4C] 3xl:placeholder:text-base placeholder:text-sm placeholder:font-normal`}
+                          } relative border  bg-white pl-2 3xl:h-9 h-8 text-base-default 3xl:w-[240px] w-[220px] focus:outline-none placeholder:text-[#3A3E4C] 3xl:placeholder:text-sm placeholder:text-xs placeholder:font-normal`}
                         type='text'
                         placeholder={dataLang?.productions_orders_find || 'Tìm kiếm...'}
                       />
@@ -421,13 +421,13 @@ const ProductionInput = props => {
               <motion.div layout transition={{ duration: 0.3, ease: 'easeInOut' }}>
                 <ButtonAnimationNew
                   icon={
-                    <div className='3xl:size-6 size-5'>
+                    <div className='3xl:size-5 size-4'>
                       <MagnifyingGlassIcon className='size-full' />
                     </div>
                   }
                   hideTitle={true}
                   className={`${isOpenSearch ? 'rounded-r-lg bg-[#1760B9] text-white border-[#3276FA]' : 'rounded-lg text-[#9295A4] border-[#D0D5DD]'
-                    } flex items-center justify-center 3xl:w-12 w-10 3xl:h-10 h-9 shrink-0 border`}
+                    } flex items-center justify-center 3xl:w-9 w-8 3xl:h-9 h-8 shrink-0 border`}
                   onClick={toggleSearch}
                 />
               </motion.div>
@@ -480,7 +480,7 @@ const ProductionInput = props => {
               />
             </div>
 
-            <div className='space-y-1 w-[185px] min-w-[185px]'>
+            {/* <div className='space-y-1 w-[185px] min-w-[185px]'>
               <SelectComponentNew
                 isClearable={true}
                 value={isState.valueProductionOrders}
@@ -493,7 +493,7 @@ const ProductionInput = props => {
                 classNamePrefix={'productionSmoothing'}
                 placeholder={dataLang?.productions_orders_details_number || 'Số lệnh SX'}
               />
-            </div>
+            </div> */}
 
             {/* <div className='space-y-1 w-[180px] min-w-[180px]'>
               <SelectComponentNew
@@ -593,7 +593,7 @@ const ProductionInput = props => {
                 }}
               />
             </div>
-            <div className='relative space-y-1 w-[180px] min-w-[180px] 2xl:w-[220px] 2xl:min-w-[220px] ml-auto'>
+            <div className='relative space-y-1 w-[170px] min-w-[170px] 2xl:w-[180px] 2xl:min-w-[180px] ml-auto'>
               {Array.isArray(isState.valueStages) && isState.valueStages.length > 0 && (
                 <span className='absolute -top-2 -right-2 z-[2] min-w-5 h-5 px-1.5 bg-[#EE1E1E] text-white text-[10px] font-bold flex items-center justify-center shadow'>
                   {isState.valueStages.length}
