@@ -409,7 +409,7 @@ const ProductionInput = props => {
                       <input
                         onChange={e => onChangeSearch(e)}
                         className={`${isOpenSearch ? 'rounded-l-lg border-r-0 border-[#D0D5DD] focus:border-[#3276FA]' : 'rounded-lg border-[#D0D5DD]'
-                          } relative border  bg-white pl-2 3xl:h-9 h-8 text-base-default 3xl:w-[240px] w-[220px] focus:outline-none placeholder:text-[#3A3E4C] 3xl:placeholder:text-sm placeholder:text-xs placeholder:font-normal`}
+                          } relative border  bg-white pl-2 3xl:h-9 h-8 text-base-default 3xl:w-[230px] w-[200px] focus:outline-none placeholder:text-[#3A3E4C] 3xl:placeholder:text-sm placeholder:text-xs placeholder:font-normal`}
                         type='text'
                         placeholder={dataLang?.productions_orders_find || 'Tìm kiếm...'}
                       />
