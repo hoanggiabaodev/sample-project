@@ -1,5 +1,5 @@
 import ButtonAnimationNew from '@/components/common/button/ButtonAnimationNew';
-import RadioDropdown from '@/components/common/dropdown/RadioDropdown';
+// Radio filter removed per UI change
 import SelectComponentNew from '@/components/common/select/SelectComponentNew';
 import { MagnifyingGlassIcon } from '@/components/icons';
 import Breadcrumb from '@/components/UI/breadcrumb/BreadcrumbCustom';
@@ -12,7 +12,8 @@ import Loading from '@/components/UI/loading/loading';
 import MultiValue from '@/components/UI/mutiValue/multiValue';
 import NoData from '@/components/UI/noData/nodata';
 import Pagination from '@/components/UI/pagination';
-import { useBranchList } from '@/hooks/common/useBranch';
+import { useSearchStaffs } from '@/hooks/common/useStaffs';
+import { useLookupStages } from '@/managers/api/piecework-wage/useImportOutput';
 import { useInternalPlansSearchCombobox } from '@/hooks/common/useInternalPlans';
 import { useItemsVariantSearchCombobox } from '@/hooks/common/useItems';
 import { useOrdersSearchCombobox } from '@/hooks/common/useOrder';
@@ -25,13 +26,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { debounce } from 'lodash';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import Cookies from 'js-cookie';
 import 'react-datepicker/dist/react-datepicker.css';
 import { useProductionOrdersCombobox } from '../productions-orders/hooks/useProductionOrdersCombobox';
 import { useProductionOrdersComboboxDetail } from '../productions-orders/hooks/useProductionOrdersComboboxDetail';
 import { useProductInput } from './hooks/useProductInput';
-import { IMAGES } from '@/constants/images';
-import Image from 'next/image';
 
 const FIXED_ORDER_WIDTH = 120;
 const FIXED_REFERENCE_WIDTH = 160;
@@ -44,56 +44,6 @@ const getStageName = stage =>
   stage?.stage_name || stage?.name_stage || stage?.name || stage?.title || '-';
 
 const getStageItems = stage => (Array.isArray(stage?.items) ? stage.items : []);
-
-const getStageProductName = stage => {
-  const items = getStageItems(stage) || [];
-  const names = items
-    .map(item => item?.product_info?.item_name || item?.item_name || item?.product_name || item?.name)
-    .filter(Boolean);
-
-  if (names.length > 0) return names.join(', ');
-
-  return (
-    stage?.btp_name ||
-    stage?.semi_product_name ||
-    stage?.item_name ||
-    stage?.product_name ||
-    stage?.name_btp ||
-    stage?.name_item ||
-    stage?.name ||
-    '-'
-  );
-};
-
-const getStageProductCode = stage => {
-  const items = getStageItems(stage) || [];
-  const codes = items
-    .map(item => item?.product_info?.item_code || item?.item_code || item?.product_code || item?.code)
-    .filter(Boolean);
-
-  if (codes.length > 0) return codes.join(', ');
-
-  return (
-    stage?.btp_code ||
-    stage?.semi_product_code ||
-    stage?.item_code ||
-    stage?.product_code ||
-    stage?.code_item ||
-    stage?.code ||
-    ''
-  );
-};
-
-const getStageProductVariation = stage => {
-  const items = getStageItems(stage) || [];
-  const variations = items
-    .map(item => item?.product_info?.variation || item?.product_info?.product_variation || item?.variation || item?.product_variation)
-    .filter(Boolean);
-
-  if (variations.length > 0) return variations.join(', ');
-
-  return stage?.product_variation || stage?.variation || '';
-};
 
 const getStageItemsInfo = stage => {
   const items = getStageItems(stage) || [];
@@ -182,23 +132,40 @@ const transformPoiStaffAndGroups = data => {
   return people;
 };
 
+const now = new Date();
+const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+const currentMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+// Load stage filter from cookie
+const getInitialStages = () => {
+  try {
+    const savedStages = Cookies.get('productionInputStages');
+    if (savedStages) {
+      return JSON.parse(savedStages);
+    }
+  } catch (error) {
+    console.error('Error loading stages from cookie:', error);
+  }
+  return [];
+};
+
 const initialState = {
   keySearch: '',
   search: '',
   idBranch: null,
-  valueBr: null,
   valueOrders: null,
   valuePlan: null,
   valueProductionOrders: null,
   valueProductionOrdersDetail: null,
   valueProducts: [],
+  valueStaff: null,
+  valueStages: getInitialStages(),
   searchOrders: '',
   searchPlan: '',
   searchPODetail: '',
   searchItemsVariant: '',
   searchProductionOrders: '',
-  seletedRadioFilter: { id: 1, label: 'Đơn hàng bán' },
-  valueDate: { startDate: null, endDate: null },
+  valueDate: { startDate: currentMonthStart, endDate: currentMonthEnd },
 };
 
 const ProductionInput = props => {
@@ -208,6 +175,19 @@ const ProductionInput = props => {
   const dataSeting = useSetingServer();
   const { limit, updateLimit: sLimit } = useLimitAndTotalItems();
   const [isState, setIsState] = useState(initialState);
+
+  // Save stage filter to cookie whenever it changes
+  useEffect(() => {
+    try {
+      if (Array.isArray(isState.valueStages) && isState.valueStages.length > 0) {
+        Cookies.set('productionInputStages', JSON.stringify(isState.valueStages), { expires: 30 });
+      } else {
+        Cookies.remove('productionInputStages');
+      }
+    } catch (error) {
+      console.error('Error saving stages to cookie:', error);
+    }
+  }, [isState.valueStages]);
 
   const queryState = key => setIsState(prev => ({ ...prev, ...key }));
 
@@ -249,48 +229,61 @@ const ProductionInput = props => {
     queryState({ searchPlan: value });
   }, 500);
 
-  const handleRadioChange = option => {
-    if (!option) return;
-    if (option.id === 1) {
-      queryState({ seletedRadioFilter: option, valuePlan: null });
-    } else if (option.id === 2) {
-      queryState({ seletedRadioFilter: option, valueOrders: null });
-    } else {
-      queryState({ seletedRadioFilter: option });
-    }
-  };
+  // radio filter removed — both Orders and Plan are shown
 
   const params = {
     search: isState.keySearch,
     limit: limit,
     page: router.query?.page || 1,
-    branch_id: isState.valueBr != null ? isState.valueBr.value : null,
+    // branch filter removed
     date_start: isState.valueDate?.startDate != null ? formatMoment(isState.valueDate?.startDate, 'DD/MM/YYYY') : null,
     date_end: isState.valueDate?.endDate != null ? formatMoment(isState.valueDate?.endDate, 'DD/MM/YYYY') : null,
     status: router.query?.tab !== 'all' && router.query?.tab != null ? router.query?.tab : null,
     orders_id: isState.valueOrders?.value ? [isState.valueOrders.value] : null,
     internal_plans_id: isState.valuePlan?.value ? [isState.valuePlan.value] : null,
+    search_staff_ids: isState.valueStaff?.value ? [isState.valueStaff.value] : [],
+    search_stage_ids: isState.valueStages?.length > 0 ? isState.valueStages.map(s => s.value) : [],
     _po_id: isState.valueProductionOrders?.value || null,
     _pod_id: isState.valueProductionOrdersDetail?.value || null,
     item_variation_id: isState.valueProducts?.length > 0 ? isState.valueProducts.map(e => e?.e?.item_variation_id) : null,
   };
-
-  const { data: listBr = [] } = useBranchList();
+  const { data: staffSearchResponse } = useSearchStaffs({ enabled: true });
+  const listStaffs = useMemo(() => {
+    const staffs = staffSearchResponse?.data?.staffs || [];
+    return Array.isArray(staffs)
+      ? staffs.map(staff => ({
+          label: staff?.full_name || staff?.name || 'Không tên',
+          value: staff?.staffid || staff?.staff_id || staff?.id,
+        }))
+      : [];
+  }, [staffSearchResponse]);
+  const { data: lookupStages } = useLookupStages();
+  const stageList = Array.isArray(lookupStages?.data?.stages)
+    ? lookupStages.data.stages
+    : Array.isArray(lookupStages?.stages)
+      ? lookupStages.stages
+      : [];
+  const stageOptions = stageList.map(s => ({
+    label: s.name || s.code || s.stage_name || s.title || s.name_stage,
+    value: s.id || s.stage_id,
+  }));
   const { data: listOrders = [] } = useOrdersSearchCombobox(isState.searchOrders);
   const { data: listPlan = [] } = useInternalPlansSearchCombobox(isState.searchPlan);
   const { data: comboboxProductionOrdersDetail = [] } = useProductionOrdersComboboxDetail(isState.searchPODetail);
   const { data: listProducts = [] } = useItemsVariantSearchCombobox(isState.searchItemsVariant);
   const { data: comboboxProductionOrders = [] } = useProductionOrdersCombobox(isState.searchProductionOrders);
+  
 
   const { data: productInputData, isLoading: isLoadingTable } = useProductInput(params.page, limit, {
     params: {
       search: params.search || '',
-      branch_id: params.branch_id || '',
       date_start: params.date_start || '',
       date_end: params.date_end || '',
       status: params.status || '',
       orders_id: params.orders_id || '',
       internal_plans_id: params.internal_plans_id || '',
+      search_staff_ids: params.search_staff_ids || [],
+      search_stage_ids: params.search_stage_ids || [],
       _po_id: params._po_id || '',
       _pod_id: params._pod_id || '',
       item_variation_id: params.item_variation_id || '',
@@ -457,23 +450,7 @@ const ProductionInput = props => {
               className='text-base-default w-[100px] z-[51] min-w-[120px] 2xl:min-w-[150px]'
             />
 
-            <div className='space-y-1 w-[150px] min-w-[150px]'>
-              <SelectComponentNew
-                isClearable={true}
-                value={isState.valueBr}
-                onChange={e => handleFilter('valueBr', e)}
-                options={listBr}
-                classParent='ml-0 !font-semibold focus:ring-none focus:outline-none text-sm focus-visible:ring-none focus-visible:outline-none placeholder:text-sm placeholder:text-[#52575E]'
-                classNamePrefix={'productionSmoothing'}
-                placeholder={dataLang?.productions_orders_details_all || 'Tất cả'}
-              />
-            </div>
-
-            <div className='space-y-1 w-[160px] min-w-[160px]'>
-              <RadioDropdown value={isState.seletedRadioFilter} onChange={handleRadioChange} />
-            </div>
-
-            <div className='space-y-1 w-[147px] min-w-[147px]'>
+            <div className='space-y-1 2xl:w-[170px] 2xl:min-w-[170px]'>
               <SelectComponentNew
                 isClearable={true}
                 value={isState.valueOrders}
@@ -485,11 +462,10 @@ const ProductionInput = props => {
                 onChange={e => handleFilter('valueOrders', e)}
                 classNamePrefix={'productionSmoothing'}
                 placeholder={dataLang?.productions_orders_sales_order || 'Đơn bán hàng'}
-                isDisabled={isState?.seletedRadioFilter?.id !== 1}
               />
             </div>
 
-            <div className='space-y-1 w-[165px] min-w-[165px]'>
+            <div className='space-y-1 w-[200px] min-w-[200px]'>
               <SelectComponentNew
                 isClearable={true}
                 value={isState.valuePlan}
@@ -501,11 +477,10 @@ const ProductionInput = props => {
                 onChange={e => handleFilter('valuePlan', e)}
                 classNamePrefix={'productionSmoothing'}
                 placeholder={dataLang?.productions_orders_internal_plan || 'Nội bộ'}
-                isDisabled={isState?.seletedRadioFilter?.id !== 2}
               />
             </div>
 
-            <div className='space-y-1 w-[165px] min-w-[165px]'>
+            <div className='space-y-1 w-[185px] min-w-[185px]'>
               <SelectComponentNew
                 isClearable={true}
                 value={isState.valueProductionOrders}
@@ -520,7 +495,7 @@ const ProductionInput = props => {
               />
             </div>
 
-            <div className='space-y-1 w-[160px] min-w-[160px]'>
+            <div className='space-y-1 w-[180px] min-w-[180px]'>
               <SelectComponentNew
                 isClearable={true}
                 value={isState.valueProductionOrdersDetail}
@@ -532,6 +507,42 @@ const ProductionInput = props => {
                 classParent='ml-0 text-sm'
                 classNamePrefix={'productionSmoothing'}
                 placeholder={dataLang?.productions_orders_details_lxs_number || 'Số LXS'}
+              />
+            </div>
+
+            <div className='space-y-1 w-[170px] min-w-[170px]'>
+              <SelectComponentNew
+                isClearable={true}
+                value={isState.valueStaff}
+                options={listStaffs}
+                onChange={e => handleFilter('valueStaff', e)}
+                classParent='ml-0 text-sm'
+                classNamePrefix={'productionSmoothing'}
+                placeholder={dataLang?.productions_orders_filter_staff || 'Nhân viên'}
+              />
+            </div>
+
+            <div className='space-y-1 w-[160px] min-w-[160px]'>
+              <SelectComponentNew
+                isClearable={true}
+                isMulti={true}
+                value={isState.valueStages}
+                options={stageOptions}
+                onChange={e => handleFilter('valueStages', e)}
+                classParent='ml-0 text-sm'
+                classNamePrefix={'productionSmoothing'}
+                placeholder={dataLang?.productions_orders_filter_stage || 'Công đoạn'}
+                components={{ MultiValue }}
+                maxShowMuti={1}
+                menuPlacement='auto'
+                menuPosition='fixed'
+                styles={{
+                  valueContainer: provided => ({
+                    ...provided,
+                    flexWrap: 'nowrap',
+                    overflow: 'hidden',
+                  }),
+                }}
               />
             </div>
 
@@ -974,18 +985,18 @@ const ProductionInput = props => {
                                           }
 
                                           return (
-                                                <div className='flex flex-col items-center gap-2'>
-                                                  {stageItems.map((it, i) => {
-                                                    const qty = Number(it?.total_quantity ?? it?.quantity ?? 0);
-                                                    return (
-                                                      <div key={`qty-${i}`} className='min-h-[70px] py-1 flex items-center justify-center'>
-                                                        <div className='text-[#141522] font-semibold text-sm text-center'>
-                                                          {qty > 0 ? formatNumber(qty) : '-'}
-                                                        </div>
-                                                      </div>
-                                                    );
-                                                  })}
-                                                </div>
+                                            <div className='flex flex-col items-center gap-2'>
+                                              {stageItems.map((it, i) => {
+                                                const qty = Number(it?.total_quantity ?? it?.quantity ?? 0);
+                                                return (
+                                                  <div key={`qty-${i}`} className='min-h-[70px] py-1 flex items-center justify-center'>
+                                                    <div className='text-[#141522] font-semibold text-sm text-center'>
+                                                      {qty > 0 ? formatNumber(qty) : '-'}
+                                                    </div>
+                                                  </div>
+                                                );
+                                              })}
+                                            </div>
                                           );
                                         })()
                                       )}
@@ -1007,8 +1018,8 @@ const ProductionInput = props => {
                                               const itemStaffs = Array.isArray(it?.staffs)
                                                 ? it.staffs
                                                 : Array.isArray(it?.staff)
-                                                ? it.staff
-                                                : [];
+                                                  ? it.staff
+                                                  : [];
                                               const people = transformPoiStaffAndGroups(itemStaffs);
 
                                               return (
