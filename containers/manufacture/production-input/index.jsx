@@ -919,7 +919,7 @@ const ProductionInput = props => {
                                         {(() => {
                                           const itemsInfo = getStageItemsInfo(stage);
                                           if (!Array.isArray(itemsInfo) || itemsInfo.length === 0) {
-                                            return <span className='text-[#141522] font-semibold text-sm'>-</span>;
+                                            return <span className='block w-full text-center text-[#141522] font-semibold text-sm'>-</span>;
                                           }
 
                                           return (
@@ -958,28 +958,28 @@ const ProductionInput = props => {
                                       </td>
                                     )}
                                     <td
-                                      className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top ${isProductStage
+                                      className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${isProductStage
                                         ? 'bg-[#FFFDF0]'
                                         : 'bg-white group-hover:bg-[#F8FBFF]'
                                         }`}
                                     >
                                       {isProductStage ? (
-                                        <p className='text-[#D0D5DD] font-bold text-xl'>
+                                        <p className='text-[#D0D5DD] font-bold text-xl text-center'>
                                           {stageQty > 0 ? formatNumber(stageQty) : 0}
                                         </p>
                                       ) : (
                                         (() => {
                                           if (!Array.isArray(stageItems) || stageItems.length === 0) {
-                                            return <span className='text-[#141522] font-semibold text-sm'>-</span>;
+                                            return <span className='block w-full text-center text-[#141522] font-semibold text-sm'>-</span>;
                                           }
 
                                           return (
-                                                <div className='flex flex-col items-start gap-2'>
+                                                <div className='flex flex-col items-center gap-2'>
                                                   {stageItems.map((it, i) => {
                                                     const qty = Number(it?.total_quantity ?? it?.quantity ?? 0);
                                                     return (
-                                                      <div key={`qty-${i}`} className='min-h-[70px] py-1 flex items-start'>
-                                                        <div className='text-[#141522] font-semibold text-sm'>
+                                                      <div key={`qty-${i}`} className='min-h-[70px] py-1 flex items-center justify-center'>
+                                                        <div className='text-[#141522] font-semibold text-sm text-center'>
                                                           {qty > 0 ? formatNumber(qty) : '-'}
                                                         </div>
                                                       </div>
@@ -998,7 +998,7 @@ const ProductionInput = props => {
                                     >
                                       {(() => {
                                         if (!Array.isArray(stageItems) || stageItems.length === 0) {
-                                          return <span className='text-[#141522] text-sm'>-</span>;
+                                          return <span className='block w-full text-center text-[#141522] text-sm'>-</span>;
                                         }
 
                                         return (
