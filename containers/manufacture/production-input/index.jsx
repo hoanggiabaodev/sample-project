@@ -1081,7 +1081,7 @@ const ProductionInput = props => {
                                                 return (
                                                   <div key={`${it.name}-${idx}`} className='flex items-start gap-2 min-h-[64px] py-1'>
                                                     <div className='flex flex-col gap-0'>
-                                                      <p className='text-[#141522] text-xs leading-4'>
+                                                      <p className='text-[#48495b] font-normal text-xs leading-4'>
                                                         {it.name}
                                                       </p>
                                                       {hasCode ? (
