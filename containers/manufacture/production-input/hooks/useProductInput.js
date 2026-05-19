@@ -12,3 +12,17 @@ export const useProductInput = (page, limit, param) => {
         ...optionsQuery
     })
 }
+
+// /api_web/Api_staff/searchStaffs
+
+export const useSearchStaffs = (search) => {
+    return useQuery({
+        queryKey: ['api_staff_searchStaffs', search],
+        queryFn: async () => {
+            const data = await apiProductionInput.apiSearchStaffs(search);
+            return data
+        },
+        placeholderData: keepPreviousData,
+        ...optionsQuery
+    })
+}
