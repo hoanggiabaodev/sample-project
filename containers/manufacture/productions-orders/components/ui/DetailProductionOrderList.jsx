@@ -731,7 +731,7 @@ const DetailProductionOrderList = memo(
                             );
                             const stageTextColor = isProduct
                               ? 'text-[#8A6500]'
-                              : 'text-[#141522]';
+                              : 'text-[#48495b]';
                             const stageMutedColor = isProduct
                               ? 'text-[#8A6500]'
                               : 'text-[#667085]';
