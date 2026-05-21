@@ -22,7 +22,7 @@ const StageSelection = ({
           </button>
 
           <h1 className="text-white text-3xl font-bold tracking-wide">
-            Chọn Công Đoạn
+            Trang quản lý
           </h1>
         </div>
       </div>
