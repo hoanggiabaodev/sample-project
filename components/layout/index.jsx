@@ -196,7 +196,7 @@ const Index = ({ children, ...props }) => {
         children
       ) : (
         <React.Fragment>
-          {router.pathname !== '/piecework-wage/import-output' && router.pathname !== '/piecework-wage/import-output-mobile' &&  <Header />}
+          {router.pathname !== '/piecework-wage/import-output' && router.pathname !== '/piecework-wage/import-output-mobile' && router.pathname !== '/manufacture/production-scanning' && <Header />}
           {children}
           {stateBoxChatAi.isShowAi && !isExpired && <ChatBubbleAI {...props} />}
           {/* {stateBoxChatAi.isShowAi} */}

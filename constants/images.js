@@ -5,6 +5,7 @@ export const IMAGES = {
   bullet: '/upgrade/bullet.png',
   // c
   // d
+  date: '/icon/date.svg',
   // e
   emptyProductOrder: '/nodata/emptyProductOrder.png',
   // f
@@ -33,10 +34,13 @@ export const IMAGES = {
   // o
   // p
   // q
+  qrIcon: '/icon/qr.svg',
   qrDownloadApp: '/qrCode/qrDowloadApp.jpeg',
   // r
   // s
   summary_LSX: '/nodata/summaryLSX.webp',
+  sideBar: '/icon/sidebar.svg',
+  search: '/icon/search.svg',
   // t
   timesvg: '/icon/time1.svg',
   // u
