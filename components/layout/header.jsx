@@ -354,6 +354,13 @@ const Header = () => {
               view: auth?.production_input?.is_view,
               name: 'Theo dõi tiến độ Lệnh Sản Xuất',
               link: '/manufacture/production-input',
+            },
+            {
+              // quét sản xuất
+              viewOwn: auth?.production_scan?.is_view_own,
+              view: auth?.production_scan?.is_view,
+              name: 'Quét sản xuất',
+              link: '/manufacture/production-scanning',
             }
           ],
         },
