@@ -90,8 +90,11 @@ const ScanOrder = ({
   const showToast = useToast();
 
   const [showChangeStageConfirm, setShowChangeStageConfirm] = useState(false);
+  const [showChangeEmployeeConfirm, setShowChangeEmployeeConfirm] =
+    useState(false);
   const [showStartConfirm, setShowStartConfirm] = useState(false);
   const [pendingRunningTimer, setPendingRunningTimer] = useState(null);
+  const [pendingEmployeeId, setPendingEmployeeId] = useState(null);
 
   const { mutate: scanOrder, isPending: isScanLoading } =
     useScanCompletedLsx();
@@ -477,6 +480,24 @@ const ScanOrder = ({
     setShowChangeStageConfirm(false);
   };
 
+  const handleConfirmChangeEmployee = () => {
+    if (!pendingEmployeeId) {
+      setShowChangeEmployeeConfirm(false);
+      return;
+    }
+
+    handlePauseTimer();
+    Cookies.set(SELECTED_EMPLOYEE_COOKIE, pendingEmployeeId, { expires: 30 });
+    onSelectEmployee(pendingEmployeeId);
+    setPendingEmployeeId(null);
+    setShowChangeEmployeeConfirm(false);
+  };
+
+  const handleCancelChangeEmployee = () => {
+    setPendingEmployeeId(null);
+    setShowChangeEmployeeConfirm(false);
+  };
+
   const handleConfirmStartWithRunning = () => {
     if (!pendingRunningTimer) return;
 
@@ -788,6 +809,19 @@ const ScanOrder = ({
   };
 
   const handleSelectEmployee = (employeeId) => {
+    const nextEmployeeId = String(employeeId);
+    const currentEmployeeId = String(selectedEmployeeId || selectedEmployee?.id || "");
+
+    if (
+      timerStatus === "running" &&
+      currentEmployeeId &&
+      nextEmployeeId !== currentEmployeeId
+    ) {
+      setPendingEmployeeId(nextEmployeeId);
+      setShowChangeEmployeeConfirm(true);
+      return;
+    }
+
     Cookies.set(SELECTED_EMPLOYEE_COOKIE, employeeId, { expires: 30 });
     onSelectEmployee(employeeId);
   };
@@ -1342,6 +1376,16 @@ const ScanOrder = ({
         save={handleConfirmStartWithRunning}
         cancel={handleCancelStartWithRunning}
         onClose={handleCancelStartWithRunning}
+      />
+
+      <PopupConfirmSimple
+        type="warning"
+        title="Thông báo"
+        subtitle="Tạm dừng công đoạn hiện tại để chuyển sang nhân viên khác"
+        isOpen={showChangeEmployeeConfirm}
+        save={handleConfirmChangeEmployee}
+        cancel={handleCancelChangeEmployee}
+        onClose={handleCancelChangeEmployee}
       />
     </div>
   );
