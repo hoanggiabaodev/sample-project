@@ -1,32 +1,24 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Cookies from "js-cookie";
 import StageSelection from "./components/StageSelection";
 import ScanOrder from "./components/ScanOrder";
-
-const finishedStages = [
-  { id: 1, name: "Dập nắp lỗ lớn" },
-  { id: 2, name: "In nắp lỗ nhỏ" },
-  { id: 3, name: "Đóng gói thành phẩm" },
-  { id: 4, name: "Xả tôn, xả lưới, xả giấy" },
-  { id: 5, name: "dán ron lỗ lớn" },
-  { id: 6, name: "Dập nắp lỗ nhỏ" },
-  { id: 7, name: "DẬP DÁN" },
-];
-
-const semiFinishedStages = [
-  { id: 101, name: "Cắt bán thành phẩm" },
-  { id: 102, name: "Gia công bán thành phẩm" },
-  { id: 103, name: "Kiểm tra bán thành phẩm" },
-];
+import { useGetListStaffs } from "@/managers/api/productions-order/comment/useGetListStaffs";
+import { useGetStages } from "./hooks/useGetStages";
 
 const COOKIE_KEY = "production_scanning";
 
 const ProductionScanning = () => {
   const [screen, setScreen] = useState("select-stage");
   const [activeTab, setActiveTab] = useState("finished");
-  const [selectedStageId, setSelectedStageId] = useState(1);
+  const [selectedStageId, setSelectedStageId] = useState(null);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
   const [orderCode, setOrderCode] = useState("");
+  const isRestoringFromCookieRef = useRef(false);
+  const previousActiveTabRef = useRef(activeTab);
+
+  const { data: finishedStagesData, isLoading: isFinishedLoading } = useGetStages(0);
+  const { data: semiFinishedStagesData, isLoading: isSemiFinishedLoading } = useGetStages(1);
+  const { data: employees } = useGetListStaffs({ enabled: screen === "scan-order" });
 
   useEffect(() => {
     const saved = Cookies.get(COOKIE_KEY);
@@ -34,8 +26,9 @@ const ProductionScanning = () => {
       try {
         const data = JSON.parse(saved);
         if (data.screen === "scan-order") {
+          isRestoringFromCookieRef.current = true;
           setActiveTab(data.activeTab || "finished");
-          setSelectedStageId(data.selectedStageId || 1);
+          setSelectedStageId(data.selectedStageId ?? null);
           setScreen("scan-order");
         }
       } catch { }
@@ -43,15 +36,46 @@ const ProductionScanning = () => {
   }, []);
 
   const stages = useMemo(() => {
-    return activeTab === "finished" ? finishedStages : semiFinishedStages;
-  }, [activeTab]);
+    if (activeTab === "finished") {
+      return finishedStagesData && finishedStagesData.length > 0
+        ? finishedStagesData
+        : [];
+    } else {
+      return semiFinishedStagesData && semiFinishedStagesData.length > 0
+        ? semiFinishedStagesData
+        : [];
+    }
+  }, [activeTab, finishedStagesData, semiFinishedStagesData]);
 
-  const selectedStage = stages.find((item) => item.id === selectedStageId);
+  useEffect(() => {
+    if (!stages || stages.length === 0) return;
+
+    const firstStageId = stages[0].id;
+    const hasSelectedStage =
+      selectedStageId !== null &&
+      stages.some((item) => String(item.id) === String(selectedStageId));
+    const activeTabChanged = previousActiveTabRef.current !== activeTab;
+
+    if (isRestoringFromCookieRef.current) {
+      if (!hasSelectedStage) {
+        setSelectedStageId(firstStageId);
+      }
+
+      isRestoringFromCookieRef.current = false;
+    } else if (activeTabChanged || !hasSelectedStage) {
+      setSelectedStageId(firstStageId);
+    }
+
+    previousActiveTabRef.current = activeTab;
+  }, [activeTab, stages, selectedStageId]);
+
+  const selectedStageRaw = stages.find((item) => String(item.id) === String(selectedStageId));
+  const selectedStage = selectedStageRaw
+    ? { ...selectedStageRaw, is_product: activeTab === "finished" ? 0 : 1 }
+    : null;
 
   const handleChangeTab = (tab) => {
     setActiveTab(tab);
-    const nextStages = tab === "finished" ? finishedStages : semiFinishedStages;
-    setSelectedStageId(nextStages?.[0]?.id ?? null);
   };
 
   const handleContinue = () => {
@@ -69,11 +93,14 @@ const ProductionScanning = () => {
     setScreen("select-stage");
   };
 
+  const isLoadingStages = activeTab === "finished" ? isFinishedLoading : isSemiFinishedLoading;
+
   if (screen === "scan-order") {
     return (
       <ScanOrder
         selectedStage={selectedStage}
         selectedEmployeeId={selectedEmployeeId}
+        employees={employees}
         orderCode={orderCode}
         onChangeOrderCode={setOrderCode}
         onSelectEmployee={setSelectedEmployeeId}
@@ -88,6 +115,7 @@ const ProductionScanning = () => {
       activeTab={activeTab}
       stages={stages}
       selectedStageId={selectedStageId}
+      isLoading={isLoadingStages}
       onChangeTab={handleChangeTab}
       onSelectStage={setSelectedStageId}
       onContinue={handleContinue}
