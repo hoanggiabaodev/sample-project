@@ -101,6 +101,7 @@ const ScanOrder = ({
 
   const inputRef = useRef(null);
   const searchInputRef = useRef(null);
+  const restoredTimerRef = useRef(null); // Track which employee+stage combo was restored
 
   // =========================
   // TIMER STATE (persisted to localStorage so reloads keep it running)
@@ -159,7 +160,19 @@ const ScanOrder = ({
   // Restore persisted timer when stage + staff available
   useEffect(() => {
     try {
-      if (!selectedStage?.id || !selectedEmployeeId) return;
+      if (!selectedStage?.id || !selectedEmployeeId) {
+        restoredTimerRef.current = null;
+        return;
+      }
+
+      const timerCombo = `${selectedStage.id}_${selectedEmployeeId}`;
+
+      // Only restore if this employee+stage combo hasn't been restored yet
+      if (restoredTimerRef.current === timerCombo) {
+        return; // Already restored for this combo, skip
+      }
+
+      restoredTimerRef.current = timerCombo;
 
       const raw = localStorage.getItem(TIMER_KEY(selectedStage.id, selectedEmployeeId));
       if (!raw) {
@@ -175,12 +188,13 @@ const ScanOrder = ({
         return;
       }
 
-      // If saved as running, compute elapsed from start_time
+      // If saved as running, compute elapsed from start_time and continue from there
       if (parsed.status === "running" && parsed.start_time) {
         const startTs = new Date(parsed.start_time).getTime();
         if (!Number.isNaN(startTs)) {
           const now = Date.now();
           const seconds = Math.floor((now - startTs) / 1000);
+          // Set elapsed to continue from where it left off
           setElapsedSeconds(seconds >= 0 ? seconds : 0);
           setTimerStatus("running");
           return;
