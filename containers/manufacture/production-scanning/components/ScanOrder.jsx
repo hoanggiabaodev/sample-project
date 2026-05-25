@@ -162,10 +162,18 @@ const ScanOrder = ({
       if (!selectedStage?.id || !selectedEmployeeId) return;
 
       const raw = localStorage.getItem(TIMER_KEY(selectedStage.id, selectedEmployeeId));
-      if (!raw) return;
+      if (!raw) {
+        setElapsedSeconds(0);
+        setTimerStatus("idle");
+        return;
+      }
 
       const parsed = JSON.parse(raw);
-      if (!parsed) return;
+      if (!parsed) {
+        setElapsedSeconds(0);
+        setTimerStatus("idle");
+        return;
+      }
 
       // If saved as running, compute elapsed from start_time
       if (parsed.status === "running" && parsed.start_time) {
@@ -191,7 +199,14 @@ const ScanOrder = ({
         setTimerStatus("ended");
         return;
       }
+
+      // Fallback: reset to idle if status is unknown
+      setElapsedSeconds(0);
+      setTimerStatus("idle");
     } catch (err) {
+      // On error, reset to idle
+      setElapsedSeconds(0);
+      setTimerStatus("idle");
     }
     // only run when selectedStage or selectedEmployee changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
