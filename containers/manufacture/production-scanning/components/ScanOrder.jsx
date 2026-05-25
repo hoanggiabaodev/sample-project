@@ -90,14 +90,18 @@ const ScanOrder = ({
   const showToast = useToast();
 
   const [showChangeStageConfirm, setShowChangeStageConfirm] = useState(false);
+  const [showChangeEmployeeConfirm, setShowChangeEmployeeConfirm] =
+    useState(false);
   const [showStartConfirm, setShowStartConfirm] = useState(false);
   const [pendingRunningTimer, setPendingRunningTimer] = useState(null);
+  const [pendingEmployeeId, setPendingEmployeeId] = useState(null);
 
   const { mutate: scanOrder, isPending: isScanLoading } =
     useScanCompletedLsx();
 
   const inputRef = useRef(null);
   const searchInputRef = useRef(null);
+  const restoredTimerRef = useRef(null); // Track which employee+stage combo was restored
 
   // =========================
   // TIMER STATE (persisted to localStorage so reloads keep it running)
@@ -156,20 +160,41 @@ const ScanOrder = ({
   // Restore persisted timer when stage + staff available
   useEffect(() => {
     try {
-      if (!selectedStage?.id || !selectedEmployeeId) return;
+      if (!selectedStage?.id || !selectedEmployeeId) {
+        restoredTimerRef.current = null;
+        return;
+      }
+
+      const timerCombo = `${selectedStage.id}_${selectedEmployeeId}`;
+
+      // Only restore if this employee+stage combo hasn't been restored yet
+      if (restoredTimerRef.current === timerCombo) {
+        return; // Already restored for this combo, skip
+      }
+
+      restoredTimerRef.current = timerCombo;
 
       const raw = localStorage.getItem(TIMER_KEY(selectedStage.id, selectedEmployeeId));
-      if (!raw) return;
+      if (!raw) {
+        setElapsedSeconds(0);
+        setTimerStatus("idle");
+        return;
+      }
 
       const parsed = JSON.parse(raw);
-      if (!parsed) return;
+      if (!parsed) {
+        setElapsedSeconds(0);
+        setTimerStatus("idle");
+        return;
+      }
 
-      // If saved as running, compute elapsed from start_time
+      // If saved as running, compute elapsed from start_time and continue from there
       if (parsed.status === "running" && parsed.start_time) {
         const startTs = new Date(parsed.start_time).getTime();
         if (!Number.isNaN(startTs)) {
           const now = Date.now();
           const seconds = Math.floor((now - startTs) / 1000);
+          // Set elapsed to continue from where it left off
           setElapsedSeconds(seconds >= 0 ? seconds : 0);
           setTimerStatus("running");
           return;
@@ -188,7 +213,14 @@ const ScanOrder = ({
         setTimerStatus("ended");
         return;
       }
+
+      // Fallback: reset to idle if status is unknown
+      setElapsedSeconds(0);
+      setTimerStatus("idle");
     } catch (err) {
+      // On error, reset to idle
+      setElapsedSeconds(0);
+      setTimerStatus("idle");
     }
     // only run when selectedStage or selectedEmployee changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -475,6 +507,24 @@ const ScanOrder = ({
 
   const handleCancelChangeStage = () => {
     setShowChangeStageConfirm(false);
+  };
+
+  const handleConfirmChangeEmployee = () => {
+    if (!pendingEmployeeId) {
+      setShowChangeEmployeeConfirm(false);
+      return;
+    }
+
+    handlePauseTimer();
+    Cookies.set(SELECTED_EMPLOYEE_COOKIE, pendingEmployeeId, { expires: 30 });
+    onSelectEmployee(pendingEmployeeId);
+    setPendingEmployeeId(null);
+    setShowChangeEmployeeConfirm(false);
+  };
+
+  const handleCancelChangeEmployee = () => {
+    setPendingEmployeeId(null);
+    setShowChangeEmployeeConfirm(false);
   };
 
   const handleConfirmStartWithRunning = () => {
@@ -788,6 +838,19 @@ const ScanOrder = ({
   };
 
   const handleSelectEmployee = (employeeId) => {
+    const nextEmployeeId = String(employeeId);
+    const currentEmployeeId = String(selectedEmployeeId || selectedEmployee?.id || "");
+
+    if (
+      timerStatus === "running" &&
+      currentEmployeeId &&
+      nextEmployeeId !== currentEmployeeId
+    ) {
+      setPendingEmployeeId(nextEmployeeId);
+      setShowChangeEmployeeConfirm(true);
+      return;
+    }
+
     Cookies.set(SELECTED_EMPLOYEE_COOKIE, employeeId, { expires: 30 });
     onSelectEmployee(employeeId);
   };
@@ -1342,6 +1405,16 @@ const ScanOrder = ({
         save={handleConfirmStartWithRunning}
         cancel={handleCancelStartWithRunning}
         onClose={handleCancelStartWithRunning}
+      />
+
+      <PopupConfirmSimple
+        type="warning"
+        title="Thông báo"
+        subtitle="Tạm dừng công đoạn hiện tại để chuyển sang nhân viên khác"
+        isOpen={showChangeEmployeeConfirm}
+        save={handleConfirmChangeEmployee}
+        cancel={handleCancelChangeEmployee}
+        onClose={handleCancelChangeEmployee}
       />
     </div>
   );
