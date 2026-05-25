@@ -190,108 +190,108 @@ const apiProductionsOrders = {
     // api lưu hoàn thành
     async apiHandlingFinishedStagesFetch(data, opts = {}) {
         const {
-          debug = true,
-          timeoutMs = 60000,
+            debug = true,
+            timeoutMs = 60000,
         } = opts;
-      
+
         const urlParams = new URLSearchParams(window.location.search);
         const tokenFMRP = urlParams.get('tokenFMRP');
         const databaseappFMRP = urlParams.get('databaseappFMRP');
-      
+
         let token = '';
         let databaseApp = '';
-      
-        try { token = Cookies.get('tokenFMRP') ?? tokenFMRP ?? ''; } catch (_) {}
-        try { databaseApp = Cookies.get('databaseappFMRP') ?? databaseappFMRP ?? ''; } catch (_) {}
-      
+
+        try { token = Cookies.get('tokenFMRP') ?? tokenFMRP ?? ''; } catch (_) { }
+        try { databaseApp = Cookies.get('databaseappFMRP') ?? databaseappFMRP ?? ''; } catch (_) { }
+
         const headers = {
-          Authorization: `Bearer ${token}`,
-          'x-api-key': databaseApp,
-        //   'databaseapp': databaseApp,
-          // LƯU Ý: browser tự set Content-Type cho FormData
+            Authorization: `Bearer ${token}`,
+            'x-api-key': databaseApp,
+            //   'databaseapp': databaseApp,
+            // LƯU Ý: browser tự set Content-Type cho FormData
         };
-      
+
         const baseURL = process.env.NEXT_PUBLIC_URL_API || '';
         const url = `${baseURL}/api_web/api_manufactures/handlingFinishedStages`;
-      
+
         // "trace-time" tương đương: log theo timestamp + đo timing
         const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
         const t0 = now();
         const trace = (...args) => debug && console.log(`[trace +${(now() - t0).toFixed(1)}ms]`, ...args);
-      
+
         // Tránh pending vô hạn
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(new Error(`Timeout after ${timeoutMs}ms`)), timeoutMs);
-      
+
         try {
-          trace('POST', url);
-          trace('headers', { ...headers, Authorization: 'Bearer ***' });
-          trace('body(FormData)?', data instanceof FormData);
-      
-          const response = await fetch(url, {
-            method: 'POST',
-            headers,
-            body: data,
-            credentials: 'omit',
-            signal: controller.signal,
-          });
-      
-          trace('response status', response.status, response.statusText);
-      
-          // Dump response headers (gần giống curl -v)
-          if (debug) {
-            const h = {};
-            response.headers.forEach((v, k) => (h[k] = v));
-            trace('response headers', h);
-          }
-      
-          // Parse JSON
-          const responseData = await response.json().catch(() => ({}));
-          trace('response json keys', responseData && typeof responseData === 'object' ? Object.keys(responseData) : responseData);
-      
-          // Đo protocol thực tế (h2/h3/http1.1) + timing breakdown
-          // (không ép được --http1.1, nhưng biết nó đang chạy protocol gì)
-          try {
-            const entries = performance.getEntriesByName(url);
-            const e = entries && entries.length ? entries[entries.length - 1] : null;
-            if (e) {
-              trace('net nextHopProtocol', e.nextHopProtocol); // h2 / h3 / http/1.1 ...
-              trace('timing(ms)', {
-                dns: e.domainLookupEnd - e.domainLookupStart,
-                tcp: e.connectEnd - e.connectStart,
-                ssl: e.secureConnectionStart ? (e.connectEnd - e.secureConnectionStart) : 0,
-                ttfb: e.responseStart - e.requestStart,
-                download: e.responseEnd - e.responseStart,
-                total: e.duration,
-              });
-            } else {
-              trace('net timing: no performance entry (check Timing-Allow-Origin on server)');
+            trace('POST', url);
+            trace('headers', { ...headers, Authorization: 'Bearer ***' });
+            trace('body(FormData)?', data instanceof FormData);
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers,
+                body: data,
+                credentials: 'omit',
+                signal: controller.signal,
+            });
+
+            trace('response status', response.status, response.statusText);
+
+            // Dump response headers (gần giống curl -v)
+            if (debug) {
+                const h = {};
+                response.headers.forEach((v, k) => (h[k] = v));
+                trace('response headers', h);
             }
-          } catch (err) {
-            trace('net timing error', err);
-          }
-      
-          if (!response.ok) {
-            const status = response.status;
-            const message = responseData?.message || 'An error occurred';
-      
-            const error = new Error(message);
-            error.response = { status, data: responseData };
-      
-            if (status === 403) setTimeout(() => (window.location.href = '/error/403'), 1500);
-            else if (status === 404) window.location.href = '/error/404';
-      
-            throw error;
-          }
-      
-          return responseData;
+
+            // Parse JSON
+            const responseData = await response.json().catch(() => ({}));
+            trace('response json keys', responseData && typeof responseData === 'object' ? Object.keys(responseData) : responseData);
+
+            // Đo protocol thực tế (h2/h3/http1.1) + timing breakdown
+            // (không ép được --http1.1, nhưng biết nó đang chạy protocol gì)
+            try {
+                const entries = performance.getEntriesByName(url);
+                const e = entries && entries.length ? entries[entries.length - 1] : null;
+                if (e) {
+                    trace('net nextHopProtocol', e.nextHopProtocol); // h2 / h3 / http/1.1 ...
+                    trace('timing(ms)', {
+                        dns: e.domainLookupEnd - e.domainLookupStart,
+                        tcp: e.connectEnd - e.connectStart,
+                        ssl: e.secureConnectionStart ? (e.connectEnd - e.secureConnectionStart) : 0,
+                        ttfb: e.responseStart - e.requestStart,
+                        download: e.responseEnd - e.responseStart,
+                        total: e.duration,
+                    });
+                } else {
+                    trace('net timing: no performance entry (check Timing-Allow-Origin on server)');
+                }
+            } catch (err) {
+                trace('net timing error', err);
+            }
+
+            if (!response.ok) {
+                const status = response.status;
+                const message = responseData?.message || 'An error occurred';
+
+                const error = new Error(message);
+                error.response = { status, data: responseData };
+
+                if (status === 403) setTimeout(() => (window.location.href = '/error/403'), 1500);
+                else if (status === 404) window.location.href = '/error/404';
+
+                throw error;
+            }
+
+            return responseData;
         } catch (error) {
-          trace('ERROR', error);
-          throw error;
+            trace('ERROR', error);
+            throw error;
         } finally {
-          clearTimeout(timer);
+            clearTimeout(timer);
         }
-      },
+    },
 
     async apiHandlingFinishedStages(data) {
         const response = await axiosCustom('POST', `/api_web/api_manufactures/handlingFinishedStages`, data);
@@ -301,49 +301,49 @@ const apiProductionsOrders = {
         const urlParams = new URLSearchParams(window.location.search);
         const tokenFMRP = urlParams.get('tokenFMRP');
         const databaseappFMRP = urlParams.get('databaseappFMRP');
-        
+
         let token = '';
         let databaseApp = '';
-        
-        try { 
-            token = Cookies.get('tokenFMRP') ?? tokenFMRP ?? ''; 
-        } catch (_) {}
-        
-        try { 
-            databaseApp = Cookies.get('databaseappFMRP') ?? databaseappFMRP ?? ''; 
-        } catch (_) {}
-        
+
+        try {
+            token = Cookies.get('tokenFMRP') ?? tokenFMRP ?? '';
+        } catch (_) { }
+
+        try {
+            databaseApp = Cookies.get('databaseappFMRP') ?? databaseappFMRP ?? '';
+        } catch (_) { }
+
         const baseURL = process.env.NEXT_PUBLIC_URL_API || '';
         const url = `${baseURL}/api_web/api_manufactures/handlingFinishedStages`;
-        
+
         const headers = {
             Authorization: `Bearer ${token}`,
             'x-api-key': databaseApp,
             // 'databaseapp': databaseApp,
             // LƯU Ý: Không set Content-Type cho FormData, browser sẽ tự động set với boundary
         };
-        
+
         const response = await fetch(url, {
             method: 'POST',
             headers,
             body: data, // FormData
             credentials: 'omit',
         });
-        
+
         if (!response.ok) {
             const status = response.status;
             const responseData = await response.json().catch(() => ({}));
             const message = responseData?.message || 'An error occurred';
-            
+
             const error = new Error(message);
             error.response = { status, data: responseData };
-            
+
             if (status === 403) setTimeout(() => (window.location.href = '/error/403'), 1500);
             else if (status === 404) window.location.href = '/error/404';
-            
+
             throw error;
         }
-        
+
         const responseData = await response.json();
         return responseData;
     },
@@ -430,7 +430,7 @@ const apiProductionsOrders = {
         const response = await axiosCustom('POST', `/api_web/suggest-exporting/list-sug-po`, data);
         return response.data;
     },
-    
+
     // Lưu nguyên vật liệu xuất thêm
     async apiSaveSuggestExporting(data) {
         const response = await axiosCustom('POST', `/api_web/suggest-exporting/save`, data);
@@ -438,20 +438,20 @@ const apiProductionsOrders = {
     },
 
     // Lấy danh sách nguyên liệu bổ sung
-     async apiLookupMaterialsVariant(data) {
+    async apiLookupMaterialsVariant(data) {
         const response = await axiosCustom('GET', `/api_web/product-materials/lookup-variant`, data);
         return response.data;
     },
 
     // Lấy danh sách nguyên liệu bổ sung
     async apiLookupWarehouses(data) {
-        const response = await axiosCustom('POST', `/api_web/warehouses/lookup`, {data : data});
+        const response = await axiosCustom('POST', `/api_web/warehouses/lookup`, { data: data });
         return response.data;
     },
 
     // Lấy danh sách nguyên liệu thu hồi
     async apiMaterialsRecall(data) {
-        const response = await axiosCustom('POST', `/api_web/purchase-internal/list-sug-pi`, {data : data});
+        const response = await axiosCustom('POST', `/api_web/purchase-internal/list-sug-pi`, { data: data });
         return response.data;
     },
 
@@ -472,7 +472,7 @@ const apiProductionsOrders = {
         const response = await axiosCustom('POST', `/api_web/transfer-warehouse/save-recovery`, data);
         return response.data;
     },
-    
+
     /**
      * Save Production Order Managers API
      * @description Save list of responsible persons (managers) for a production order
@@ -591,6 +591,24 @@ const apiProductionsOrders = {
     },
     async apiGetHistoryTimers(data) {
         const response = await axiosCustom('POST', `/api_web/production-input-timesheets/history-timers`, { data });
+        return response.data;
+    },
+
+    // API quét đơn hàng trong công đoạn sản xuất
+    async apiScanCompletedLsx(payload) {
+        const response = await axiosCustom('POST', `/api_web/scan-completed-lsx/scan`, { data: payload });
+        return response.data;
+    },
+
+    // API lấy danh sách lịch sử quét đơn hàng
+    async apiScanCompletedLsxHistory(filters = {}) {
+        const response = await axiosCustom('POST', `/api_web/scan-completed-lsx/history`, { data: filters });
+        return response.data;
+    },
+
+    // API đếm số đơn quét của nhân viên
+    async apiScanCompletedLsxCountHistory(payload) {
+        const response = await axiosCustom('POST', `/api_web/scan-completed-lsx/count-history`, { data: payload });
         return response.data;
     },
 }

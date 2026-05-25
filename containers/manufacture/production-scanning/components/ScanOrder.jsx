@@ -13,7 +13,6 @@ import moment from "moment";
 import { formatMoment } from "@/utils/helpers/formatMoment";
 
 const SELECTED_EMPLOYEE_COOKIE = "scan_selected_employee_id";
-
 const normalizeSearchText = (value = "") =>
   value
     .toString()
@@ -64,6 +63,7 @@ const ScanOrder = ({
   const { mutate: scanOrder, isPending: isScanLoading } = useScanCompletedLsx();
 
   const inputRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const todayStart = useMemo(() => {
     return moment().startOf("day").format("DD/MM/YYYY");
@@ -260,6 +260,14 @@ const ScanOrder = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (sidebarOpen && searchInputRef.current) {
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 0);
+    }
+  }, [sidebarOpen]);
+
   const handleScanOrder = (code) => {
     if (!code?.trim() || !selectedStage?.id) return;
 
@@ -427,8 +435,8 @@ const ScanOrder = ({
                 <div className="flex items-center justify-center h-full min-h-[300px]">
                   <div className="text-center flex flex-col items-center">
                     <Image
-                      src={IMAGES.logoPTGrow}
-                      alt="PT Grow"
+                      src={IMAGES.logoViethung}
+                      alt="Viet Hung"
                       width={64}
                       height={64}
                       className="mb-4"
@@ -527,7 +535,18 @@ const ScanOrder = ({
                     );
                   })}
 
-                  {/* infinite load triggered by scroll handler */}
+                  {isLoadingMore ? (
+                    <div className="flex items-center justify-center gap-3 py-4 text-[14px] font-medium text-[#66748A]">
+                      <span className="h-4 w-4 rounded-full border-2 border-[#B9C8DC] border-t-[#2463D8] animate-spin" />
+                      <span>Đang tải thêm dữ liệu...</span>
+                    </div>
+                  ) : null}
+
+                  {hasMoreHistory && !isLoadingMore ? (
+                    <div className="py-3 text-center text-[12px] font-medium text-[#9AA8BE]">
+                      Kéo xuống để tải thêm
+                    </div>
+                  ) : null}
 
                 </div>
               ) : (
@@ -595,6 +614,7 @@ const ScanOrder = ({
           {sidebarOpen ? (
             <div className="h-[42px] flex mb-4 shrink-0">
               <input
+                ref={searchInputRef}
                 placeholder="Tìm nhân viên"
                 value={searchEmployee}
                 onChange={(e) => setSearchEmployee(e.target.value)}
@@ -613,6 +633,7 @@ const ScanOrder = ({
           ) : (
             <button
               type="button"
+              onClick={() => setSidebarOpen(true)}
               className="w-[56px] h-[56px] mx-auto mb-4 rounded-[12px] bg-[#0F4AA2] text-white flex items-center justify-center text-xl shrink-0"
             >
               <Image
