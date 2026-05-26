@@ -1,9 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import apiProductionScanning from '@/Api/apiManufacture/manufacture/productionScanning/apiProductionScanning';
+import { FORMAT_MOMENT } from '@/constants/formatDate/formatDate';
+import useFeature from '@/hooks/useConfigFeature';
+import { formatMoment } from '@/utils/helpers/formatMoment';
 import { v4 as uuidv4 } from 'uuid';
 
-const toFormData = (payload = {}) => {
+const toFormData = (payload = {}, featureFlags = {}) => {
     const formData = new FormData();
+    const { dataMaterialExpiry, dataProductExpiry, dataProductSerial } = featureFlags;
     const objectData = payload?.objectData || {};
     const dataTableProducts = objectData?.dataTableProducts?.data?.items || [];
     const dataTableBom = objectData?.dataTableBom?.data?.boms || [];
@@ -67,6 +71,28 @@ const toFormData = (payload = {}) => {
         formData.append(`items[${index}][final_stage]`, element?.final_stage ?? '');
         formData.append(`items[${index}][item_variation_id]`, element?.item_variation_id ?? '');
         formData.append(`items[${index}][price_stage]`, element?.price_stage ?? '');
+
+        if (element?.final_stage == 1) {
+            if (dataMaterialExpiry?.is_enable === '1' || dataProductExpiry?.is_enable === '1') {
+                formData.append(`items[${index}][lot]`, element?.lot ?? '');
+                formData.append(
+                    `items[${index}][date_expiration]`,
+                    formatMoment(element?.date, FORMAT_MOMENT.DATE_SLASH_LONG) ?? ''
+                );
+            }
+
+            if (dataProductSerial?.is_enable === '1') {
+                for (let serialIndex = 0; serialIndex < (element?.serial?.length || 0); serialIndex++) {
+                    const elementSerial = element?.serial[serialIndex];
+                    formData.append(`items[${index}][serial_quantity][${serialIndex}]`, elementSerial?.value ?? '');
+                }
+
+                for (let serialErrorIndex = 0; serialErrorIndex < (element?.serialError?.length || 0); serialErrorIndex++) {
+                    const elementSerialError = element?.serialError[serialErrorIndex];
+                    formData.append(`items[${index}][serial_quantity_error][${serialErrorIndex}]`, elementSerialError?.value ?? '');
+                }
+            }
+        }
 
         errorTags.forEach((tag, tagIndex) => {
             if (tag !== undefined && tag !== null) {
@@ -134,9 +160,11 @@ const toFormData = (payload = {}) => {
  * });
  */
 export const useHandlingFinishedStages = () => {
+    const featureFlags = useFeature();
+
     return useMutation({
         mutationFn: async (payload) => {
-            const response = await apiProductionScanning.apiHandlingFinishedStages(toFormData(payload));
+            const response = await apiProductionScanning.apiHandlingFinishedStages(toFormData(payload, featureFlags));
             return response;
         },
     });
