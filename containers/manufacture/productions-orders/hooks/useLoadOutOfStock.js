@@ -13,10 +13,11 @@ export const useLoadOutOfStock = () => {
         const formData = new FormData();
 
         formData.append("is_product", data?.object?.isProduct ?? "");
+        formData.append("branch_id", data?.object?.branch_id ?? data?.branch_id ?? "");
 
         // if (data?.object?.isProduct == 0) {
         formData.append("stage_id", data?.object?.activeStep?.item?.stage_id ?? "");
-        formData.append("po_id", data?.object?.poId ?? "");
+        formData.append("po_id", data?.object?.po_id ?? data?.object?.poId ?? data?.po_id ?? "");
         formData.append("pp_id", data?.items[0]?.pp_id ?? "");
 
         // }
