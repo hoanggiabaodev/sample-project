@@ -12,8 +12,11 @@ import { useStartTimer } from "@/managers/api/production-scanning/useStartTimer"
 import { usePauseTimer } from "@/managers/api/production-scanning/usePauseTimer";
 import { useResumeTimer } from "@/managers/api/production-scanning/useResumeTimer";
 import { useEndTimer } from "@/managers/api/production-scanning/useEndTimer";
+import { useCurrentTimer } from "@/managers/api/production-scanning/useCurrentTimer";
+import { useActiveStages } from "@/managers/api/production-scanning/useActiveStages";
 import useToast from "@/hooks/useToast";
 import PopupConfirmSimple from "@/components/UI/popupConfim/popupConfirmSimple";
+import PopupCompleteOrder from "./PopupCompleteOrder";
 import moment from "moment";
 import { formatMoment } from "@/utils/helpers/formatMoment";
 
@@ -92,153 +95,405 @@ const ScanOrder = ({
   const [showChangeStageConfirm, setShowChangeStageConfirm] = useState(false);
   const [showChangeEmployeeConfirm, setShowChangeEmployeeConfirm] =
     useState(false);
-  const [showStartConfirm, setShowStartConfirm] = useState(false);
-  const [pendingRunningTimer, setPendingRunningTimer] = useState(null);
   const [pendingEmployeeId, setPendingEmployeeId] = useState(null);
 
   const { mutate: scanOrder, isPending: isScanLoading } =
     useScanCompletedLsx();
 
+  const [showPopupComplete, setShowPopupComplete] = useState(false);
+  const [activeStagesData, setActiveStagesData] = useState(null);
+  const [stageIdForPopup, setStageIdForPopup] = useState(null);
+  const [historyIdForPopup, setHistoryIdForPopup] = useState(null);
+
   const inputRef = useRef(null);
   const searchInputRef = useRef(null);
-  const restoredTimerRef = useRef(null); // Track which employee+stage combo was restored
+  const currentTimerIdRef = useRef(null);
+  const previousTimerScopeRef = useRef("");
+  const currentTimerScopeRef = useRef("");
+  const isOptimisticRunningRef = useRef(false);
+  const timerStateCacheRef = useRef({});
+
+  /**
+   * null | "starting" | "pausing" | "resuming" | "ending"
+   * Dùng để tránh race condition giữa local timer, pause/resume API và current-timer sync.
+   */
+  const timerActionRef = useRef(null);
+  const pauseSnapshotRef = useRef(null);
+  const elapsedSecondsRef = useRef(0);
+  const pauseLockUntilRef = useRef(0);
 
   // =========================
-  // TIMER STATE (persisted to localStorage so reloads keep it running)
+  // TIMER STATE
   // =========================
   const [timerStatus, setTimerStatus] = useState("idle");
   // idle | running | paused | ended
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [currentTimerDataState, setCurrentTimerDataState] = useState(null);
+  const [isCurrentTimerLoading, setIsCurrentTimerLoading] = useState(false);
 
-  const { mutate: startTimerMutate } = useStartTimer();
-  const { mutate: pauseTimerMutate } = usePauseTimer();
-  const { mutate: resumeTimerMutate } = useResumeTimer();
-  const { mutate: endTimerMutate } = useEndTimer();
+  useEffect(() => {
+    elapsedSecondsRef.current = elapsedSeconds;
+  }, [elapsedSeconds]);
 
-  const TIMER_KEY = (stageId, staffId) => `production_timer_${stageId}_${staffId}`;
+  const { mutate: startTimerMutate, isPending: isStartLoading } =
+    useStartTimer();
+  const { mutate: pauseTimerMutate, isPending: isPauseLoading } =
+    usePauseTimer();
+  const { mutate: resumeTimerMutate, isPending: isResumeLoading } =
+    useResumeTimer();
+  const { mutate: endTimerMutate, isPending: isEndLoading } = useEndTimer();
+  const { mutateAsync: activeStagesMutate } = useActiveStages();
 
-  const findRunningTimerInStorage = () => {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith("production_timer_")) {
-        try {
-          const value = JSON.parse(localStorage.getItem(key));
-          if (
-            value?.status === "running" &&
-            String(value?.stage_id) !== String(selectedStage?.id)
-          ) {
-            return value;
-          }
-        } catch (e) { }
+  const {
+    data: currentTimerResponse,
+    refetch: refetchCurrentTimer,
+    isFetching: isCurrentTimerFetching,
+  } =
+    useCurrentTimer(
+      {
+        staff_id: Number(selectedEmployeeId),
+        stage_id: Number(selectedStage?.id),
+      },
+      {
+        enabled: Boolean(selectedStage?.id && selectedEmployeeId),
+        refetchOnWindowFocus: false,
       }
+    );
+
+  const currentTimerScopeKey = `${selectedStage?.id ?? ""}:${selectedEmployeeId ?? ""}`;
+
+  useEffect(() => {
+    currentTimerScopeRef.current = currentTimerScopeKey;
+  }, [currentTimerScopeKey]);
+
+  useEffect(() => {
+    if (!selectedStage?.id || !selectedEmployeeId) {
+      setIsCurrentTimerLoading(false);
+      return;
     }
-    return null;
+
+    if (previousTimerScopeRef.current === currentTimerScopeKey) {
+      return;
+    }
+
+    previousTimerScopeRef.current = currentTimerScopeKey;
+    setIsCurrentTimerLoading(true);
+
+    const cachedTimerState = timerStateCacheRef.current[currentTimerScopeKey];
+
+    if (cachedTimerState) {
+      currentTimerIdRef.current = cachedTimerState.timerId ?? null;
+      isOptimisticRunningRef.current = false;
+      timerActionRef.current = null;
+      pauseSnapshotRef.current =
+        cachedTimerState.timerStatus === "paused"
+          ? cachedTimerState.elapsedSeconds
+          : null;
+      setElapsedSeconds(cachedTimerState.elapsedSeconds ?? 0);
+      setCurrentTimerDataState(cachedTimerState.timerData ?? null);
+      setTimerStatus(cachedTimerState.timerStatus || "idle");
+      return;
+    }
+
+    currentTimerIdRef.current = null;
+    isOptimisticRunningRef.current = false;
+    timerActionRef.current = null;
+    pauseSnapshotRef.current = null;
+    pauseLockUntilRef.current = 0;
+    setElapsedSeconds(0);
+    setCurrentTimerDataState(null);
+    setTimerStatus("idle");
+
+  }, [currentTimerScopeKey, selectedStage?.id, selectedEmployeeId]);
+
+  const syncCurrentTimer = (delayMs = 0) => {
+    const runSync = () => {
+      refetchCurrentTimer();
+    };
+
+    if (delayMs > 0) {
+      setTimeout(runSync, delayMs);
+      return;
+    }
+
+    runSync();
   };
 
-  // local interval handling
+  const getCurrentTimerData = (response) => {
+    const data = response?.data?.data ?? response?.data ?? response;
+
+    if (data?.timer && typeof data.timer === "object") {
+      return data.timer;
+    }
+
+    if (Array.isArray(data)) {
+      return data[0] || null;
+    }
+
+    return data && typeof data === "object" ? data : null;
+  };
+
+  const parseNumberOrNull = (value) => {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
+  };
+
+  const parseDateToMs = (value) => {
+    if (!value) return null;
+
+    const ts = new Date(value).getTime();
+
+    return Number.isNaN(ts) ? null : ts;
+  };
+
+  const getServerElapsedSeconds = (timerData) => {
+    const value =
+      parseNumberOrNull(timerData?.current_working_time) ??
+      parseNumberOrNull(timerData?.working_time) ??
+      parseNumberOrNull(timerData?.total_time) ??
+      parseNumberOrNull(timerData?.elapsed) ??
+      parseNumberOrNull(timerData?.total_seconds);
+
+    return value !== null ? Math.max(0, Math.floor(value)) : null;
+  };
+
+  const resolveTimerStatus = (timerData) => {
+    const explicitStatus = String(timerData?.status || "").toLowerCase();
+
+    if (["1", "running"].includes(explicitStatus)) {
+      return "running";
+    }
+
+    if (["2", "paused"].includes(explicitStatus)) {
+      return "paused";
+    }
+
+    if (["3", "ended"].includes(explicitStatus)) {
+      return "ended";
+    }
+
+    if (["0", "idle"].includes(explicitStatus)) {
+      return "idle";
+    }
+
+    if (["running", "paused", "ended", "idle"].includes(explicitStatus)) {
+      return explicitStatus;
+    }
+
+    if (timerData?.end_time || timerData?.ended_at) {
+      return "ended";
+    }
+
+    if (
+      timerData?.paused_at ||
+      timerData?.pause_time ||
+      Number(timerData?.is_pause) === 1 ||
+      Number(timerData?.is_paused) === 1
+    ) {
+      return "paused";
+    }
+
+    if (timerData?.start_time || timerData?.started_at) {
+      return "running";
+    }
+
+    return "idle";
+  };
+
+  const resolveElapsedSeconds = (timerData, status) => {
+    const serverElapsed = getServerElapsedSeconds(timerData);
+
+    if (status !== "running") {
+      return serverElapsed ?? 0;
+    }
+
+    const resumedAtMs = parseDateToMs(
+      timerData?.resume_time ||
+      timerData?.resumed_at ||
+      timerData?.last_resumed_at
+    );
+
+    if (serverElapsed !== null && resumedAtMs !== null) {
+      return Math.max(
+        0,
+        Math.floor(serverElapsed + (Date.now() - resumedAtMs) / 1000)
+      );
+    }
+
+    if (serverElapsed !== null) {
+      return serverElapsed;
+    }
+
+    const startMs = parseDateToMs(
+      timerData?.start_time || timerData?.started_at
+    );
+
+    if (startMs !== null) {
+      return Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+    }
+
+    return 0;
+  };
+
+  // Local interval handling
   useEffect(() => {
     if (timerStatus !== "running") return;
 
     const interval = setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
+      setElapsedSeconds((prev) => {
+        /**
+         * Nếu vừa bấm tạm dừng, khóa ngay không cho tick pending cộng thêm.
+         */
+        if (timerActionRef.current === "pausing") {
+          return prev;
+        }
+
+        return prev + 1;
+      });
     }, 1000);
 
     return () => clearInterval(interval);
   }, [timerStatus]);
 
   const formatTimer = (seconds) => {
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
+    const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
+    const hrs = Math.floor(safeSeconds / 3600);
+    const mins = Math.floor((safeSeconds % 3600) / 60);
+    const secs = safeSeconds % 60;
 
     return [hrs, mins, secs]
       .map((item) => String(item).padStart(2, "0"))
       .join(":");
   };
 
-  // Restore persisted timer when stage + staff available
+  // Đồng bộ timer state theo API current-timer
   useEffect(() => {
-    try {
-      if (!selectedStage?.id || !selectedEmployeeId) {
-        restoredTimerRef.current = null;
-        return;
-      }
-
-      const timerCombo = `${selectedStage.id}_${selectedEmployeeId}`;
-
-      // Only restore if this employee+stage combo hasn't been restored yet
-      if (restoredTimerRef.current === timerCombo) {
-        return; // Already restored for this combo, skip
-      }
-
-      restoredTimerRef.current = timerCombo;
-
-      const raw = localStorage.getItem(TIMER_KEY(selectedStage.id, selectedEmployeeId));
-      if (!raw) {
-        setElapsedSeconds(0);
-        setTimerStatus("idle");
-        return;
-      }
-
-      const parsed = JSON.parse(raw);
-      if (!parsed) {
-        setElapsedSeconds(0);
-        setTimerStatus("idle");
-        return;
-      }
-
-      // If saved as running, compute elapsed from start_time and continue from there
-      if (parsed.status === "running" && parsed.start_time) {
-        const startTs = new Date(parsed.start_time).getTime();
-        if (!Number.isNaN(startTs)) {
-          const now = Date.now();
-          const seconds = Math.floor((now - startTs) / 1000);
-          // Set elapsed to continue from where it left off
-          setElapsedSeconds(seconds >= 0 ? seconds : 0);
-          setTimerStatus("running");
-          return;
-        }
-      }
-
-      // If paused, restore saved elapsed
-      if (parsed.status === "paused" && typeof parsed.elapsed === "number") {
-        setElapsedSeconds(parsed.elapsed);
-        setTimerStatus("paused");
-        return;
-      }
-
-      if (parsed.status === "ended") {
-        setElapsedSeconds(parsed.elapsed ?? 0);
-        setTimerStatus("ended");
-        return;
-      }
-
-      // Fallback: reset to idle if status is unknown
+    if (!selectedStage?.id || !selectedEmployeeId) {
+      setIsCurrentTimerLoading(false);
+      currentTimerIdRef.current = null;
+      isOptimisticRunningRef.current = false;
+      timerActionRef.current = null;
+      pauseSnapshotRef.current = null;
+      pauseLockUntilRef.current = 0;
       setElapsedSeconds(0);
+      setCurrentTimerDataState(null);
       setTimerStatus("idle");
-    } catch (err) {
-      // On error, reset to idle
-      setElapsedSeconds(0);
-      setTimerStatus("idle");
+      return;
     }
-    // only run when selectedStage or selectedEmployee changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedStage?.id, selectedEmployeeId]);
 
-  const persistTimer = (obj) => {
-    try {
-      if (!selectedStage?.id || !selectedEmployeeId) return;
-      localStorage.setItem(TIMER_KEY(selectedStage.id, selectedEmployeeId), JSON.stringify(obj));
-    } catch (err) { }
-  };
+    if (isCurrentTimerLoading && isCurrentTimerFetching) {
+      return;
+    }
 
-  const clearPersistedTimer = () => {
-    try {
-      if (!selectedStage?.id || !selectedEmployeeId) return;
-      localStorage.removeItem(TIMER_KEY(selectedStage.id, selectedEmployeeId));
-    } catch (err) { }
-  };
+    const timerData = getCurrentTimerData(currentTimerResponse);
+
+    if (!timerData) {
+      if (isOptimisticRunningRef.current && timerStatus === "running") {
+        return;
+      }
+
+      timerStateCacheRef.current[currentTimerScopeKey] = {
+        timerStatus: "idle",
+        elapsedSeconds: 0,
+        timerId: null,
+        timerData: null,
+      };
+
+      currentTimerIdRef.current = null;
+      isOptimisticRunningRef.current = false;
+      timerActionRef.current = null;
+      pauseSnapshotRef.current = null;
+      pauseLockUntilRef.current = 0;
+      setIsCurrentTimerLoading(false);
+      setElapsedSeconds(0);
+      setCurrentTimerDataState(null);
+      setTimerStatus("idle");
+      return;
+    }
+
+    const timerId =
+      parseNumberOrNull(timerData?.id) ?? parseNumberOrNull(timerData?.timer_id);
+
+    currentTimerIdRef.current = timerId;
+
+    const status = resolveTimerStatus(timerData);
+    const elapsed = resolveElapsedSeconds(timerData, status);
+
+    /**
+     * Khi vừa bấm pause, tuyệt đối không cho current-timer stale đổi UI về running.
+     */
+    if (timerActionRef.current === "pausing") {
+      setTimerStatus("paused");
+      setElapsedSeconds((prev) => {
+        const snapshot = pauseSnapshotRef.current ?? prev;
+        const next = Math.max(prev, snapshot, elapsed);
+        elapsedSecondsRef.current = next;
+        return next;
+      });
+      setCurrentTimerDataState(timerData);
+      return;
+    }
+
+    /**
+     * Sau khi pause success, khóa ngắn để tránh response current-timer cũ làm chạy lại.
+     */
+    if (Date.now() < pauseLockUntilRef.current && status === "running") {
+      setTimerStatus("paused");
+      setCurrentTimerDataState(timerData);
+      return;
+    }
+
+    if (isOptimisticRunningRef.current && status !== "running") {
+      return;
+    }
+
+    isOptimisticRunningRef.current = false;
+    setTimerStatus(status);
+    setIsCurrentTimerLoading(false);
+
+    setElapsedSeconds((prev) => {
+      /**
+       * Khi đang bấm pause:
+       * local đang 26s, server có thể trả 24s do xử lý chậm/lệch.
+       * Không cho UI bị tụt xuống.
+       */
+      if (timerActionRef.current === "pausing") {
+        const snapshot = pauseSnapshotRef.current ?? prev;
+        const next = Math.max(prev, snapshot, elapsed);
+        elapsedSecondsRef.current = next;
+        return next;
+      }
+
+      /**
+       * Khi đã paused, current-timer sync không được làm số giây tụt lùi.
+       */
+      if (status === "paused") {
+        const next = Math.max(prev, elapsed);
+        elapsedSecondsRef.current = next;
+        return next;
+      }
+
+      elapsedSecondsRef.current = elapsed;
+      return elapsed;
+    });
+
+    setCurrentTimerDataState(timerData);
+
+    timerStateCacheRef.current[currentTimerScopeKey] = {
+      timerStatus: status,
+      elapsedSeconds: elapsedSecondsRef.current,
+      timerId,
+      timerData,
+    };
+  }, [
+    currentTimerResponse,
+    isCurrentTimerFetching,
+    isCurrentTimerLoading,
+    selectedStage?.id,
+    selectedEmployeeId,
+    timerStatus,
+  ]);
 
   const doStartTimer = () => {
     const stageId = selectedStage?.id;
@@ -254,17 +509,30 @@ const ScanOrder = ({
       staff_id: Number(staffId),
     };
 
+    timerActionRef.current = "starting";
+
     startTimerMutate(payload, {
       onSuccess: (res) => {
-        const id = res?.data?.id ?? res?.data?.data?.id ?? res?.data?.timer_id ?? res?.id ?? null;
-        const start_time = res?.data?.start_time ?? res?.data?.data?.start_time ?? new Date().toISOString();
+        const responseData = res?.data?.data || res?.data || res || {};
+        const id = responseData?.id ?? responseData?.timer_id ?? null;
+
+        currentTimerIdRef.current = parseNumberOrNull(id);
+        isOptimisticRunningRef.current = true;
+        timerActionRef.current = null;
+        pauseSnapshotRef.current = null;
         setElapsedSeconds(0);
         setTimerStatus("running");
-        persistTimer({ id, start_time, status: "running", stage_id: Number(stageId), staff_id: Number(staffId) });
+        syncCurrentTimer(700);
       },
       onError: (err) => {
-        showToast("error", err?.response?.data?.message || "Bắt đầu bấm giờ thất bại");
-      }
+        isOptimisticRunningRef.current = false;
+        timerActionRef.current = null;
+
+        showToast(
+          "error",
+          err?.response?.data?.message || "Bắt đầu bấm giờ thất bại"
+        );
+      },
     });
   };
 
@@ -274,233 +542,219 @@ const ScanOrder = ({
       return;
     }
 
-    const runningTimer = findRunningTimerInStorage();
-    if (runningTimer) {
-      setPendingRunningTimer(runningTimer);
-      setShowStartConfirm(true);
-      return;
-    }
-
     doStartTimer();
   };
 
   const handlePauseTimer = () => {
-    try {
-      let raw = localStorage.getItem(TIMER_KEY(selectedStage?.id, selectedEmployeeId));
-      if (!raw) {
-        // try to find any timer key as fallback
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.startsWith("production_timer_")) {
-            const v = localStorage.getItem(key);
-            if (v) {
-              const p = JSON.parse(v);
-              if (p?.id) {
-                raw = v;
-                break;
-              }
-            }
-          }
-        }
-      }
-
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      let timerId = parsed?.id;
-      if (!timerId) {
-        // try fallback to stage/staff if id missing
-        timerId = null;
-      }
-
-      // optimistic UI update
-      setTimerStatus("paused");
-      const optimisticElapsed = elapsedSeconds;
-      persistTimer({ ...parsed, status: "paused", elapsed: optimisticElapsed });
-
-      const payload = timerId ? { id: Number(timerId), staff_id: Number(selectedEmployeeId) } : { stage_id: Number(selectedStage?.id), staff_id: Number(selectedEmployeeId) };
-      pauseTimerMutate(payload, {
-        onSuccess: (res) => {
-          const working = res?.data?.working_time ?? optimisticElapsed;
-          setElapsedSeconds(working);
-          // ensure persisted reflects server value
-          persistTimer({ ...parsed, status: "paused", elapsed: working });
-        },
-        onError: (err) => {
-          console.error("pauseTimer error", err);
-          showToast("error", "Tạm dừng thất bại");
-          // rollback optimistic
-          setTimerStatus("running");
-          persistTimer(parsed);
-        },
-      });
-    } catch (err) {
-      console.error(err);
+    if (!selectedStage?.id || !selectedEmployeeId) {
+      return Promise.resolve(false);
     }
-  };
 
-  const handleResumeTimer = () => {
-    try {
-      let raw = localStorage.getItem(
-        TIMER_KEY(selectedStage?.id, selectedEmployeeId)
-      );
+    if (isPauseLoading || timerActionRef.current === "pausing") {
+      return Promise.resolve(false);
+    }
 
-      if (!raw) {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
+    const requestTimerScopeKey = currentTimerScopeKey;
+    const timerId = currentTimerIdRef.current;
 
-          if (key && key.startsWith("production_timer_")) {
-            const value = localStorage.getItem(key);
-
-            if (value) {
-              const parsedValue = JSON.parse(value);
-
-              if (
-                String(parsedValue?.stage_id) === String(selectedStage?.id) &&
-                String(parsedValue?.staff_id) === String(selectedEmployeeId)
-              ) {
-                raw = value;
-                break;
-              }
-            }
-          }
-        }
+    const payload = timerId
+      ? {
+        id: Number(timerId),
+        staff_id: Number(selectedEmployeeId),
       }
-
-      if (!raw) {
-        showToast("error", "Không tìm thấy dữ liệu bấm giờ để tiếp tục");
-        return;
-      }
-
-      const parsed = JSON.parse(raw);
-      const timerId = parsed?.id;
-
-      const payload = timerId
-        ? {
-          id: Number(timerId),
-          staff_id: Number(selectedEmployeeId),
-        }
-        : {
-          stage_id: Number(selectedStage?.id),
-          staff_id: Number(selectedEmployeeId),
-        };
-
-      const adjustedStart = new Date(
-        Date.now() - Number(elapsedSeconds || 0) * 1000
-      ).toISOString();
-
-      // Cập nhật UI trước cho mượt
-      setTimerStatus("running");
-
-      persistTimer({
-        ...parsed,
-        status: "running",
-        start_time: adjustedStart,
+      : {
         stage_id: Number(selectedStage?.id),
         staff_id: Number(selectedEmployeeId),
-      });
+      };
 
-      resumeTimerMutate(payload, {
+    /**
+     * FIX CHÍNH:
+     * Bấm pause là đóng băng UI ngay tại số giây hiện tại.
+     * Không đợi API xong mới set paused, vì trong lúc chờ API interval vẫn có thể cộng tiếp.
+     */
+    const snapshot = elapsedSecondsRef.current;
+
+    timerActionRef.current = "pausing";
+    pauseSnapshotRef.current = snapshot;
+    pauseLockUntilRef.current = Date.now() + 2500;
+    isOptimisticRunningRef.current = false;
+
+    /**
+     * Khóa UI ngay lập tức tại đúng số đang hiển thị.
+     */
+    setTimerStatus("paused");
+    setElapsedSeconds(snapshot);
+
+    return new Promise((resolve) => {
+      pauseTimerMutate(payload, {
         onSuccess: (res) => {
+          if (currentTimerScopeRef.current !== requestTimerScopeKey) {
+            resolve(false);
+            return;
+          }
+
           const responseData = res?.data?.data || res?.data || res || {};
+          const serverElapsed = getServerElapsedSeconds(responseData);
 
-          const nextId =
-            responseData?.id ??
-            responseData?.timer_id ??
-            parsed?.id ??
-            null;
+          /**
+           * Nếu server trả thấp hơn snapshot thì giữ snapshot.
+           * Ví dụ UI 26s, server trả 24s => giữ 26s.
+           */
+          const nextElapsed =
+            serverElapsed !== null ? Math.max(snapshot, serverElapsed) : snapshot;
 
-          const nextStartTime =
-            responseData?.start_time ||
-            responseData?.started_at ||
-            adjustedStart;
+          elapsedSecondsRef.current = nextElapsed;
+          setElapsedSeconds(nextElapsed);
+          setTimerStatus("paused");
 
-          persistTimer({
-            ...parsed,
-            id: nextId,
-            status: "running",
-            start_time: nextStartTime,
-            stage_id: Number(selectedStage?.id),
-            staff_id: Number(selectedEmployeeId),
-          });
+          timerStateCacheRef.current[requestTimerScopeKey] = {
+            timerStatus: "paused",
+            elapsedSeconds: nextElapsed,
+            timerId: currentTimerIdRef.current,
+            timerData: responseData,
+          };
 
-          setTimerStatus("running");
+          timerActionRef.current = null;
+          pauseSnapshotRef.current = nextElapsed;
+
+          /**
+           * Delay nhẹ để backend cập nhật xong.
+           * Nếu sync trả thấp hơn, useEffect phía trên vẫn không cho tụt.
+           */
+          syncCurrentTimer(600);
+          resolve(true);
         },
         onError: (err) => {
-          console.error("resumeTimer error", err);
+          if (currentTimerScopeRef.current !== requestTimerScopeKey) {
+            resolve(false);
+            return;
+          }
+
+          console.error("pauseTimer error", err);
 
           showToast(
             "error",
-            err?.response?.data?.message || "Tiếp tục thất bại"
+            err?.response?.data?.message || "Tạm dừng thất bại"
           );
 
-          // Rollback lại paused nếu API lỗi
-          setTimerStatus("paused");
+          timerActionRef.current = null;
+          pauseSnapshotRef.current = null;
 
-          persistTimer({
-            ...parsed,
-            status: "paused",
-            elapsed: elapsedSeconds,
-            stage_id: Number(selectedStage?.id),
-            staff_id: Number(selectedEmployeeId),
-          });
+          setTimerStatus("running");
+          setElapsedSeconds(snapshot);
+          resolve(false);
         },
       });
-    } catch (err) {
-      console.error("handleResumeTimer error", err);
-      showToast("error", "Tiếp tục thất bại");
-    }
+    });
+  };
+
+  const handleResumeTimer = () => {
+    if (!selectedStage?.id || !selectedEmployeeId) return;
+    if (isResumeLoading || timerActionRef.current === "resuming") return;
+
+    const timerId = currentTimerIdRef.current;
+
+    const payload = timerId
+      ? {
+        id: Number(timerId),
+        staff_id: Number(selectedEmployeeId),
+      }
+      : {
+        stage_id: Number(selectedStage?.id),
+        staff_id: Number(selectedEmployeeId),
+      };
+
+    timerActionRef.current = "resuming";
+    pauseSnapshotRef.current = null;
+    pauseLockUntilRef.current = 0;
+
+    setTimerStatus("running");
+
+    resumeTimerMutate(payload, {
+      onSuccess: (res) => {
+        const responseData = res?.data?.data || res?.data || res || {};
+
+        const nextId =
+          parseNumberOrNull(responseData?.id) ??
+          parseNumberOrNull(responseData?.timer_id);
+
+        if (nextId !== null) {
+          currentTimerIdRef.current = nextId;
+        }
+
+        const status = resolveTimerStatus(responseData);
+        const elapsed = resolveElapsedSeconds(responseData, status);
+
+        if (elapsed > 0) {
+          setElapsedSeconds((prev) => Math.max(prev, elapsed));
+        }
+
+        isOptimisticRunningRef.current = true;
+        timerActionRef.current = null;
+
+        setTimerStatus("running");
+        syncCurrentTimer(700);
+      },
+      onError: (err) => {
+        console.error("resumeTimer error", err);
+
+        showToast(
+          "error",
+          err?.response?.data?.message || "Tiếp tục thất bại"
+        );
+
+        timerActionRef.current = null;
+        setTimerStatus("paused");
+      },
+    });
   };
 
   const handleEndTimer = () => {
-    try {
-      let raw = localStorage.getItem(TIMER_KEY(selectedStage?.id, selectedEmployeeId));
-      if (!raw) {
-        // fallback find any timer
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.startsWith("production_timer_")) {
-            const v = localStorage.getItem(key);
-            if (v) {
-              const p = JSON.parse(v);
-              if (p?.id) {
-                raw = v;
-                break;
-              }
-            }
-          }
-        }
+    if (!selectedStage?.id || !selectedEmployeeId) return;
+    if (isEndLoading || timerActionRef.current === "ending") return;
+
+    const timerId = currentTimerIdRef.current;
+
+    const payload = timerId
+      ? {
+        id: Number(timerId),
+        staff_id: Number(selectedEmployeeId),
       }
+      : {
+        stage_id: Number(selectedStage?.id),
+        staff_id: Number(selectedEmployeeId),
+      };
 
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      let timerId = parsed?.id;
-      const payload = timerId ? { id: Number(timerId), staff_id: Number(selectedEmployeeId) } : { stage_id: Number(selectedStage?.id), staff_id: Number(selectedEmployeeId) };
+    timerActionRef.current = "ending";
+    pauseLockUntilRef.current = 0;
+    setTimerStatus("idle");
+    setElapsedSeconds(0);
 
-      // optimistic end UI: go back to idle (show Start immediately)
-      setTimerStatus("idle");
-      setElapsedSeconds(0);
-      persistTimer({ ...parsed, status: "ended", elapsed: elapsedSeconds });
-
-      endTimerMutate(payload, {
-        onSuccess: (res) => {
-          // server acknowledged end; clear persisted
-          clearPersistedTimer();
-        },
-        onError: (err) => {
-          console.error("endTimer error", err);
-          showToast("error", "Kết thúc thất bại");
-          // rollback to running state
-          setTimerStatus("running");
-          persistTimer(parsed);
-        },
-      });
-    } catch (err) {
-      console.error(err);
-    }
+    endTimerMutate(payload, {
+      onSuccess: () => {
+        currentTimerIdRef.current = null;
+        isOptimisticRunningRef.current = false;
+        timerActionRef.current = null;
+        pauseSnapshotRef.current = null;
+        syncCurrentTimer();
+      },
+      onError: (err) => {
+        console.error("endTimer error", err);
+        showToast("error", "Kết thúc thất bại");
+        isOptimisticRunningRef.current = false;
+        timerActionRef.current = null;
+        syncCurrentTimer();
+      },
+    });
   };
 
-  const handleConfirmChangeStage = () => {
-    handlePauseTimer();
+  const handleConfirmChangeStage = async () => {
+    const paused = await handlePauseTimer();
+
+    if (!paused) {
+      return;
+    }
+
     setShowChangeStageConfirm(false);
     onChangeStage();
   };
@@ -509,13 +763,18 @@ const ScanOrder = ({
     setShowChangeStageConfirm(false);
   };
 
-  const handleConfirmChangeEmployee = () => {
+  const handleConfirmChangeEmployee = async () => {
     if (!pendingEmployeeId) {
       setShowChangeEmployeeConfirm(false);
       return;
     }
 
-    handlePauseTimer();
+    const paused = await handlePauseTimer();
+
+    if (!paused) {
+      return;
+    }
+
     Cookies.set(SELECTED_EMPLOYEE_COOKIE, pendingEmployeeId, { expires: 30 });
     onSelectEmployee(pendingEmployeeId);
     setPendingEmployeeId(null);
@@ -527,41 +786,14 @@ const ScanOrder = ({
     setShowChangeEmployeeConfirm(false);
   };
 
-  const handleConfirmStartWithRunning = () => {
-    if (!pendingRunningTimer) return;
-
-    pauseTimerMutate(
-      {
-        stage_id: Number(pendingRunningTimer.stage_id),
-        staff_id: Number(pendingRunningTimer.staff_id),
-      },
-      {
-        onSuccess: () => {
-          const otherKey = TIMER_KEY(
-            pendingRunningTimer.stage_id,
-            pendingRunningTimer.staff_id
-          );
-          localStorage.removeItem(otherKey);
-          setPendingRunningTimer(null);
-          setShowStartConfirm(false);
-          doStartTimer();
-        },
-        onError: () => {
-          showToast("error", "Tạm dừng công đoạn khác thất bại");
-        },
-      }
-    );
-  };
-
-  const handleCancelStartWithRunning = () => {
-    setShowStartConfirm(false);
-    setPendingRunningTimer(null);
-  };
-
   const handleResetTimer = () => {
     setElapsedSeconds(0);
     setTimerStatus("idle");
-    clearPersistedTimer();
+    currentTimerIdRef.current = null;
+    isOptimisticRunningRef.current = false;
+    timerActionRef.current = null;
+    pauseSnapshotRef.current = null;
+    syncCurrentTimer();
   };
 
   const todayStart = useMemo(() => {
@@ -647,7 +879,6 @@ const ScanOrder = ({
       const scrollTop = target.scrollTop;
       const scrollHeight = target.scrollHeight;
       const clientHeight = target.clientHeight;
-
       const threshold = 100;
 
       if (scrollHeight - (scrollTop + clientHeight) <= threshold) {
@@ -811,6 +1042,39 @@ const ScanOrder = ({
         showToast("success", data?.message || "Quét mã thành công");
         fetchHistory(null);
         refetchCount();
+
+        const scanHistoryId = data?.data?.history_id || data?.history_id || data?.data?.id || data?.id;
+        setHistoryIdForPopup(scanHistoryId);
+
+        try {
+          const respData = data?.data;
+
+          if (respData && (respData.po_id || respData.stage_id)) {
+            const payload = {
+              po_id: Number(respData.po_id),
+              stage_id: Number(respData.stage_id),
+              is_product: Number(respData.is_product ?? 0),
+              is_app: 1,
+              poi_id: Number(respData.poi_id ?? 0),
+            };
+
+            activeStagesMutate(payload)
+              .then((res) => {
+                setActiveStagesData(res?.data ?? res);
+                setStageIdForPopup(payload.stage_id);
+                setShowPopupComplete(true);
+              })
+              .catch((err) => {
+                console.error("apiActiveStages error", err);
+                showToast(
+                  "error",
+                  "Không lấy được dữ liệu công đoạn để nhập sản xuất"
+                );
+              });
+          }
+        } catch (err) {
+          console.error(err);
+        }
       },
       onError: (error) => {
         const message =
@@ -839,7 +1103,9 @@ const ScanOrder = ({
 
   const handleSelectEmployee = (employeeId) => {
     const nextEmployeeId = String(employeeId);
-    const currentEmployeeId = String(selectedEmployeeId || selectedEmployee?.id || "");
+    const currentEmployeeId = String(
+      selectedEmployeeId || selectedEmployee?.id || ""
+    );
 
     if (
       timerStatus === "running" &&
@@ -855,18 +1121,13 @@ const ScanOrder = ({
     onSelectEmployee(employeeId);
   };
 
+  const shouldShowCurrentTimerLoading =
+    isCurrentTimerLoading && Boolean(selectedStage?.id && selectedEmployeeId);
+
   return (
     <div className="h-screen overflow-hidden bg-[#F3F6FA] text-[#172033] flex flex-col">
       <div className="h-[72px] shrink-0 bg-[#003DA0] flex items-center justify-between px-5">
         <div className="flex items-center gap-5">
-          {/* <button
-            type="button"
-            onClick={onBack}
-            className="text-white text-3xl leading-none hover:opacity-80"
-          >
-            ‹
-          </button> */}
-
           <h1 className="text-white text-2xl font-bold">
             {selectedStage?.name || "Công đoạn"}
           </h1>
@@ -935,9 +1196,21 @@ const ScanOrder = ({
                 <button
                   type="button"
                   onClick={handleStartTimer}
-                  className="w-full h-full rounded-[15px] bg-[#12B981] text-white flex items-center justify-center gap-3 text-base font-extrabold uppercase hover:bg-[#0EA572] transition"
+                  disabled={isStartLoading}
+                  className={
+                    "w-full h-full rounded-[15px] " +
+                    (isStartLoading
+                      ? "bg-[#0B8C63] opacity-90 cursor-wait"
+                      : "bg-[#12B981]") +
+                    " text-white flex items-center justify-center gap-3 text-base font-extrabold uppercase hover:bg-[#0EA572] transition"
+                  }
                 >
-                  <span className="text-lg leading-none">▶</span>
+                  {isStartLoading ? (
+                    <span className="h-4 w-4 rounded-full border-2 border-[#B9C8DC] border-t-[#2463D8] animate-spin" />
+                  ) : (
+                    <span className="text-lg leading-none">▶</span>
+                  )}
+
                   Bắt đầu
                 </button>
               ) : (
@@ -951,7 +1224,6 @@ const ScanOrder = ({
                         : "border-[#CBD5E1] bg-[#F8FAFC]",
                   ].join(" ")}
                 >
-                  {/* Bên trái: trạng thái + thời gian */}
                   <div className="min-w-0 flex items-center gap-3">
                     <div
                       className={[
@@ -988,11 +1260,24 @@ const ScanOrder = ({
                         width={20}
                         height={20}
                       />
-                      {formatTimer(elapsedSeconds)}
+
+                      <div
+                        className={
+                          isPauseLoading || isResumeLoading ? "opacity-50" : ""
+                        }
+                      >
+                        {shouldShowCurrentTimerLoading ? (
+                          <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#66748A]">
+                            <span className="h-4 w-4 rounded-full border-2 border-[#B9C8DC] border-t-[#2463D8] animate-spin" />
+                            Đang tải
+                          </span>
+                        ) : (
+                          formatTimer(elapsedSeconds)
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Bên phải: nút thao tác */}
                   <div className="shrink-0 flex items-center gap-2">
                     {timerStatus === "ended" ? (
                       <button
@@ -1010,18 +1295,50 @@ const ScanOrder = ({
                             type="button"
                             onClick={handlePauseTimer}
                             title="Tạm dừng"
-                            className="w-[34px] h-[34px] rounded-[9px] border border-[#CBD5E1] bg-white/80 flex items-center justify-center text-[#475569] hover:bg-white transition"
+                            disabled={isPauseLoading}
+                            className={
+                              "w-[34px] h-[34px] rounded-[9px] border border-[#CBD5E1] bg-white/80 flex items-center justify-center text-[#475569] " +
+                              (isPauseLoading
+                                ? "cursor-wait opacity-90"
+                                : "hover:bg-white") +
+                              " transition"
+                            }
                           >
-                            <span className="text-base leading-none">Ⅱ</span>
+                            {isPauseLoading ? (
+                              <span className="h-4 w-4 rounded-full border-2 border-[#B9C8DC] border-t-[#2463D8] animate-spin" />
+                            ) : (
+                              <Image
+                                src={IMAGES.pauseIcon}
+                                alt="pause"
+                                width={14}
+                                height={14}
+                              />
+                            )}
                           </button>
                         ) : (
                           <button
                             type="button"
                             onClick={handleResumeTimer}
                             title="Tiếp tục"
-                            className="w-[34px] h-[34px] rounded-[9px] border border-[#CBD5E1] bg-white/80 flex items-center justify-center text-[#475569] hover:bg-white transition"
+                            disabled={isResumeLoading}
+                            className={
+                              "w-[34px] h-[34px] rounded-[9px] border border-[#CBD5E1] bg-white/80 flex items-center justify-center text-[#475569] " +
+                              (isResumeLoading
+                                ? "cursor-wait opacity-90"
+                                : "hover:bg-white") +
+                              " transition"
+                            }
                           >
-                            <span className="text-base leading-none">▶</span>
+                            {isResumeLoading ? (
+                              <span className="h-4 w-4 rounded-full border-2 border-[#B9C8DC] border-t-[#2463D8] animate-spin" />
+                            ) : (
+                              <Image
+                                src={IMAGES.playIcon}
+                                alt="play"
+                                width={14}
+                                height={14}
+                              />
+                            )}
                           </button>
                         )}
 
@@ -1029,9 +1346,20 @@ const ScanOrder = ({
                           type="button"
                           onClick={handleEndTimer}
                           title="Kết thúc"
-                          className="w-[34px] h-[34px] rounded-[9px] bg-[#12B981] text-white flex items-center justify-center hover:bg-[#0EA572] transition"
+                          disabled={isEndLoading}
+                          className={
+                            "w-[34px] h-[34px] rounded-[9px] " +
+                            (isEndLoading
+                              ? "bg-[#0B8C63] opacity-90 cursor-wait"
+                              : "bg-[#12B981]") +
+                            " text-white flex items-center justify-center hover:bg-[#0EA572] transition"
+                          }
                         >
-                          <span className="text-base leading-none">✓</span>
+                          {isEndLoading ? (
+                            <span className="h-4 w-4 rounded-full border-2 border-[#B9C8DC] border-t-[#2463D8] animate-spin" />
+                          ) : (
+                            <span className="text-base leading-none">✓</span>
+                          )}
                         </button>
                       </>
                     )}
@@ -1106,7 +1434,7 @@ const ScanOrder = ({
                       >
                         <div className="min-w-0 leading-tight">
                           <div className="text-base font-semibold text-brand-color truncate">
-                            {item?.internal_plan_reference_no || "-"}
+                            {item?.order_reference_no || item?.internal_plan_reference_no || "-"}
                           </div>
 
                           {productDisplay.referenceNoDetail ? (
@@ -1194,9 +1522,7 @@ const ScanOrder = ({
                                 ""
                               }
                               profileImage={
-                                item?.scanned_by_image ||
-                                item?.staff_image ||
-                                ""
+                                item?.scanned_by_image || item?.staff_image || ""
                               }
                               classNameAvatar="!w-[24px] !min-w-[24px] !max-w-[24px]"
                             />
@@ -1400,22 +1726,43 @@ const ScanOrder = ({
       <PopupConfirmSimple
         type="warning"
         title="Thông báo"
-        subtitle="Tạm dừng công đoạn hiện tại để chuyển sang công đoạn khác"
-        isOpen={showStartConfirm}
-        save={handleConfirmStartWithRunning}
-        cancel={handleCancelStartWithRunning}
-        onClose={handleCancelStartWithRunning}
-      />
-
-      <PopupConfirmSimple
-        type="warning"
-        title="Thông báo"
         subtitle="Tạm dừng công đoạn hiện tại để chuyển sang nhân viên khác"
         isOpen={showChangeEmployeeConfirm}
         save={handleConfirmChangeEmployee}
         cancel={handleCancelChangeEmployee}
         onClose={handleCancelChangeEmployee}
       />
+
+      {showPopupComplete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setShowPopupComplete(false)}
+          />
+          <div className="relative z-50">
+            <PopupCompleteOrder
+              stage_id={stageIdForPopup}
+              stage_name={selectedStage?.name}
+              po={activeStagesData}
+              scanActiveData={activeStagesData}
+              selectedEmployeeId={selectedEmployeeId}
+              isOpen={showPopupComplete}
+              onClose={() => setShowPopupComplete(false)}
+              onSuccessComplete={() => {
+                fetchHistory(null);
+                refetchCount();
+              }}
+              is_production_input={1}
+              timesheet_id={null}
+              start_date={todayStart}
+              end_date={todayEnd}
+              is_product={activeStagesData?.is_product}
+              end_timer={0}
+              history_id={historyIdForPopup}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

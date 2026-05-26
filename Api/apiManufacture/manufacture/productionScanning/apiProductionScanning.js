@@ -57,6 +57,22 @@ import { _ServerInstance as axiosCustom } from "@/services/axios";
  * @property {number} data.total_pause_time - Tổng thời gian tạm dừng
  */
 
+/**
+ * @typedef {Object} HandlingFinishedStagesPayload
+ * @property {number[]} stage_ids - Danh sách ID công đoạn
+ * @property {number} staff_id - ID nhân viên
+ * @property {number} poi_id_request - ID chi tiết đơn hàng (poi_id)
+ * @property {number|string} history_id - ID lịch sử quét từ màn quét
+ * @property {number} is_production_input - Loại nhập sản xuất (mặc định: 2)
+ */
+
+/**
+ * @typedef {Object} HandlingFinishedStagesResponse
+ * @property {number} result - Result code (1 = success)
+ * @property {string} message - Response message
+ * @property {Object} [data] - Response data
+ */
+
 const apiProductionScanning = {
     /**
      * Bắt đầu bấm giờ công đoạn sản xuất
@@ -97,6 +113,26 @@ const apiProductionScanning = {
         const response = await axiosCustom('POST', `/api_web/scan-production-timesheets/end-timer`, { data });
         return response.data;
     },
+
+    async apiActiveStages(data) {
+        const response = await axiosCustom('POST', `/api_web/api_manufactures/activeStages`, { data });
+        return response.data;
+    },
+
+    /**
+     * Xử lý các công đoạn đã hoàn thành
+     * @param {HandlingFinishedStagesPayload} data - Dữ liệu yêu cầu
+     * @returns {Promise<HandlingFinishedStagesResponse>}
+     */
+    async apiHandlingFinishedStages(data) {
+        const response = await axiosCustom('POST', `/api_web/api_manufactures/handlingFinishedStages`, data);
+        return response.data;
+    },
+
+    async apiCurrentTimer(params) {
+        const response = await axiosCustom('GET', `/api_web/scan-production-timesheets/current-timer`, { params });
+        return response.data;
+    }
 };
 
 export default apiProductionScanning;

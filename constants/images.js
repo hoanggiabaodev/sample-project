@@ -33,6 +33,8 @@ export const IMAGES = {
   nodataNoti: '/nodata/nodata-noti.png',
   // o
   // p
+  playIcon: '/icon/play.svg',
+  pauseIcon: '/icon/pause.svg',
   // q
   qrIcon: '/icon/qr.svg',
   qrDownloadApp: '/qrCode/qrDowloadApp.jpeg',
