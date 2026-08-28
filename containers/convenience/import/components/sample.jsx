@@ -31,7 +31,8 @@ const SampleImport = ({ dataLang, tabPage }) => {
             {(tabPage == 5 && dataLang?.import_err_stages_for) ||
               (tabPage == 6 && dataLang?.import_err_stages_for_TAB) ||
               (tabPage == 7 && dataLang?.import_err_stages_for) ||
-              (tabPage == 8 && dataLang?.import_err_stages_for)}
+              (tabPage == 8 && dataLang?.import_err_stages_for) ||
+              (tabPage == 9 && dataLang?.import_err_stages_for)}
           </h2>
         </div>
         <div className="flex items-center gap-2">
