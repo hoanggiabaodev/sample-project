@@ -26,7 +26,7 @@ import React, { useEffect, useState } from "react";
 import { _ServerInstance as Axios } from "services/axios";
 import { PrinterTemIcon, PrinterIcon } from "../icons";
 
-pdfMake.vfs = pdfFonts.pdfMake.vfs;
+pdfMake.vfs = pdfFonts.pdfMake ? pdfFonts.pdfMake.vfs : pdfFonts.vfs;
 
 const FilePDF = ({
     props,

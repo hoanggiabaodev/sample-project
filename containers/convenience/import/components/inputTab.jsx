@@ -7,6 +7,7 @@ const ImportFileTemplate = ({ dataLang, tabPage }) => {
         fileTab6: `/file/products/import_bom.xlsx?vs=${Date.now()}`,
         fileTab7: `/file/orders/mau_import_don_hang.xlsx?vs=${Date.now()}`,
         fileTab8: `/file/internal_plan/mau_import_ke_hoach_noi_bo.xlsx?vs=${Date.now()}`,
+        fileTab9: `/file/purchase_order/mau_import_mua_hang.xlsx?vs=${Date.now()}`,
     };
 
     const getFilePath = () => {
@@ -15,6 +16,7 @@ const ImportFileTemplate = ({ dataLang, tabPage }) => {
         if (currentTab === 6) return file.fileTab6;
         if (currentTab === 7) return file.fileTab7;
         if (currentTab === 8) return file.fileTab8;
+        if (currentTab === 9) return file.fileTab9;
         return file.fileTab5;
     };
     return (
