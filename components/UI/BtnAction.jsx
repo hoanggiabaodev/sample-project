@@ -51,7 +51,7 @@ import PopupConfim from './popupConfim/popupConfim';
 import { PrinterIcon, PrinterTemIcon, StickerIcon, TrashIcon } from '../icons';
 import { fetchPDFWarehouseTransfer } from '@/managers/api/warehouse-transfer/useLinkFilePDF';
 
-pdfMake.vfs = pdfFonts.pdfMake.vfs;
+pdfMake.vfs = pdfFonts.pdfMake ? pdfFonts.pdfMake.vfs : pdfFonts.vfs;
 
 // Hàm xử lý in PDF cho phiếu trả hàng bán
 const fetchPDFReturnSales = async ({ id }) => {

@@ -227,6 +227,11 @@ const Popup_Stage = React.memo(props => {
   // Nếu có prop openExternal, sử dụng nó để điều khiển popup từ bên ngoài
   useEffect(() => {
     if (props.openExternal !== undefined) {
+      if (props?.dataProduct?.type_products?.id == 2) {
+        isShow('error', 'Hàng hóa, không thể thiết kế công đoạn');
+        props.onCloseExternal && props.onCloseExternal();
+        return;
+      }
       sIsOpen(props.openExternal);
     }
   }, [props.openExternal]);
@@ -670,9 +675,10 @@ const Popup_Stage = React.memo(props => {
         title={`${props.dataLang?.stage_finishedProduct || 'stage_finishedProduct'} (${props.code} - ${props.name})`}
         button={
           <div
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               if (props?.dataProduct?.type_products?.id == 2) {
-                isShow('error', 'Bán thành phẩm mua ngoài, không thể thiết kế công đoạn');
+                isShow('error', 'Hàng hóa, không thể thiết kế công đoạn');
                 return;
               }
               if (role || checkEdit || checkAdd) {

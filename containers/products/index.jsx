@@ -93,13 +93,13 @@ const Products = props => {
 
   // 4 api dưới gọi trong redux nên không được xóa
   // danh sách đơn vị tính
- const { data: dataUnit } = useUnitList();
- // danh sách công đoạn
- const { data: dataStage } = useStageList(dataLang);
- // dnah sách biến thể
- const { data: dataVariant } = useVariantList();
- // danh sách sản phẩm theo type
- const { data: dataProductType } = useProductTypeProducts(dataLang);
+  const { data: dataUnit } = useUnitList();
+  // danh sách công đoạn
+  const { data: dataStage } = useStageList(dataLang);
+  // dnah sách biến thể
+  const { data: dataVariant } = useVariantList();
+  // danh sách sản phẩm theo type
+  const { data: dataProductType } = useProductTypeProducts(dataLang);
   // danh sách danh mục
   const { data: dataCategory = [] } = useCategoryOptions({});
   // danh sách chi nhánh
@@ -109,7 +109,8 @@ const Products = props => {
   const [productCounts, setProductCounts] = useState(null);
   const totalAll =
     (+productCounts?.product_count_products || 0) +
-    (+productCounts?.product_count_semi_products || 0);
+    (+productCounts?.product_count_semi_products || 0) +
+    (+productCounts?.product_count_semi_products_outside || 0);
   const { data, isFetching, refetch } = useProductList(params);
 
   // Refetch lại danh sách + số đếm sau khi thêm/cập nhật BOM (hoặc thao tác ảnh hưởng list)
@@ -129,7 +130,8 @@ const Products = props => {
       if (!prev) return dataProductsCounts;
       const changed =
         prev?.product_count_products !== dataProductsCounts?.product_count_products ||
-        prev?.product_count_semi_products !== dataProductsCounts?.product_count_semi_products;
+        prev?.product_count_semi_products !== dataProductsCounts?.product_count_semi_products ||
+        prev?.product_count_semi_products_outside !== dataProductsCounts?.product_count_semi_products_outside;
       return changed ? dataProductsCounts : prev;
     });
   }, [dataProductsCounts]);
@@ -316,6 +318,14 @@ const Products = props => {
               </TabFilter>
               <TabFilter
                 active='products'
+                onClick={_HandleSelectTab.bind(this, 'semi_products_outside')}
+                className='2xl:text-base text-[15px] px-4 2xl:py-2 py-1'
+                total={productCounts?.product_count_semi_products_outside || 0}
+              >
+                Hàng hóa
+              </TabFilter>
+              <TabFilter
+                active='products'
                 onClick={_HandleSelectTab.bind(this, 'products')}
                 className='2xl:text-base text-[15px] px-4 2xl:py-2 py-1'
                 total={productCounts?.product_count_products || 0}
@@ -402,7 +412,7 @@ const Products = props => {
               </div>
               <div className='flex items-center justify-end space-x-2'>
                 <OnResetData
-                  sOnFetching={() => {}}
+                  sOnFetching={() => { }}
                   onClick={() => {
                     refetch();
                     refetchProductsCounts();
@@ -542,10 +552,10 @@ const Products = props => {
                                 Number(e?.variation_count) == 0
                                   ? Number(e?.ct_versions) != 0 && true
                                   : Number(e?.variation_count) > Number(e?.ct_versions)
-                                  ? Number(e?.ct_versions) == 0
-                                    ? false
+                                    ? Number(e?.ct_versions) == 0
+                                      ? false
+                                      : true
                                     : true
-                                  : true
                               }
                               // bom={Number(e?.ct_versions)}
                               stage={Number(e?.ct_versions_stage)}
