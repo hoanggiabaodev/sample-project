@@ -812,6 +812,7 @@ const PopupExportMaterialsTabReexport = forwardRef(
               id_warehouse_custom: row.id_warehouse_custom,
               unit_id_primary: row.unit_id_primary ?? 0,
               quantity_enter: Number(row.quantity_enter || 0),
+              quantity_real: Number(row.quantity_real || 0),
             };
           });
 

@@ -343,6 +343,25 @@ const Header = () => {
               role: dataSeting?.package,
               // isPro: authState?.is_upgrade,
             },
+            {
+              viewOwn: auth?.material_requests?.is_view_own,
+              view: auth?.material_requests?.is_view,
+              name: 'Yêu cầu cấp nguyên vật liệu',
+              link: '/manufacture/material-request',
+            },
+            {
+              viewOwn: auth?.production_input?.is_view_own,
+              view: auth?.production_input?.is_view,
+              name: 'Theo dõi tiến độ Lệnh Sản Xuất',
+              link: '/manufacture/production-input',
+            },
+            {
+              // quét sản xuất
+              viewOwn: auth?.production_scan?.is_view_own,
+              view: auth?.production_scan?.is_view,
+              name: 'Quét sản xuất',
+              link: '/manufacture/production-scanning',
+            }
           ],
         },
         {

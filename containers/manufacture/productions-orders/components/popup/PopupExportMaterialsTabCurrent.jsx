@@ -33,6 +33,7 @@ const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, cl
             ...w,
             id: w.id || w.id_warehouse_custom || createUniqueRowId(),
             quantity: w.total_quantity || 0,
+            quantity_real: w.total_quantity || 0,
             list_warehouses: product.list_warehouses || [],
           }))
         );
@@ -83,6 +84,7 @@ const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, cl
       ? lotRows.map(row => ({
           ...row,
           quantity_enter: row.quantity_enter ?? row.total_quantity ?? 0,
+          quantity_real: row.quantity_real ?? row.total_quantity ?? 0,
         }))
       : [];
     
@@ -125,6 +127,7 @@ const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, cl
           total_quantity: 0,
           quantity: 0,
           quantity_enter: 0,
+          quantity_real: 0,
           list_warehouses: warehouses,
         },
         ...prev,
@@ -139,6 +142,7 @@ const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, cl
           total_quantity: 0,
           quantity: 0,
           quantity_enter: 0,
+          quantity_real: 0,
           list_warehouses: [],
         },
         ...prev,
@@ -197,6 +201,7 @@ const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, cl
             </div>
           </div>
         </td>
+        <td className='py-2 px-3 text-center w-[200px]'></td>
         <td className='py-2 px-3 text-center w-[100px]'>
           <div className='flex justify-center'>
             {product.type_origin !== 'semi_products' && (
@@ -231,6 +236,7 @@ const ProductRow = memo(({ product, index, displayIndex, handleSelectProduct, cl
             setLotRows={setLotRows}
             listWarehouses={lot.list_warehouses ?? product.list_warehouses}
             total_quantity={Number(lot.total_quantity)}
+            quantityQuotaPrimary={Number(product.quantity_quota_primary)}
             lotRows={lotRows}
             onQuantityChange={() => {
               if (!product.selected && product.type_origin !== 'semi_products') {
@@ -374,6 +380,7 @@ const PopupExportMaterialsTabCurrent = ({
                           <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[62px]'>STT</th>
                           <th className='py-2 px-3 border-b border-gray-200 text-left text-sm font-normal text-[#9295A4] w-auto'>Nguyên vật liệu</th>
                           <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[200px]'>Số lượng</th>
+                          <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[200px]'>SL thực tế</th>
                           <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[100px]'>Thao tác</th>
                         </tr>
                       </thead>

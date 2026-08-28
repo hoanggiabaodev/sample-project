@@ -488,6 +488,7 @@ const PopupExportMaterials = ({ code, onClose, id, branchId }) => {
                   total_quantity: w.total_quantity,
                   quantity_warehouse: w.quantity_warehouse,
                   quantity_enter: w.quantity_enter,
+                  quantity_real: w.quantity_real ?? w.quantity_enter,
                   value_1: w.value_1,
                   value_2: w.value_2,
                   value_3: w.value_3,
