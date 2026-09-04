@@ -6,8 +6,7 @@ import {
   CheckThinIcon,
   KanbanIcon,
   TimerIcon,
-  TrashIcon,
-  UserPlusIcon,
+  TrashIcon
 } from '@/components/icons';
 import UnionStepIcon from '@/components/icons/common/UnionStepIcon';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
@@ -162,7 +161,7 @@ const getProductStages = product => {
   const stagesSemi = Array.isArray(product?.stages_semi) ? product.stages_semi : [];
   const stages = Array.isArray(product?.stages) ? product.stages : [];
 
-  const mergedStages = [ ...stagesSemi, ...stagesFinish, ...stages ];
+  const mergedStages = [...stagesSemi, ...stagesFinish, ...stages];
 
   return mergedStages.filter((stage, index, array) => {
     const stageKey = String(stage?.stage_id ?? stage?.id ?? index);
@@ -184,18 +183,14 @@ const resolveStageForHeader = (
 
   if (!stages.length) return {};
 
-  const headerStageId = String(
-    headerStage?.stage_id ?? headerStage?.id ?? ''
-  );
+  const headerStageId = String(headerStage?.id ?? '');
 
   const stageObj =
     stages.find(stage => {
-      const stageId = String(stage?.stage_id ?? stage?.id ?? '');
+      const stageId = String(stage?.stage_id ?? '');
 
       return stageId === headerStageId;
-    }) ||
-    stages[stageIndex] ||
-    {};
+    }) || {};
 
   if (!Array.isArray(stageObj?.items) || !stageObj.items.length) {
     return stageObj;
@@ -738,7 +733,7 @@ const DetailProductionOrderList = memo(
                             const stageCellBg = isProduct
                               ? 'bg-[#FFF9D8]'
                               : 'bg-white group-hover:bg-[#F8FBFF]';
-                            
+
                             return (
                               <React.Fragment
                                 key={`stage-body-${product?.id}-${headerStage?.id || stageIndex
