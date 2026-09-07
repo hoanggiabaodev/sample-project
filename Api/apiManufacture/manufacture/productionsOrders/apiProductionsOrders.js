@@ -1,5 +1,5 @@
 import { _ServerInstance as axiosCustom } from "@/services/axios";
-import Cookies from 'js-cookie';
+import Cookies from 'js-cookie'; 
 
 /**
  * @typedef {Object} ProductionOrderManagerItem
@@ -350,6 +350,12 @@ const apiProductionsOrders = {
     // xóa lsx
     async apiDeleteProductionOrders(id) {
         const response = await axiosCustom('DELETE', `/api_web/api_manufactures/deleteProductionOrders/${id}`);
+        return response.data
+    },
+
+    // xóa công đoạn
+    async apiDeleteStage({ po_id, stage_id }) {
+        const response = await axiosCustom('DELETE', `/api_web/Api_Production_orders/deleteStage`, { data: { po_id, stage_id } });
         return response.data
     },
 
