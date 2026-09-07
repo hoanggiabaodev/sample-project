@@ -16,7 +16,7 @@ import InfoTooltip from '@/components/UI/common/InfoTooltip';
 import DateToDateComponent from '@/components/UI/filterComponents/dateTodateComponent';
 import Loading from '@/components/UI/loading/loading';
 import MultiValue from '@/components/UI/mutiValue/multiValue';
-import NoData from '@/components/UI/noData/nodata';
+import NoData from '@/components/UI/noData/nodata'; 
 import PopupConfim from '@/components/UI/popupConfim/popupConfim';
 import { CONFIRM_DELETION, TITLE_DELETE_COMMAND, TITLE_DELETE_PRODUCTIONS_ORDER } from '@/constants/delete/deleteTable';
 import { FORMAT_MOMENT } from '@/constants/formatDate/formatDate';
@@ -993,6 +993,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
     isFetching: isLoadingProductionOrderDetail,
     isLoadingProductionOrderDetail,
     refetchProductionOrderList,
+    refetchProductionOrderDetail,
     typePageMoblie,
   };
 
@@ -1914,13 +1915,12 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
             forceConfirm
             subtitle={
               stageDelete
-                ? `Bạn có chắc chắn muốn xóa công đoạn "${
-                    stageDelete?.stage_name ||
-                    stageDelete?.name_stage ||
-                    stageDelete?.name ||
-                    stageDelete?.title ||
-                    ''
-                  }" không?`
+                ? `Bạn có chắc chắn muốn xóa công đoạn "${stageDelete?.stage_name ||
+                stageDelete?.name_stage ||
+                stageDelete?.name ||
+                stageDelete?.title ||
+                ''
+                }" không?`
                 : ''
             }
             isOpen={isOpenConfirmDeleteStage}
