@@ -10,7 +10,9 @@ import Loading from '@/components/UI/loading/loading';
 import NoData from '@/components/UI/noData/nodata';
 import PopupCustom from '@/components/UI/popup';
 import { FORMAT_MOMENT } from '@/constants/formatDate/formatDate';
+import { WARNING_STATUS_ROLE } from '@/constants/warningStatus/warningStatus';
 import useSetingServer from '@/hooks/useConfigNumber';
+import useActionRole from '@/hooks/useRole';
 import useToast from '@/hooks/useToast';
 import { formatMoment } from '@/utils/helpers/formatMoment';
 import formatMoneyConfig from '@/utils/helpers/formatMoney';
@@ -22,6 +24,7 @@ import Image from 'next/image';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BsImage } from 'react-icons/bs';
+import { useSelector } from 'react-redux';
 import { useProductDetail } from '../../hooks/product/useProductDetail';
 import { useProductDetailStage } from '../../hooks/product/useProductDetailStage';
 import Popup_Bom from './popupBom';
@@ -31,6 +34,10 @@ const Popup_Detail = React.memo(props => {
   const isShow = useToast();
 
   const dataSeting = useSetingServer();
+
+  const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
+
+  const { checkAdd, checkEdit } = useActionRole(auth, 'bom');
 
   const formatNumber = number => {
     return formatNumberConfig(+number, dataSeting);
@@ -596,7 +603,18 @@ const Popup_Detail = React.memo(props => {
                       <div className='min-h-[384px] py-1'>
                         <div className='flex items-center justify-between space-x-3 -mt-2'>
                           <SearchActionInput value={searchMaterials} onChange={setSearchMaterials} placeholder='Tìm kiếm theo tên và mã' className='w-1/2' />
-                          <Popup_Bom dataLang={props.dataLang} id={props.id} name={list?.name} code={list?.code} type='edit' onRefresh={props.onRefresh} onRefreshBom={refetchBom} />
+                          <div
+                            className='flex items-center'
+                            onClick={e => {
+                              if (!role && !checkEdit && !checkAdd) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                isShow('error', WARNING_STATUS_ROLE);
+                              }
+                            }}
+                          >
+                            <Popup_Bom dataLang={props.dataLang} id={props.id} name={list?.name} code={list?.code} type='edit' onRefresh={props.onRefresh} onRefreshBom={refetchBom} />
+                          </div>
                         </div>
                         {/* [show-more] [step-5] Render nhóm tab hiển thị + icon show-more điều khiển dropdown custom (icon nằm ngay sau tab cuối) */}
                         <div className='pb-3 pt-2'>

@@ -232,6 +232,7 @@ const DetailProductionOrderList = memo(
     listPrintTask,
     handleQueryId,
     refetchProductionOrderList,
+    onRequestDeleteStage,
     groupButtonRef,
     totalTime,
   }) => {
@@ -244,7 +245,6 @@ const DetailProductionOrderList = memo(
     );
 
     const { isStateProvider } = useContext(StateContext);
-    const [openManagerComboId, setOpenManagerComboId] = useState(null);
 
     const branchId =
       isStateProvider?.productionsOrders?.dataProductionOrderDetail?.productionOrder?.branch_id;
@@ -625,12 +625,26 @@ const DetailProductionOrderList = memo(
                           <th
                             key={`stage-head-${stage?.id || index}`}
                             colSpan={colSpanValue}
-                            className={`px-3 py-3 border-r border-b border-[#D7E6FA] text-center font-bold text-xs uppercase ${isProduct
+                            className={`relative px-3 py-3 border-r border-b border-[#D7E6FA] text-center font-bold text-xs uppercase ${isProduct
                               ? 'bg-[#FFD426] text-[#5D4500]'
                               : 'bg-[#EEF6FF] text-[#003DB5]'
                               }`}
                           >
-                            CĐ {index + 1}: {getStageName(stage)}
+                            <span>
+                              CĐ {index + 1}: {getStageName(stage)}
+                            </span>
+
+                            <button
+                              type='button'
+                              onClick={e => {
+                                e.stopPropagation();
+                                onRequestDeleteStage?.(stage);
+                              }}
+                              className='absolute right-2 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded text-[#F04438] hover:bg-red-50 transition'
+                              title='Xóa công đoạn'
+                            >
+                              <TrashIcon className='w-4 h-4 text-[#EE1E1E]' />
+                            </button>
                           </th>
                         );
                       })}
