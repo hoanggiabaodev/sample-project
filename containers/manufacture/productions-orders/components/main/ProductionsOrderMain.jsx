@@ -51,6 +51,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { v4 as uddid } from 'uuid';
 import { useProductionOrdersCombobox } from '../../hooks/useProductionOrdersCombobox';
 import { useProductionOrdersComboboxDetail } from '../../hooks/useProductionOrdersComboboxDetail';
+import { useDeleteStage } from '../../hooks/useProductionOrders';
 import { printProductionsOrderPDF } from '../../utils/printProductionsOrderPDF';
 import PopupCompleteCommand from '../popup/PopupCompleteCommand';
 import PopupPrintTemProduct from '../popup/PopupPrintTemProduct';
@@ -158,6 +159,14 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
   const { isOpen: isOpenSheetDetail, openSheetDetail, closeSheetDetail, sheetDetailData } = useSheet();
   const { isOpen, handleQueryId, isIdChild, isId } = useToggle();
 
+  // Trạng thái popup xác nhận xóa công đoạn
+  const {
+    isOpen: isOpenConfirmDeleteStage,
+    handleQueryId: handleQueryIdDeleteStage,
+    isId: stageDelete,
+  } = useToggle();
+  const [confirmDeleteStageRequested, setConfirmDeleteStageRequested] = useState(false);
+
   const { isStateProvider, queryStateProvider } = useContext(StateContext);
 
   const params = useMemo(
@@ -205,6 +214,31 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
     id: isStateProvider?.productionsOrders?.idDetailProductionOrder,
     enabled: !!isStateProvider?.productionsOrders?.idDetailProductionOrder,
   });
+
+  // Xóa công đoạn (API sẽ được gọi sau khi user bấm Xác nhận trong popup)
+  const {
+    data: dataDeleteStage,
+  } = useDeleteStage({
+    po_id: isStateProvider?.productionsOrders?.idDetailProductionOrder,
+    stage_id: stageDelete?.id ?? stageDelete?.stage_id,
+    open: isOpenConfirmDeleteStage && confirmDeleteStageRequested,
+  });
+
+  useEffect(() => {
+    if (!isOpenConfirmDeleteStage || !confirmDeleteStageRequested || !dataDeleteStage) return;
+
+    const { isSuccess, message } = dataDeleteStage;
+
+    if (isSuccess == 1) {
+      isShow('success', `${dataLang[message] || message}`);
+      refetchProductionOrderDetail?.();
+    } else {
+      isShow('error', `${dataLang[message] || message}`);
+    }
+
+    handleQueryIdDeleteStage({ status: false });
+    setConfirmDeleteStageRequested(false);
+  }, [isOpenConfirmDeleteStage, confirmDeleteStageRequested, dataDeleteStage]);
 
   const keepStockPurchaseCount = useMemo(() => {
     const keepCount = dataProductionOrderDetail?.keepWarehouses?.length || 0;
@@ -1680,6 +1714,16 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                       )}
                       <h1 className='3xl:text-2xl xl:text-xl text-lg font-semibold text-[#003DA0]'>{item?.reference_no}</h1>
 
+
+                      <h3 className='text-[#667085] font-normal 3xl:text-base xl:text-sm text-xs'>
+                        <span>Tạo vào: </span>
+                        <span>
+                          {item?.date_created
+                            ? formatMoment(item?.date_created, FORMAT_MOMENT.DATE_SLASH_LONG)
+                            : ''}
+                        </span>
+                      </h3>
+
                       <div className='flex flex-col gap-0.5'>
                         {/* <h3 className='text-[#667085] font-normal 3xl:text-base xl:text-sm text-xs'>
                           <span>
@@ -1688,7 +1732,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                           </span>
                           <span>{formatMoment(item?.date, FORMAT_MOMENT.DATE_SLASH_LONG)}</span>
                         </h3> */}
-{/* 
+                        {/* 
                         <div className='flex flex-wrap items-start gap-x-1'>
                           <span className='text-[#667085] whitespace-nowrap font-normal 3xl:text-base xl:text-sm text-xs'>
                             {dataLang?.materials_planning_foloww_up || 'materials_planning_foloww_up'}:
@@ -1750,7 +1794,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
         </div>
 
         <div className='relative z-50 flex-1 min-w-0 size-full space-y-4 border-none border-[#D0D5DD] border overflow-y-hidden'>
-          {isLoadingProductionOrderDetail || isRefetchingProductionOrderDetail || isRefetchingProductionOrderList || isLoadingProductionOrderList ? (
+          {isLoadingProductionOrderDetail || isLoadingProductionOrderList ? (
             <Loading className='3xl:h-full 2xl:h-full xl:h-full h-full' />
           ) : flagProductionOrders?.length === 0 ? (
             <NoData className='mt-0' />
@@ -1772,6 +1816,9 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                   refetchProductionOrderList={refetchProductionOrderList}
                   groupButtonRef={groupButtonRef}
                   totalTime={dataProductionOrderDetail?.total_time}
+                  onRequestDeleteStage={stage =>
+                    handleQueryIdDeleteStage({ status: true, id: stage })
+                  }
                 />
               )}
               {isStateProvider?.productionsOrders?.isTabList?.type == 'semiProduct' && (
@@ -1859,6 +1906,29 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
               }
             }}
             cancel={() => handleQueryId({ status: false })}
+          />
+          <PopupConfim
+            dataLang={dataLang}
+            type='warning'
+            title='Xóa công đoạn'
+            forceConfirm
+            subtitle={
+              stageDelete
+                ? `Bạn có chắc chắn muốn xóa công đoạn "${
+                    stageDelete?.stage_name ||
+                    stageDelete?.name_stage ||
+                    stageDelete?.name ||
+                    stageDelete?.title ||
+                    ''
+                  }" không?`
+                : ''
+            }
+            isOpen={isOpenConfirmDeleteStage}
+            save={() => setConfirmDeleteStageRequested(true)}
+            cancel={() => {
+              handleQueryIdDeleteStage({ status: false });
+              setConfirmDeleteStageRequested(false);
+            }}
           />
           <PopupListResponsiblePerson
             brandId={dataProductionOrderDetail?.productionOrder?.branch_id}
