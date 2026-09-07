@@ -993,6 +993,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
     isFetching: isLoadingProductionOrderDetail,
     isLoadingProductionOrderDetail,
     refetchProductionOrderList,
+    refetchProductionOrderDetail,
     typePageMoblie,
   };
 
@@ -1914,13 +1915,12 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
             forceConfirm
             subtitle={
               stageDelete
-                ? `Bạn có chắc chắn muốn xóa công đoạn "${
-                    stageDelete?.stage_name ||
-                    stageDelete?.name_stage ||
-                    stageDelete?.name ||
-                    stageDelete?.title ||
-                    ''
-                  }" không?`
+                ? `Bạn có chắc chắn muốn xóa công đoạn "${stageDelete?.stage_name ||
+                stageDelete?.name_stage ||
+                stageDelete?.name ||
+                stageDelete?.title ||
+                ''
+                }" không?`
                 : ''
             }
             isOpen={isOpenConfirmDeleteStage}
