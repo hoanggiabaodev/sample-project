@@ -34,8 +34,8 @@ import useSetingServer from '@/hooks/useConfigNumber';
 import useStatusExprired from '@/hooks/useStatusExprired';
 import useToast from '@/hooks/useToast';
 import { useToggle } from '@/hooks/useToggle';
-import { fetchItemsManufactures, fetchPDFManufactures, fetchPDFPlanManufactures } from '@/managers/api/productions-order/useLinkFilePDF';
-import { useProductionOrderDetail } from '@/managers/api/productions-order/useProductionOrderDetail';
+import { fetchItemsManufactures, fetchPDFPlanManufactures } from '@/managers/api/productions-order/useLinkFilePDF';
+import { useProductionOrderDetail, useProductionOrderDetailQR } from '@/managers/api/productions-order/useProductionOrderDetail';
 import { useProductionOrderPermission } from '@/managers/api/productions-order/useProductionOrderPermission';
 import { useProductionOrdersList } from '@/managers/api/productions-order/useProductionOrdersList';
 import { formatMoment } from '@/utils/helpers/formatMoment';
@@ -51,6 +51,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { v4 as uddid } from 'uuid';
 import { useProductionOrdersCombobox } from '../../hooks/useProductionOrdersCombobox';
 import { useProductionOrdersComboboxDetail } from '../../hooks/useProductionOrdersComboboxDetail';
+import { printProductionsOrderPDF } from '../../utils/printProductionsOrderPDF';
 import PopupCompleteCommand from '../popup/PopupCompleteCommand';
 import PopupPrintTemProduct from '../popup/PopupPrintTemProduct';
 import PopupRecallMaterials from '../popup/PopupRecallMaterials';
@@ -174,7 +175,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
         status: isStateProvider?.productionsOrders.selectStatusFilter,
       }),
     }),
-    [isStateProvider]
+    [isStateProvider],
   );
 
   const { data: listOrders = [] } = useOrdersSearchCombobox(isStateProvider?.productionsOrders.searchOrders);
@@ -1192,18 +1193,42 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
   };
 
   const [loadingButton, setLoading] = useState(false);
-
+  const { data: dataProductionOrderDetailQR, refetch: refetchQR } = useProductionOrderDetailQR({
+    id: isStateProvider?.productionsOrders?.idDetailProductionOrder,
+    enabled: false,
+  });
   //phần in ra phiếu in lệnh sản xuất
   const handPrintManufacture = async idManufacture => {
     setLoading(true);
     try {
-      const response = await fetchPDFManufactures({
-        idManufacture: idManufacture,
-      });
+      const qrResult = await refetchQR();
+      const qrData = qrResult?.data;
 
-      if (response && typeof response === 'string') {
-        window.open(response, '_blank');
+      if (!qrData || (!qrData.productionOrder?.reference_no && (!qrData.items || qrData.items.length === 0))) {
+        setLoading(false);
+        return;
       }
+
+      const printData = {
+        code: qrData.productionOrder?.reference_no || '',
+        date: qrData.productionOrder?.date || '',
+        items: (qrData.items || []).map(item => ({
+          reference_no_detail: item.reference_no_detail,
+          qr_url: item.qr_url,
+          item_name: item.item_name,
+          code: item.item_code,
+          product_variation: item.product_variation,
+          unit_name: item.unit_name,
+          quantity: Number(item.quantity) || 0,
+          required_date: item.delivery_date || '',
+        })),
+      };
+
+      await printProductionsOrderPDF({
+        data: printData,
+        dataLang: dataLang,
+        dataSeting: dataSeting,
+      });
       setLoading(false);
     } catch (error) {
       setLoading(false);
@@ -1656,14 +1681,14 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                       <h1 className='3xl:text-2xl xl:text-xl text-lg font-semibold text-[#003DA0]'>{item?.reference_no}</h1>
 
                       <div className='flex flex-col gap-0.5'>
-                        <h3 className='text-[#667085] font-normal 3xl:text-base xl:text-sm text-xs'>
+                        {/* <h3 className='text-[#667085] font-normal 3xl:text-base xl:text-sm text-xs'>
                           <span>
                             {dataLang?.materials_planning_create_on || 'materials_planning_create_on'}
                             {': '}
                           </span>
                           <span>{formatMoment(item?.date, FORMAT_MOMENT.DATE_SLASH_LONG)}</span>
-                        </h3>
-
+                        </h3> */}
+{/* 
                         <div className='flex flex-wrap items-start gap-x-1'>
                           <span className='text-[#667085] whitespace-nowrap font-normal 3xl:text-base xl:text-sm text-xs'>
                             {dataLang?.materials_planning_foloww_up || 'materials_planning_foloww_up'}:
@@ -1674,9 +1699,9 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                               {index < item.listObject.length - 1 && <span>,</span>}
                             </span>
                           ))}
-                        </div>
+                        </div> */}
 
-                        <AnimatePresence initial={false}>
+                        {/* <AnimatePresence initial={false}>
                           {item?.id === isStateProvider?.productionsOrders.idDetailProductionOrder && (
                             <motion.div
                               key='extra-info'
@@ -1693,7 +1718,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                               </h3>
                             </motion.div>
                           )}
-                        </AnimatePresence>
+                        </AnimatePresence> */}
                       </div>
                     </div>
                   </div>

@@ -207,6 +207,13 @@ const Popup_Stage = React.memo(props => {
   // Gọi API lấy danh sách công đoạn, lưu vào Redux (chạy 1 lần theo vòng đời component)
   useStageList(props.dataLang);
 
+  const currentTypeProductId = props.isMultiProducts ? props?.typeProductCompare : props?.dataProduct?.type_products?.id;
+
+  const getStageListByType = data => {
+    if (currentTypeProductId == null) return data || [];
+    return (data || []).filter(item => String(item?.type_product) === String(currentTypeProductId));
+  };
+
   const isShow = useToast();
   const dispatch = useDispatch();
 
@@ -220,6 +227,11 @@ const Popup_Stage = React.memo(props => {
   // Nếu có prop openExternal, sử dụng nó để điều khiển popup từ bên ngoài
   useEffect(() => {
     if (props.openExternal !== undefined) {
+      if (props?.dataProduct?.type_products?.id == 2) {
+        isShow('error', 'Hàng hóa, không thể thiết kế công đoạn');
+        props.onCloseExternal && props.onCloseExternal();
+        return;
+      }
       sIsOpen(props.openExternal);
     }
   }, [props.openExternal]);
@@ -300,8 +312,9 @@ const Popup_Stage = React.memo(props => {
 
   // nếu add hết công đoạn thì ko chạy
   useEffect(() => {
-    sStatusBtnAdd(listCd?.length == option?.length);
-  }, [option]);
+    const listCdByType = getStageListByType(listCd);
+    sStatusBtnAdd(listCdByType?.length == option?.length);
+  }, [option, listCd, currentTypeProductId]);
 
   // chi tiết công đoạn khi có id
   const { isFetching, isLoading } = useQuery({
@@ -440,9 +453,10 @@ const Popup_Stage = React.memo(props => {
   // check value trong từng công đoạn có rồi thì filter ra khỏi select
   useEffect(() => {
     if (isOpen && listCd && listCdChosen) {
-      sListCdRest(listCd?.filter(item1 => !listCdChosen.some(item2 => item1.label === item2?.label && item1.value === item2?.value)));
+      const listCdByType = getStageListByType(listCd);
+      sListCdRest(listCdByType.filter(item1 => !listCdChosen.some(item2 => item1.label === item2?.label && item1.value === item2?.value)));
     }
-  }, [listCd, listCdChosen, isOpen]);
+  }, [listCd, listCdChosen, isOpen, currentTypeProductId]);
 
   // xóa công đoạn
   const handleDelete = id => {
@@ -661,9 +675,10 @@ const Popup_Stage = React.memo(props => {
         title={`${props.dataLang?.stage_finishedProduct || 'stage_finishedProduct'} (${props.code} - ${props.name})`}
         button={
           <div
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               if (props?.dataProduct?.type_products?.id == 2) {
-                isShow('error', 'Bán thành phẩm mua ngoài, không thể thiết kế công đoạn');
+                isShow('error', 'Hàng hóa, không thể thiết kế công đoạn');
                 return;
               }
               if (role || checkEdit || checkAdd) {
@@ -777,6 +792,7 @@ const Popup_Stage = React.memo(props => {
                   value: e.id,
                   // Đưa luôn price_default vào option để Select và handleSelectChange dùng được
                   price_default: typeof e.price_default === 'number' ? e.price_default : Number(e.price_default) || 0,
+                  type_product: e?.type_product,
                 }));
 
                 // Cập nhật Redux state - useEffect sẽ tự động tính toán lại listCdRest

@@ -1,7 +1,13 @@
 import ButtonAnimationNew from '@/components/common/button/ButtonAnimationNew';
 import FilterDropdown from '@/components/common/dropdown/FilterDropdown';
-import ProgressStageBar from '@/components/common/progress/ProgressStageBar';
-import { ArrowCounterClockWiseIcon, CaretDownIcon, CaretDropDownThinIcon, CheckThinIcon, KanbanIcon, NoteIcon, TimerIcon, TrashIcon, UserPlusIcon } from '@/components/icons';
+import {
+  CaretDownIcon,
+  CaretDropDownThinIcon,
+  CheckThinIcon,
+  KanbanIcon,
+  TimerIcon,
+  TrashIcon
+} from '@/components/icons';
 import UnionStepIcon from '@/components/icons/common/UnionStepIcon';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import { AvatarStack } from '@/components/UI/common/user';
@@ -11,121 +17,211 @@ import { IMAGES } from '@/constants/images';
 import { StateContext } from '@/context/_state/productions-orders/StateContext';
 import useSetingServer from '@/hooks/useConfigNumber';
 import formatNumberConfig from '@/utils/helpers/formatnumber';
-import { AnimatePresence, motion } from 'framer-motion';
-import Image from 'next/image';
-import { memo, useCallback, useContext, useMemo, useState } from 'react';
+import React, { memo, useCallback, useContext, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { listDropdownCompleteStage } from '../main/constants/listData';
 import PopupConfimStage from '../popup/PopupConfimStage';
 
-// Sub-component for ProductRow to use hooks
-const ProductRow = memo(
-  ({ product, index, item, totalLength, formatNumber, handleToggleSheetDetail, isStateProvider, dataLang, openManagerComboId, setOpenManagerComboId, branchId, canManageManagers = true }) => {
+const FIXED_ORDER_WIDTH = 120;
+const FIXED_PRODUCT_WIDTH = 230;
+const FIXED_COLUMNS_WIDTH = FIXED_ORDER_WIDTH + FIXED_PRODUCT_WIDTH;
+const STAGE_COLUMNS_WIDTH = 360;
 
-    const transformPoiStaffAndGroups = data => {
-      if (!data) {
-        return [];
-      }
-      const people = [];
-      if (data.items && Array.isArray(data.items)) {
-        data.items.forEach(staff => {
-          people.push({
-            id: staff.staffid,
-            name: staff.full_name,
-            avatarUrl: staff.profile_image,
-          });
-        });
-      }
-      if (data.groups && Array.isArray(data.groups)) {
-        data.groups.forEach(group => {
-          people.push({
-            id: group.id,
-            name: group.name,
-            avatarUrl: IMAGES.groupUser,
-          });
-        });
-      }
-      return people;
-    };
+const transformPoiStaffAndGroups = data => {
+  if (!data) return [];
 
-    let managerAvatars = transformPoiStaffAndGroups(product?.staff_group_detail_stage);
+  const people = [];
 
-    const colorMap = {
-      0: { color: 'bg-[#FF811A]/15 text-[#C25705]', title: dataLang?.productions_orders_produced || 'produced' },
-      1: { color: 'bg-[#3ECeF7]/20 text-[#076A94]', title: dataLang?.productions_orders_in_progress || 'in progress' },
-      2: { color: 'bg-[#35BD4B]/20 text-[#1A7526]', title: dataLang?.productions_orders_completed || 'completed' },
-      3: { color: 'bg-[#F54A45]/20 text-[#C02A26]', title: dataLang?.productions_orders_overdue || 'overdue' },
-    };
-    const color = colorMap[product?.status_item];
+  if (Array.isArray(data)) {
+    data.forEach(staff => {
+      people.push({
+        id: staff?.staffid || staff?.staff_id || staff?.id,
+        name: staff?.full_name || staff?.name || staff?.staff?.full_name || 'Không tên',
+        avatarUrl: staff?.profile_image || staff?.avatar || staff?.staff?.profile_image || '',
+      });
+    });
+
+    return people;
+  }
+
+  if (data.items && Array.isArray(data.items)) {
+    data.items.forEach(staff => {
+      people.push({
+        id: staff?.staffid || staff?.staff_id || staff?.id,
+        name: staff?.full_name || staff?.name || 'Không tên',
+        avatarUrl: staff?.profile_image || staff?.avatar || '',
+      });
+    });
+  }
+
+  if (data.groups && Array.isArray(data.groups)) {
+    data.groups.forEach(group => {
+      people.push({
+        id: group?.id,
+        name: group?.name || 'Nhóm',
+        avatarUrl: IMAGES.groupUser,
+      });
+    });
+  }
+
+  return people;
+};
+
+const getStageName = stage => {
+  return (
+    stage?.stage_name ||
+    stage?.name_stage ||
+    stage?.name ||
+    stage?.title ||
+    '-'
+  );
+};
+
+const getStageProductName = stage => {
+  return (
+    stage?.product_info?.item_name ||
+    stage?.name_stage ||
+    stage?.btp_name ||
+    stage?.semi_product_name ||
+    stage?.item_name ||
+    stage?.product_name ||
+    stage?.name_btp ||
+    stage?.name_item ||
+    stage?.name ||
+    '-'
+  );
+};
+
+const getStageProductCode = stage => {
+  return (
+    stage?.product_info?.item_code ||
+    stage?.btp_code ||
+    stage?.semi_product_code ||
+    stage?.item_code ||
+    stage?.product_code ||
+    stage?.code_item ||
+    stage?.code ||
+    ''
+  );
+};
+
+const getStageProductVariation = stage => {
+  return (
+    stage?.product_info?.variation ||
+    stage?.product_info?.product_variation ||
+    stage?.variation ||
+    stage?.product_variation ||
+    ''
+  );
+};
+
+const getStageQuantity = stage => {
+  if (Array.isArray(stage?.items)) {
+    const totalQuantity = Number(stage.items[0]?.total_quantity ?? 0);
+    if (totalQuantity > 0) return totalQuantity;
+
+    return Number(stage.items[0]?.total_quantity_error ?? 0);
+  }
+
+  return Number(
+    stage?.product_info?.quota_primary ??
+    stage?.total_quantity ??
+    stage?.total_quantity_error ??
+    stage?.quantity_stage_end ??
+    stage?.quantity_completed ??
+    stage?.quantity_finish ??
+    stage?.quantity_stage ??
+    stage?.quantity ??
+    stage?.qty ??
+    0
+  );
+};
+
+const getStageStaffData = stage => {
+  if (Array.isArray(stage?.items)) {
+    return stage.items.flatMap(item => {
+      if (Array.isArray(item?.staffs)) return item.staffs;
+      if (Array.isArray(item?.staff)) return item.staff;
+      return [];
+    });
+  }
+
+  return (
+    stage?.staff_group_detail_stage ||
+    stage?.staff_group_detail ||
+    stage?.staffs ||
+    stage?.staff_detail ||
+    stage?.staff ||
+    null
+  );
+};
+
+const getProductStages = product => {
+  const stagesFinish = Array.isArray(product?.stages_finish) ? product.stages_finish : [];
+  const stagesSemi = Array.isArray(product?.stages_semi) ? product.stages_semi : [];
+  const stages = Array.isArray(product?.stages) ? product.stages : [];
+
+  const mergedStages = [...stagesSemi, ...stagesFinish, ...stages];
+
+  return mergedStages.filter((stage, index, array) => {
+    const stageKey = String(stage?.stage_id ?? stage?.id ?? index);
 
     return (
-      <div
-        key={`product-${index}`}
-        onClick={() => handleToggleSheetDetail(product)}
-        className={`col-span-16 grid grid-cols-23 gap-2 items-center group hover:bg-gray-100 cursor-pointer transition-all duration-150 ease-in-out 3xl:py-4 py-2 ${totalLength - 1 === index ? 'border-transparent' : 'border-b'
-          }`}
-      >
-        <h4 className='col-span-1 flex items-center justify-center text-center text-[#141522] font-semibold xl:text-sm text-xs uppercase px-1'>{index + 1 ?? '-'}</h4>
-
-        <h4 className='col-span-5 text-[#344054] font-normal flex items-center py-2 px-1'>
-          <div className='flex items-start gap-2'>
-            <div className='2xl:size-16 size-14 shrink-0'>
-              <Image alt={product?.name ?? 'img'} width={200} height={200} src={product?.images ?? '/icon/default/default.png'} className='size-full object-cover rounded-md' />
-            </div>
-
-            <div className='flex flex-col 3xl:gap-1 gap-0.5'>
-              <p
-                className={`font-semibold 3xl:text-base xl:text-sm text-xs ${isStateProvider?.productionsOrders.dataModal.id === product.id ? 'text-[#0F4F9E]' : 'text-[#141522] group-hover:text-[#0F4F9E]'
-                  }`}
-              >
-                {product.item_name}
-              </p>
-              <div className='space-y-0.5'>
-                <p className='text-[#667085] font-normal xl:text-[10px] text-[8px]'>{product.product_variation}</p>
-
-                <p className='text-[#3276FA] font-normal 3xl:text-sm xl:text-xs text-[10px]'>{product.item_code}</p>
-
-                <p className='text-[#3276FA] font-normal 3xl:text-sm xl:text-xs text-[10px]'>{product.reference_no_detail}</p>
-              </div>
-            </div>
-          </div>
-        </h4>
-
-        <h4 className='col-span-2 text-start text-[#141522] font-semibold xl:text-sm text-xs px-1'>{product?.unit_name ?? ''}</h4>
-        <h4 className='col-span-2 text-center text-[#141522] font-semibold xl:text-sm text-xs uppercase px-1'>{product.quantity > 0 ? formatNumber(product.quantity) : '-'}</h4>
-        <h4 className='col-span-2 text-center text-[#141522] font-semibold xl:text-sm text-xs uppercase px-1'>{product.quantity_stage_end > 0 ? formatNumber(product.quantity_stage_end) : '-'}</h4>
-        <h4 className='col-span-3 text-center text-[#141522] font-semibold xl:text-sm text-xs px-1 flex justify-center items-center'>
-          {managerAvatars.length > 0 ? (
-            <AvatarStack people={managerAvatars} size={32} className='!p-1 ' />
-          ) : (
-            <span className='responsive-text-sm font-normal text-neutral-02'>
-              Chưa có người <br /> phụ trách
-            </span>
-          )}
-        </h4>
-
-        <h4 className='col-span-3 flex items-center justify-start px-1'>
-          <p className={`${color?.color} 3xl:text-sm text-xs px-2 py-1 rounded font-normal w-fit h-fit`}>{color?.title}</p>
-        </h4>
-
-        <h4 className='col-span-5 flex items-center justify-center xl:text-sm text-xs px-1'>
-          <ProgressStageBar total={product?.count_stage} done={product?.count_stage_active} quantity={product?.quantity_stage} name_active={product?.stage_name_active ?? ''} />
-        </h4>
-      </div>
+      index ===
+      array.findIndex(item => String(item?.stage_id ?? item?.id ?? index) === stageKey)
     );
-  }
-);
+  });
+};
 
-ProductRow.displayName = 'ProductRow';
+const resolveStageForHeader = (
+  product = {},
+  headerStage = {},
+  stageIndex = 0,
+  productStages = []
+) => {
+  const stages = Array.isArray(productStages) ? productStages : [];
+
+  if (!stages.length) return {};
+
+  const headerStageId = String(headerStage?.id ?? '');
+
+  const stageObj =
+    stages.find(stage => {
+      const stageId = String(stage?.stage_id ?? '');
+
+      return stageId === headerStageId;
+    }) || {};
+
+  if (!Array.isArray(stageObj?.items) || !stageObj.items.length) {
+    return stageObj;
+  }
+
+  const productBomId = String(product?.bom_id ?? product?.bomId ?? '');
+
+  const matchItem = stageObj.items.find(item => {
+    const itemBomId = String(item?.bom_id ?? '');
+
+    if (!productBomId || itemBomId === '0') return false;
+
+    return itemBomId === productBomId;
+  });
+
+  const finalItem = matchItem || stageObj.items[0];
+
+  return {
+    ...stageObj,
+    ...finalItem,
+    items: stageObj.items,
+    parent_stage: stageObj,
+  };
+};
 
 const DetailProductionOrderList = memo(
   ({
-    handleToggleAccordionList,
     isLoadingRight,
     dataLang,
     handleToggleSheetDetail,
     canManageManagers = true,
-    // Props cho toolbar
     processSteps,
     managerAvatars,
     typePageMoblie,
@@ -134,7 +230,6 @@ const DetailProductionOrderList = memo(
     isShow,
     handClickDropdownCompleteStage,
     listPrintTask,
-    refreshData,
     handleQueryId,
     refetchProductionOrderList,
     groupButtonRef,
@@ -142,15 +237,21 @@ const DetailProductionOrderList = memo(
   }) => {
     const dispatch = useDispatch();
     const dataSeting = useSetingServer();
-    const formatNumber = useCallback(num => formatNumberConfig(+num, dataSeting), [dataSeting]);
+
+    const formatNumber = useCallback(
+      num => formatNumberConfig(+num, dataSeting),
+      [dataSeting]
+    );
+
     const { isStateProvider } = useContext(StateContext);
-    const [visibleProducts, setVisibleProducts] = useState({});
     const [openManagerComboId, setOpenManagerComboId] = useState(null);
 
-    // Lấy branch_id từ production order
-    const branchId = isStateProvider?.productionsOrders?.dataProductionOrderDetail?.productionOrder?.branch_id;
+    const branchId =
+      isStateProvider?.productionsOrders?.dataProductionOrderDetail?.productionOrder?.branch_id;
 
-    const staff_managers = isStateProvider?.productionsOrders?.dataProductionOrderDetail?.staff_managers;
+    const staff_managers =
+      isStateProvider?.productionsOrders?.dataProductionOrderDetail?.staff_managers;
+
     const staffManagerAvatars = useMemo(
       () =>
         (staff_managers || []).map(item => ({
@@ -161,7 +262,6 @@ const DetailProductionOrderList = memo(
       [staff_managers]
     );
 
-    // Trigger buttons cho dropdown
     const triggerCompleteStage = (
       <div className='3xl:h-10 h-9 xl:px-4 px-2 flex items-center xl:gap-4 gap-2 font-medium text-white border-[#0375F3] bg-[#0375F3] hover:bg-[#0375F3] hover:opacity-80 cursor-pointer hover:shadow-hover-button rounded-lg custom-transition'>
         <span className='flex items-center gap-1 xl:gap-2'>
@@ -174,88 +274,104 @@ const DetailProductionOrderList = memo(
 
     const triggerPrintTask = (
       <div className='3xl:h-10 h-9 xl:px-4 px-2 flex items-center gap-2 border border-[#D0D5DD] hover:border-[#3276FA] bg-white hover:bg-[#EBF5FF] cursor-pointer hover:shadow-hover-button rounded-lg custom-transition'>
-        <span className='responsive-text-base font-medium text-[#3A3E4C]'>Tác vụ in</span>
+        <span className='responsive-text-base font-medium text-[#3A3E4C]'>
+          Tác vụ in
+        </span>
         <CaretDownIcon className='text-[#9295A4] size-4' />
       </div>
     );
 
-    const handleShowMoreProducts = useCallback((itemId, total) => {
-      setVisibleProducts(prev => ({ ...prev, [itemId]: total }));
-    }, []);
-
-    const handleToggleAccordion = useCallback(
-      id => {
-        handleToggleAccordionList(id, 'listPOItems');
-        setVisibleProducts(prev => ({ ...prev, [id]: 4 }));
-      },
-      [handleToggleAccordionList]
-    );
-
-    const renderProductRow = useCallback(
-      (product, index, item, totalLength) => {
-        return (
-          <ProductRow
-            product={product}
-            index={index}
-            item={item}
-            totalLength={totalLength}
-            formatNumber={formatNumber}
-            handleToggleSheetDetail={handleToggleSheetDetail}
-            isStateProvider={isStateProvider}
-            dataLang={dataLang}
-            openManagerComboId={openManagerComboId}
-            setOpenManagerComboId={setOpenManagerComboId}
-            branchId={branchId}
-            canManageManagers={canManageManagers}
-          />
-        );
-      },
-      [formatNumber, handleToggleSheetDetail, isStateProvider, dataLang, openManagerComboId, setOpenManagerComboId]
-    );
-
     if (isLoadingRight) return <Loading className='h-80' color='#0f4f9e' />;
 
-    const list = isStateProvider?.productionsOrders?.dataProductionOrderDetail?.listPOItems || [];
+    const list =
+      isStateProvider?.productionsOrders?.dataProductionOrderDetail?.listPOItems || [];
 
     if (!list.length) return <NoData />;
 
+    const productionOrder =
+      isStateProvider?.productionsOrders?.dataProductionOrderDetail?.productionOrder;
+
+    const allProducts = list.flatMap(order =>
+      (order.items_products || []).map(product => ({
+        ...product,
+        orderTitle: order.title,
+      }))
+    );
+
+    const totalOrders = list.length;
+
+    const headerStages = isStateProvider?.productionsOrders?.dataProductionOrderDetail?.headers || [];
+
+    const minTableWidth = Math.max(
+      900,
+      FIXED_COLUMNS_WIDTH + headerStages.length * STAGE_COLUMNS_WIDTH
+    );
+
     return (
       <div className='flex flex-col gap-4 h-full flex-1 min-h-0 overflow-hidden'>
-        {/* Toolbar - Process Steps và Action Buttons */}
         <div className='flex items-center justify-between'>
-          {/* Process Steps */}
-          <div className='flex items-center gap-0'>
-            <div className='relative z-[3] flex items-center justify-center min-w-[140px]'>
-              <UnionStepIcon active={processSteps?.materials_plan?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
-              <span
-                className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ${processSteps?.materials_plan?.is_active ? 'text-white' : 'text-[#9295A4]'}`}
-              >
-                1. Kế hoạch NVL
-              </span>
-            </div>
+          <div className='flex items-center gap-4'>
+            <div className='flex items-center gap-0'>
+              <div className='relative z-[3] flex items-center justify-center min-w-[140px]'>
+                <UnionStepIcon
+                  active={processSteps?.materials_plan?.is_active || false}
+                  className='h-11 2xl:h-[45px] w-auto flex-shrink-0'
+                />
+                <span
+                  className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ${processSteps?.materials_plan?.is_active
+                    ? 'text-white'
+                    : 'text-[#9295A4]'
+                    }`}
+                >
+                  1. Kế hoạch NVL
+                </span>
+              </div>
 
-            <div className='relative z-[2] flex items-center justify-center min-w-[160px] -ml-[23px]'>
-              <UnionStepIcon active={processSteps?.export_production?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
-              <span
-                className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ml-3 ${processSteps?.export_production?.is_active ? 'text-white' : 'text-[#9295A4]'
-                  }`}
-              >
-                2. Xuất kho sản xuất
-              </span>
-            </div>
+              <div className='relative z-[2] flex items-center justify-center min-w-[160px] -ml-[23px]'>
+                <UnionStepIcon
+                  active={processSteps?.export_production?.is_active || false}
+                  className='h-11 2xl:h-[45px] w-auto flex-shrink-0'
+                />
+                <span
+                  className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ml-3 ${processSteps?.export_production?.is_active
+                    ? 'text-white'
+                    : 'text-[#9295A4]'
+                    }`}
+                >
+                  2. Xuất kho sản xuất
+                </span>
+              </div>
 
-            <div className='relative z-[1] flex items-center justify-center min-w-[120px] -ml-[23px]'>
-              <UnionStepIcon active={processSteps?.import_finished_goods?.is_active || false} className='h-11 2xl:h-[45px] w-auto flex-shrink-0' />
-              <span
-                className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ${processSteps?.import_finished_goods?.is_active ? 'text-white' : 'text-[#9295A4]'
-                  }`}
-              >
-                3. Nhập kho TP
-              </span>
+              <div className='relative z-[1] flex items-center justify-center min-w-[120px] -ml-[23px]'>
+                <UnionStepIcon
+                  active={processSteps?.import_finished_goods?.is_active || false}
+                  className='h-11 2xl:h-[45px] w-auto flex-shrink-0'
+                />
+                <span
+                  className={`absolute inset-0 flex items-center justify-center font-medium text-xs whitespace-nowrap px-4 ${processSteps?.import_finished_goods?.is_active
+                    ? 'text-white'
+                    : 'text-[#9295A4]'
+                    }`}
+                >
+                  3. Nhập kho TP
+                </span>
+              </div>
             </div>
           </div>
-          {/* Action Buttons */}
-          <div ref={groupButtonRef} className='flex items-center justify-end gap-2 p-0.5 mb-2'>
+
+          <div
+            ref={groupButtonRef}
+            className='flex items-center justify-end gap-2 p-0.5 mb-2'
+          >
+            <div className='flex items-center gap-2 px-3 py-2 bg-[#EBF5FF] rounded-lg border border-[#3276FA]'>
+              <span className='text-[#0F4F9E] font-semibold text-sm'>
+                Tổng số đơn:
+              </span>
+              <span className='text-[#0F4F9E] font-bold text-base'>
+                {totalOrders}
+              </span>
+            </div>
+
             <button className='3xl:h-10 h-[38px] flex items-center gap-1 px-2 rounded-2xl bg-[#DFF3E2] text-[#4E4E4E] hover:opacity-80 transition-opacity'>
               <TimerIcon size={24} color='#4E4E4E' />
               <span className='responsive-text-base font-normal'>
@@ -264,32 +380,37 @@ const DetailProductionOrderList = memo(
                   const hours = Math.floor((totalTime || 0) / 3600);
                   const minutes = Math.floor(((totalTime || 0) % 3600) / 60);
                   const seconds = (totalTime || 0) % 60;
+
                   return `${pad(hours)} : ${pad(minutes)} : ${pad(seconds)}`;
                 })()}
               </span>
             </button>
+
+            {/* 
             <div
               onClick={() => {
-                dispatch({ type: 'statePopupListResponsiblePerson', payload: { open: true } });
+                dispatch({
+                  type: 'statePopupListResponsiblePerson',
+                  payload: { open: true },
+                });
               }}
               className='cursor-pointer'
             >
               {staffManagerAvatars?.length > 0 ? (
                 <AvatarStack people={staffManagerAvatars} size={32} className='!p-1' />
               ) : (
-                <>
-                  <ButtonAnimationNew
-                    icon={
-                      <div className='size-4'>
-                        <UserPlusIcon className='size-full text-[#11315B]' />
-                      </div>
-                    }
-                    title='Thêm người phụ trách'
-                    className='3xl:h-10 h-9 xl:px-4 px-2 flex items-center gap-2 xl:text-sm text-xs font-medium text-[#11315B] bg-white border border-[#D0D5DD] hover:bg-[#F7F8F9] hover:shadow-hover-button rounded-lg'
-                  />
-                </>
+                <ButtonAnimationNew
+                  icon={
+                    <div className='size-4'>
+                      <UserPlusIcon className='size-full text-[#11315B]' />
+                    </div>
+                  }
+                  title='Thêm người phụ trách'
+                  className='3xl:h-10 h-9 xl:px-4 px-2 flex items-center gap-2 xl:text-sm text-xs font-medium text-[#11315B] bg-white border border-[#D0D5DD] hover:bg-[#F7F8F9] hover:shadow-hover-button rounded-lg'
+                />
               )}
             </div>
+            */}
 
             <FilterDropdown
               trigger={triggerCompleteStage}
@@ -304,8 +425,17 @@ const DetailProductionOrderList = memo(
               {listDropdownCompleteStage?.map((tab, index) => {
                 const isFirst = index === 0;
                 const isLast = index === listDropdownCompleteStage.length - 1;
-                const borderClass = isLast ? 'border-transparent rounded-b-lg border-t-transparent' : isFirst ? 'rounded-t-lg border-t-transparent' : 'border-t-transparent';
-                const hasTabPermission = tab?.permission && hasPoPermission ? hasPoPermission(tab.permission) : true;
+
+                const borderClass = isLast
+                  ? 'border-transparent rounded-b-lg border-t-transparent'
+                  : isFirst
+                    ? 'rounded-t-lg border-t-transparent'
+                    : 'border-t-transparent';
+
+                const hasTabPermission =
+                  tab?.permission && hasPoPermission
+                    ? hasPoPermission(tab.permission)
+                    : true;
 
                 return (
                   <div
@@ -313,14 +443,22 @@ const DetailProductionOrderList = memo(
                     className={`hover:bg-[#F3F4F6] border-b border-[#F7F8F9] border-t flex items-center gap-3 cursor-pointer px-4 py-3 custom-transition whitespace-nowrap ${borderClass} select-none`}
                     onClick={() => {
                       if (!hasTabPermission) {
-                        isShow('error', dataLang?.no_permission || 'Bạn không có quyền thực hiện thao tác này');
+                        isShow(
+                          'error',
+                          dataLang?.no_permission ||
+                          'Bạn không có quyền thực hiện thao tác này'
+                        );
                         return;
                       }
+
                       handClickDropdownCompleteStage(tab.type);
                     }}
                   >
                     {tab.type === 'complete_stage' ? (
-                      <div className='flex items-center gap-2 w-full' onClick={e => (!!hasTabPermission ? e.stopPropagation() : null)}>
+                      <div
+                        className='flex items-center gap-2 w-full'
+                        onClick={e => (!!hasTabPermission ? e.stopPropagation() : null)}
+                      >
                         <div className='flex-1'>
                           {hasTabPermission ? (
                             <PopupConfimStage
@@ -336,23 +474,58 @@ const DetailProductionOrderList = memo(
                               <span className='3xl:size-5 size-4 text-[#0375F3] shrink-0'>
                                 <KanbanIcon className='size-full' />
                               </span>
-                              <span className='3xl:text-base text-sm font-normal text-[#101828] text-left'>Hoàn thành chi tiết công đoạn</span>
+                              <span className='3xl:text-base text-sm font-normal text-[#101828] text-left'>
+                                Hoàn thành chi tiết công đoạn
+                              </span>
                             </div>
                           )}
                         </div>
                       </div>
                     ) : (
                       <div className='flex items-center gap-2 cursor-pointer'>
-                        <span className='3xl:size-5 size-4 text-[#0375F3] shrink-0'>{tab.icon}</span>
-                        <span className={`3xl:text-base text-sm font-normal text-[#101828] ${tab.color}`}>{tab.label}</span>
-                        {authState?.is_upgrade && tab.isPremium && <span className='ml-1 bg-red-500 text-white px-2 pb-1 pt-0.5 rounded-full text-xs shrink-0'>pro</span>}
+                        <span className='3xl:size-5 size-4 text-[#0375F3] shrink-0'>
+                          {tab.icon}
+                        </span>
+                        <span
+                          className={`3xl:text-base text-sm font-normal text-[#101828] ${tab.color}`}
+                        >
+                          {tab.label}
+                        </span>
+                        {authState?.is_upgrade && tab.isPremium && (
+                          <span className='ml-1 bg-red-500 text-white px-2 pb-1 pt-0.5 rounded-full text-xs shrink-0'>
+                            pro
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
                 );
               })}
-            </FilterDropdown>
+              {listPrintTask?.map((tab, index) => {
+                const isFirst = index === 0;
+                const isLast = index === listPrintTask.length - 1;
 
+                const borderClass = isLast
+                  ? 'border-transparent rounded-b-lg border-t-transparent'
+                  : isFirst
+                    ? 'rounded-t-lg border-t-transparent'
+                    : 'border-t-transparent';
+
+                return (
+                  <div
+                    key={tab.id}
+                    className={`group hover:bg-[#F3F4F6] border-b border-[#F7F8F9] border-t flex items-center gap-3 cursor-pointer px-4 py-3 custom-transition whitespace-nowrap ${borderClass} select-none`}
+                    onClick={() => tab.action()}
+                  >
+                    {tab.icon}
+                    <span className='responsive-text-base text-[#101828] group-hover:text-[#0375F3]'>
+                      {tab.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </FilterDropdown>
+            {/* 
             <FilterDropdown
               trigger={triggerPrintTask}
               style={{
@@ -366,7 +539,12 @@ const DetailProductionOrderList = memo(
               {listPrintTask?.map((tab, index) => {
                 const isFirst = index === 0;
                 const isLast = index === listPrintTask.length - 1;
-                const borderClass = isLast ? 'border-transparent rounded-b-lg border-t-transparent' : isFirst ? 'rounded-t-lg border-t-transparent' : 'border-t-transparent';
+
+                const borderClass = isLast
+                  ? 'border-transparent rounded-b-lg border-t-transparent'
+                  : isFirst
+                    ? 'rounded-t-lg border-t-transparent'
+                    : 'border-t-transparent';
 
                 return (
                   <div
@@ -375,11 +553,13 @@ const DetailProductionOrderList = memo(
                     onClick={() => tab.action()}
                   >
                     {tab.icon}
-                    <span className='responsive-text-base text-[#101828] group-hover:text-[#0375F3]'>{tab.label}</span>
+                    <span className='responsive-text-base text-[#101828] group-hover:text-[#0375F3]'>
+                      {tab.label}
+                    </span>
                   </div>
                 );
               })}
-            </FilterDropdown>
+            </FilterDropdown> */}
 
             <ButtonAnimationNew
               icon={
@@ -399,74 +579,236 @@ const DetailProductionOrderList = memo(
           </div>
         </div>
 
-        <Customscrollbar className='flex-1 min-h-0'>
-          {list.map(item => (
-            <div key={`product-${item.id}`} className='grid grid-cols-12 items-start select-none mb-2'>
-              <div
-                onClick={() => handleToggleAccordion(item.id)}
-                className={`col-span-12 border flex items-center justify-between px-3 rounded-lg cursor-pointer custom-transition group ${item.showChild ? 'border-[#3276FA] bg-[#EBF5FF] text-[#0F4F9E]' : 'border-[#D0D5DD] bg-white text-[#3A3E4C] hover:border-[#3276FA] hover:bg-[#EBF5FF] hover:text-[#0F4F9E]'
-                  }`}
-              >
-                <div className='flex items-center gap-2'>
-                  <div className={`${item.showChild ? 'text-[#0F4F9E]' : 'text-[#9295A4] group-hover:text-[#0F4F9E]'} 3xl:size-5 size-4 custom-transition`}>
-                    <NoteIcon className='size-full' />
-                  </div>
-                  <h2 className='font-normal 3xl:text-base text-sm py-2 space-x-1'>
-                    <span>Đơn hàng:</span>
-                    <span>{item.title}</span>
-                  </h2>
-                  {item.showChild && (
-                    <span className='rounded-full bg-[#0F4F9E] !text-white xl:text-xs text-[8px] xl:size-5 size-4  flex items-center justify-center'>{item.items_products?.length ?? 0}</span>
-                  )}
-                </div>
-                <div className={`${item.showChild ? 'rotate-180 text-[#0F4F9E]' : 'text-[#9295A4] group-hover:text-[#0F4F9E]'} size-4 custom-transition`}>
-                  <CaretDownIcon className='size-full' />
-                </div>
-              </div>
-
-              <AnimatePresence initial={false}>
-                {item.showChild && (
-                  <motion.div
-                    key={`accordion-body-${item.id}-open`}
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: 'easeInOut' }}
-                    className='col-span-12 grid grid-cols-16 mt-2'
-                  >
-                    <div className='col-span-16 grid grid-cols-23 gap-2 py-4 border-b'>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-1 px-1'>STT</h4>
-                      <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-5 px-1'>{dataLang?.Q_materials_finish_product || 'Q_materials_finish_product'}</h4>
-                      <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-2 px-1'>{dataLang?.Q_materials_unit || 'Q_materials_unit'}</h4>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-2 px-1'>SL cần</h4>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-2 px-1'>SL đã nhập</h4>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold col-span-3 px-1'>Phụ trách sản xuất</h4>
-                      <h4 className='xl:text-sm text-xs text-start text-[#9295A4] font-semibold col-span-3 px-1'>{dataLang?.Q_materials_status || 'Q_materials_status'}</h4>
-                      <h4 className='xl:text-sm text-xs text-center text-[#9295A4] font-semibold block col-span-5 px-1'>{dataLang?.Q_materials_progress || 'Q_materials_progress'}</h4>
-                    </div>
-
-                    {item.items_products &&
-                      item.items_products
-                        ?.slice(0, visibleProducts[item.id] || 4)
-                        ?.map((product, index) => renderProductRow(product, index, item, item.items_products?.length > 4 ? visibleProducts[item.id] || 4 : item.items_products?.length))}
-
-                    {(item.items_products?.length || 0) > (visibleProducts[item.id] || 4) && (
-                      <div className='col-span-16 flex justify-center py-2'>
-                        <button onClick={() => handleShowMoreProducts(item.id, item.items_products.length)} className='text-[#667085] 3xl:text-base text-sm hover:underline'>
-                          Xem thêm ({item.items_products.length - (visibleProducts[item.id] || 4)}) Thành phẩm
-                        </button>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+        <div className='flex-1 min-h-0 overflow-hidden'>
+          <div className='border border-[#B7D6FF] rounded-lg overflow-hidden bg-white'>
+            <div className='shrink-0 px-4 py-3 bg-[#F7FAFF] border-b border-[#D7E6FA]'>
+              <h3 className='text-[#0F4F9E] font-semibold text-sm'>
+                Chi tiết Tiến độ các Bán thành phẩm thuộc Lệnh:{' '}
+                {productionOrder?.reference_no ||
+                  productionOrder?.code ||
+                  productionOrder?.title ||
+                  '-'}
+              </h3>
             </div>
-          ))}
-        </Customscrollbar>
 
+            <Customscrollbar
+              className='w-full'
+              scrollableNodePropsClassName='overflow-auto'
+            >
+              <div
+                style={{
+                  minWidth: `${minTableWidth}px`,
+                }}
+              >
+                <table className='w-full border-separate border-spacing-0 table-fixed'>
+                  <thead>
+                    <tr className='bg-[#EEF6FF]'>
+                      <th
+                        rowSpan={2}
+                        className='sticky left-0 z-30 w-[120px] px-3 py-4 border-b border-[#D7E6FA] bg-[#EEF6FF] text-center text-[#141522] font-semibold text-xs'
+                      >
+                        Số đơn hàng
+                      </th>
+
+                      <th
+                        rowSpan={2}
+                        className='sticky left-[120px] z-30 w-[230px] px-3 py-4 border-b border-[#D7E6FA] bg-[#EEF6FF] text-left text-[#141522] font-semibold text-xs shadow-[inset_-1px_0_0_#D7E6FA,4px_0_8px_rgba(15,79,158,0.08)]'
+                      >
+                        Thành phẩm
+                      </th>
+
+                      {headerStages.map((stage, index) => {
+                        const isProduct = stage?.is_product === 1;
+                        const colSpanValue = isProduct ? 2 : 3;
+
+                        return (
+                          <th
+                            key={`stage-head-${stage?.id || index}`}
+                            colSpan={colSpanValue}
+                            className={`px-3 py-3 border-r border-b border-[#D7E6FA] text-center font-bold text-xs uppercase ${isProduct
+                              ? 'bg-[#FFD426] text-[#5D4500]'
+                              : 'bg-[#EEF6FF] text-[#003DB5]'
+                              }`}
+                          >
+                            CĐ {index + 1}: {getStageName(stage)}
+                          </th>
+                        );
+                      })}
+                    </tr>
+
+                    <tr>
+                      {headerStages.map((stage, index) => {
+                        const isProduct = stage?.is_product === 1;
+
+                        return (
+                          <React.Fragment key={`stage-sub-head-${stage?.id || index}`}>
+                            {!isProduct && (
+                              <th
+                                className={`w-[160px] px-3 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] bg-white text-[#475467]`}
+                              >
+                                BTP
+                              </th>
+                            )}
+
+                            <th
+                              className={`w-[80px] px-3 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] ${isProduct
+                                ? 'bg-[#FFF9D8] text-[#8A6500]'
+                                : 'bg-white text-[#475467]'
+                                }`}
+                            >
+                              S.Lượng
+                            </th>
+
+                            <th
+                              className={`w-[120px] px-3 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] ${isProduct
+                                ? 'bg-[#FFF9D8] text-[#8A6500]'
+                                : 'bg-white text-[#475467]'
+                                }`}
+                            >
+                              Nhân viên
+                            </th>
+                          </React.Fragment>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {allProducts.map((product, productIndex) => {
+                      const productStages = getProductStages(product);
+                      return (
+                        <tr
+                          key={`product-progress-${product?.id || productIndex}`}
+                          onClick={() => handleToggleSheetDetail(product)}
+                          className='group hover:bg-[#F8FBFF] cursor-pointer transition-colors'
+                        >
+                          <td className='sticky left-0 z-20 w-[120px] px-3 py-1 border-r border-b border-[#E4E7EC] bg-white group-hover:bg-[#F8FBFF] text-center align-top'>
+                            <p className='text-[#141522] font-semibold text-xs uppercase'>
+                              {product?.orderTitle || '-'}
+                            </p>
+                          </td>
+
+                          <td className='sticky left-[120px] z-20 w-[230px] px-3 py-1 border-r border-b border-[#E4E7EC] bg-white group-hover:bg-[#F8FBFF] align-top shadow-[4px_0_8px_rgba(15,79,158,0.06)]'>
+                            <div className='flex flex-col gap-0'>
+                              <p className='text-[#141522] group-hover:text-[#0F4F9E] font-semibold text-xs'>
+                                {product?.item_name || '-'}
+                              </p>
+
+                              {product?.product_variation ? (
+                                <p className='text-[#667085] font-normal text-[10px] leading-4'>
+                                  {product.product_variation}
+                                </p>
+                              ) : null}
+
+                              <p className='text-[#3276FA] font-normal text-[10px] leading-4'>
+                                {product?.item_code || '-'}
+                              </p>
+
+                              {product?.reference_no_detail ? (
+                                <p className='text-[#3276FA] font-normal text-[10px] leading-4'>
+                                  {product.reference_no_detail}
+                                </p>
+                              ) : null}
+                            </div>
+                          </td>
+
+                          {headerStages.map((headerStage, stageIndex) => {
+                            const stage = resolveStageForHeader(
+                              product,
+                              headerStage,
+                              stageIndex,
+                              productStages
+                            );
+                            const isProduct = headerStage?.is_product === 1;
+                            const stageQty = getStageQuantity(stage);
+                            const staffAvatars = transformPoiStaffAndGroups(
+                              getStageStaffData(stage)
+                            );
+                            const stageTextColor = isProduct
+                              ? 'text-[#8A6500]'
+                              : 'text-[#48495b]';
+                            const stageMutedColor = isProduct
+                              ? 'text-[#8A6500]'
+                              : 'text-[#667085]';
+                            const stageCellBg = isProduct
+                              ? 'bg-[#FFF9D8]'
+                              : 'bg-white group-hover:bg-[#F8FBFF]';
+
+                            return (
+                              <React.Fragment
+                                key={`stage-body-${product?.id}-${headerStage?.id || stageIndex
+                                  }`}
+                              >
+                                {!isProduct && (
+                                  <td
+                                    className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${stageCellBg}`}
+                                  >
+                                    {getStageProductName(stage) !== '-' ? (
+                                      <div className='flex flex-col gap-1 text-left'>
+                                        <p className={` text-xs leading-4 ${stageTextColor}`}>
+                                          {getStageProductName(stage)}
+                                        </p>
+
+                                        {getStageProductCode(stage) ? (
+                                          <p className={`font-normal text-[10px] leading-4 uppercase ${stageMutedColor}`}>
+                                            {getStageProductCode(stage)}
+                                          </p>
+                                        ) : null}
+
+                                        {getStageProductVariation(stage) ? (
+                                          <p className={`font-normal text-[10px] leading-4 ${stageMutedColor}`}>
+                                            {getStageProductVariation(stage)}
+                                          </p>
+                                        ) : null}
+                                      </div>
+                                    ) : (
+                                      <span className={`font-semibold text-sm ${stageTextColor}`}>-</span>
+                                    )}
+                                  </td>
+                                )}
+
+                                <td
+                                  className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${stageCellBg}`}
+                                >
+                                  {stageQty > 0
+                                    ? <span className={`font-semibold text-sm ${stageTextColor}`}>{formatNumber(stageQty)}</span>
+                                    : <span className={`font-semibold text-sm ${stageTextColor}`}>-</span>}
+                                </td>
+
+                                <td
+                                  className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${stageCellBg}`}
+                                >
+                                  {staffAvatars?.length > 0 ? (
+                                    <div className='flex justify-center'>
+                                      <AvatarStack
+                                        people={staffAvatars}
+                                        size={28}
+                                        className='!p-1'
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className='text-[#141522] font-semibold text-sm'>
+                                      -
+                                    </span>
+                                  )}
+                                </td>
+                              </React.Fragment>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Customscrollbar>
+          </div>
+        </div>
       </div>
     );
   }
 );
+
+DetailProductionOrderList.displayName = 'DetailProductionOrderList';
 
 export default DetailProductionOrderList;

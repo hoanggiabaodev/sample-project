@@ -5,6 +5,7 @@ export const IMAGES = {
   bullet: '/upgrade/bullet.png',
   // c
   // d
+  date: '/icon/date.svg',
   // e
   emptyProductOrder: '/nodata/emptyProductOrder.png',
   // f
@@ -32,12 +33,18 @@ export const IMAGES = {
   nodataNoti: '/nodata/nodata-noti.png',
   // o
   // p
+  playIcon: '/icon/play.svg',
+  pauseIcon: '/icon/pause.svg',
   // q
+  qrIcon: '/icon/qr.svg',
   qrDownloadApp: '/qrCode/qrDowloadApp.jpeg',
   // r
   // s
   summary_LSX: '/nodata/summaryLSX.webp',
+  sideBar: '/icon/sidebar.svg',
+  search: '/icon/search.svg',
   // t
+  timesvg: '/icon/time1.svg',
   // u
   upgrade_pro: '/upgrade/upgrade.png',
   upgrade_pro_gif: '/upgrade/upgrade.gif',

@@ -8,6 +8,7 @@ import SelectOptionLever from '@/components/UI/selectOptionLever/selectOptionLev
 import { useBranchList } from '@/hooks/common/useBranch';
 import { useCheckModuleInstall } from '@/hooks/useCheckModuleInstall';
 import useToast from '@/hooks/useToast';
+import { useLookupWarehouses } from '@/managers/api/productions-order/useRecallMaterials';
 import { useRouter } from 'next/router';
 import React, { useEffect, useRef, useState } from 'react';
 import Select from 'react-select';
@@ -42,9 +43,11 @@ const PopupCategory = props => {
 
   const [stages_note, sTagesNote] = useState('');
 
-  const [stages_unit_price, sTagesUnitPrice] = useState(0);
+const [stages_unit_price, sTagesUnitPrice] = useState(0);
 
-  const [costs_code, sCosts_Code] = useState(null);
+const [stages_type, sStagesType] = useState('0');
+
+const [costs_code, sCosts_Code] = useState(null);
 
   const [costs_name, sCosts_Name] = useState(null);
 
@@ -70,6 +73,9 @@ const PopupCategory = props => {
 
   const { checkInstall } = useCheckModuleInstall();
   const isInstallPieceworkWage = checkInstall('luong-san-luong');
+  const [warehouse_finished, sWarehouseFinished] = useState(null);
+
+  const { data: dataWarehouses } = useLookupWarehouses(null, open);
 
   useEffect(() => {
     sErrInput(false);
@@ -88,6 +94,8 @@ const PopupCategory = props => {
     sTagesNote(props.data?.note ? props.data?.note : '');
     // Ép kiểu về number để tránh trường hợp API trả về string làm PriceInput nhận 0
     sTagesUnitPrice(props.data?.price_default != null ? Number(props.data?.price_default) || 0 : 0);
+    sStagesType(props.data?.type_product != null ? String(props.data?.type_product) : '0');
+    sWarehouseFinished(props.data?.warehouse_id ? { label: props.data?.warehouse_name, value: props.data?.warehouse_id } : null);
     sUnit(props.data?.unit ? props.data?.unit : '');
   }, [open]);
 
@@ -103,6 +111,10 @@ const PopupCategory = props => {
       data.append('status_qc', stages_status);
       data.append('note', stages_note);
       data.append('price_default', stages_unit_price || 0);
+      data.append('type_product', stages_type);
+      if (warehouse_finished?.value) {
+        data.append('warehouse_id', warehouse_finished.value);
+      }
     }
     if (tabPage === 'costs') {
       data.append('code', costs_code);
@@ -170,12 +182,16 @@ const PopupCategory = props => {
       sTagesNote(value.target?.value);
     } else if (type == 'unit_price') {
       sTagesUnitPrice(value || 0);
+    } else if (type == 'stages_type') {
+      sStagesType(value.target?.value);
     } else if (type == 'costs_code') {
       sCosts_Code(value.target?.value);
     } else if (type == 'costs_name') {
       sCosts_Name(value.target?.value);
     } else if (type == 'costs_branch') {
       sCosts_Branch(value);
+    } else if (type == 'warehouse_finished') {
+      sWarehouseFinished(value);
     }
   };
 
@@ -342,7 +358,7 @@ const PopupCategory = props => {
                     </div>
                   </div>
 
-                  {/* {isInstallPieceworkWage && ( */}
+                  {isInstallPieceworkWage && (
                     <div className='w-full'>
                       <label className='text-[#344054] font-normal text-sm mb-1 flex gap-2 items-center'>
                         Đơn giá{' '}
@@ -356,7 +372,71 @@ const PopupCategory = props => {
                         <PriceInput value={typeof stages_unit_price === 'number' ? stages_unit_price : 0} onChange={val => _HandleChangeInput('unit_price', val)} />
                       </div>
                     </div>
-                  {/* )} */}
+                  )}
+
+                  {/* Radio: Loại công đoạn */}
+                  <div className='w-full mb-3'>
+                    <label className='text-[#344054] font-normal text-sm mb-2 block'>Loại công đoạn<span className='text-red-500'>*</span></label>
+                    <div className='flex items-center gap-6'>
+                      <label className='flex items-center gap-2 cursor-pointer select-none group'>
+                        <div className='relative flex items-center justify-center'>
+                          <input
+                            type='radio'
+                            name='stages_type'
+                            value='0'
+                            checked={stages_type === '0'}
+                            onChange={_HandleChangeInput.bind(this, 'stages_type')}
+                            className='sr-only'
+                          />
+                          <div
+                            className={`w-4 h-4 rounded-full border-2 transition-all duration-200 flex items-center justify-center ${stages_type === '0'
+                              ? 'border-[#003DA0] bg-[#003DA0]'
+                              : 'border-[#d0d5dd] bg-white group-hover:border-[#003DA0]'
+                              }`}
+                          >
+                            {stages_type === '0' && (
+                              <div className='w-1.5 h-1.5 rounded-full bg-white' />
+                            )}
+                          </div>
+                        </div>
+                        <span
+                          className={`text-sm font-medium transition-colors duration-200 ${stages_type === '0' ? 'text-[#003DA0]' : 'text-[#344054]'
+                            }`}
+                        >
+                          Công đoạn TP
+                        </span>
+                      </label>
+
+                      <label className='flex items-center gap-2 cursor-pointer select-none group'>
+                        <div className='relative flex items-center justify-center'>
+                          <input
+                            type='radio'
+                            name='stages_type'
+                            value='1'
+                            checked={stages_type === '1'}
+                            onChange={_HandleChangeInput.bind(this, 'stages_type')}
+                            className='sr-only'
+                          />
+                          <div
+                            className={`w-4 h-4 rounded-full border-2 transition-all duration-200 flex items-center justify-center ${stages_type === '1'
+                              ? 'border-[#003DA0] bg-[#003DA0]'
+                              : 'border-[#d0d5dd] bg-white group-hover:border-[#003DA0]'
+                              }`}
+                          >
+                            {stages_type === '1' && (
+                              <div className='w-1.5 h-1.5 rounded-full bg-white' />
+                            )}
+                          </div>
+                        </div>
+                        <span
+                          className={`text-sm font-medium transition-colors duration-200 ${stages_type === '1' ? 'text-[#003DA0]' : 'text-[#344054]'
+                            }`}
+                        >
+                          Công đoạn BTP
+                        </span>
+                      </label>
+                    </div>
+                  </div>
 
                   <div className='w-full flex justify-between flex-wrap'>
                     <div className='inline-flex items-center w-[50%] gap-3.5'>
@@ -379,6 +459,46 @@ const PopupCategory = props => {
                         {props.dataLang?.settings_category_stages_status}
                       </label>
                     </div>
+                  </div>
+
+                  <div className='w-full mt-2'>
+                    <label className='text-[#344054] font-normal text-sm mb-1 '>Kho nhập thành phẩm</label>
+                    <Select
+                      closeMenuOnSelect={true}
+                      placeholder='Chọn kho nhập thành phẩm'
+                      options={(dataWarehouses?.data?.warehouses || dataWarehouses?.warehouses || dataWarehouses?.data || [])?.map(e => ({ label: e.name, value: e.id }))}
+                      isSearchable={true}
+                      onChange={_HandleChangeInput.bind(this, 'warehouse_finished')}
+                      value={warehouse_finished}
+                      isClearable={true}
+                      components={{ MultiValue }}
+                      LoadingIndicator
+                      noOptionsMessage={() => 'Không có dữ liệu'}
+                      maxMenuHeight='200px'
+                      menuPortalTarget={document.body}
+                      onMenuOpen={handleMenuOpen}
+                      theme={theme => ({
+                        ...theme,
+                        colors: {
+                          ...theme.colors,
+                          primary25: '#EBF5FF',
+                          primary50: '#92BFF7',
+                          primary: '#0F4F9E',
+                        },
+                      })}
+                      styles={{
+                        placeholder: base => ({
+                          ...base,
+                          color: '#cbd5e1',
+                        }),
+                        menuPortal: base => ({
+                          ...base,
+                          zIndex: 9999,
+                          position: 'absolute',
+                        }),
+                      }}
+                      className='text-sm placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] font-normal outline-none border border-[#d0d5dd]'
+                    />
                   </div>
 
                   <div className='w-full flex justify-between flex-wrap'>

@@ -30,7 +30,9 @@ import { useSelector } from 'react-redux';
 import PopupCategory from './components/popupCategory';
 import PopupStageStaff from './components/popupStageStaff';
 import { useCategoryList } from './hooks/useCategory';
+import { useUpdateStageSort } from './hooks/useStage';
 import { ListBtn_Setting } from './information';
+import { TagColorLime, TagColorSky } from '@/components/UI/common/Tag/TagStatus';
 
 const Category = props => {
   const dataLang = props.dataLang;
@@ -61,6 +63,9 @@ const Category = props => {
     } `;
 
   const { data, isFetching, refetch } = useCategoryList(url, { search: keySearch, limit: limit, page: router.query?.page || 1, tab: router.query?.tab });
+
+  const categoryQueryKey = ["api_category_list", { search: keySearch, limit, page: router.query?.page || 1, tab: router.query?.tab }];
+  const { mutate: mutateUpdateStageSort } = useUpdateStageSort(categoryQueryKey);
 
   const _HandleOnChangeKeySearch = debounce(({ target: { value } }) => {
     sKeySearch(value);
@@ -144,7 +149,7 @@ const Category = props => {
                 </div>
                 <Customscrollbar className='flex-1 min-h-0 pb-10'>
                   <div className={`w-full`}>
-                    <HeaderTable gridCols={router.query?.tab === 'units' ? 6 : router.query?.tab === 'stages' ? 11 : 11}>
+                    <HeaderTable gridCols={router.query?.tab === 'units' ? 6 : router.query?.tab === 'stages' ? 16.5 : 11}>
                       {router.query?.tab === 'units' && (
                         <React.Fragment>
                           <ColumnTable colSpan={5} textAlign={'left'}>
@@ -164,22 +169,31 @@ const Category = props => {
                             {dataLang?.settings_category_stages_status}
                           </ColumnTable>
                           {/* {isInstallPieceworkWage && ( */}
-                            <ColumnTable colSpan={1.5} textAlign={'center'}>
-                              <p className='flex items-center justify-center gap-2'>
-                                Đơn giá
-                                <span className='text-blue-fmrp'>
-                                  {' '}
-                                  <InfoTooltip
-                                    content='Đơn giá là số tiền trả cho mỗi công đoạn sản xuất đã hoàn thành, dùng để tính lương và sản lượng cho công nhân.'
-                                    position='bottom'
-                                    iconProps={{ size: 14 }}
-                                  />
-                                </span>
-                              </p>
-                            </ColumnTable>
+                          <ColumnTable colSpan={1.5} textAlign={'center'}>
+                            <p className='flex items-center justify-center gap-2'>
+                              Đơn giá
+                              <span className='text-blue-fmrp'>
+                                {' '}
+                                <InfoTooltip
+                                  content='Đơn giá là số tiền trả cho mỗi công đoạn sản xuất đã hoàn thành, dùng để tính lương và sản lượng cho công nhân.'
+                                  position='bottom'
+                                  iconProps={{ size: 14 }}
+                                />
+                              </span>
+                            </p>
+                          </ColumnTable>
                           {/* )} */}
                           <ColumnTable colSpan={2} textAlign={'left'}>
                             Nhân viên sản xuất
+                          </ColumnTable>
+                          <ColumnTable colSpan={2}>
+                            Loại công đoạn
+                          </ColumnTable>
+                          <ColumnTable colSpan={2} textAlign={'left'}>
+                            Kho nhập thành phẩm
+                          </ColumnTable>
+                          <ColumnTable colSpan={1.5} textAlign={'center'}>
+                            Sắp xếp
                           </ColumnTable>
                           <ColumnTable colSpan={2} textAlign={'left'}>
                             {dataLang?.settings_category_stages_note}
@@ -223,10 +237,10 @@ const Category = props => {
                                 router.query?.tab === 'units'
                                   ? 6
                                   // : router.query?.tab === 'stages'
-                                    // ? isInstallPieceworkWage
-                                    //   ? 11
-                                    //   : 9
-                                    : 11
+                                  // ? isInstallPieceworkWage
+                                  //   ? 11
+                                  //   : 9
+                                  : 16.5
                               }
                             >
                               {(router.query?.tab === 'units' || router.query?.tab === 'currencies') && (
@@ -242,12 +256,39 @@ const Category = props => {
                                     {e?.status_qc === '1' ? <TickCircle size={32} color='#0BAA2E' /> : <CloseCircle size={32} color='#EE1E1E' />}
                                   </RowItemTable>
                                   {/* {isInstallPieceworkWage && ( */}
-                                    <RowItemTable colSpan={1.5} className='flex justify-center items-end'>
-                                      <p>{formatNumber(Number(e?.price_default) || 0, dataSetting)} / </p> <p className='text-[10px] pt-1'>đơn vị</p>
-                                    </RowItemTable>
+                                  <RowItemTable colSpan={1.5} className='flex justify-center items-end'>
+                                    <p>{formatNumber(Number(e?.price_default) || 0, dataSetting)} / </p> <p className='text-[10px] pt-1'>đơn vị</p>
+                                  </RowItemTable>
                                   {/* )} */}
                                   <RowItemTable colSpan={2}>
                                     <Avatar staffs_assigned={e?.staffs || []} group_members_assigned={[]} showOnly={true} />
+                                  </RowItemTable>
+                                  <RowItemTable colSpan={2} className='flex items-center'>
+                                    {Number(e?.type_product) === 0
+                                      ? <TagColorLime name='Công đoạn TP' />
+                                      : <TagColorSky name='Công đoạn BTP' />
+                                    }
+                                  </RowItemTable>
+                                  <RowItemTable colSpan={2}>{e?.warehouse_name}</RowItemTable>
+                                  <RowItemTable colSpan={1.5} textAlign={'center'}>
+                                    <input
+                                      type='text'
+                                      inputMode='numeric'
+                                      defaultValue={e?.order_by || ''}
+                                      onInput={(ev) => {
+                                        ev.target.value = ev.target.value.replace(/[^0-9]/g, '');
+                                      }}
+                                      onBlur={(ev) => {
+                                        const newSort = Number(ev.target.value);
+                                        if (newSort === Number(e?.order_by || 0)) return;
+                                        const stages = (data?.rResult || []).map(s => ({
+                                          id: s.id,
+                                          order_by: s.id === e.id ? newSort : Number(s.order_by || 0),
+                                        }));
+                                        mutateUpdateStageSort({ stages });
+                                      }}
+                                      className='focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1 border outline-none text-center'
+                                    />
                                   </RowItemTable>
                                   <RowItemTable colSpan={2}>{e?.note}</RowItemTable>
                                 </React.Fragment>
