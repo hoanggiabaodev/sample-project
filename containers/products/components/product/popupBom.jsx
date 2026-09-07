@@ -45,7 +45,7 @@ const Popup_Bom = React.memo(props => {
 
   const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
 
-  const { checkAdd, checkEdit } = useActionRole(auth, 'products');
+  const { checkAdd, checkEdit, checkDelete } = useActionRole(auth, 'bom');
 
   // change vào trợ lý để tắt mở trợ lý ai
   const _ToggleModal = e => {
@@ -228,18 +228,18 @@ const Popup_Bom = React.memo(props => {
 
       const newData = rResult[0]?.product_variation?.includes('NONE')
         ? [
-            {
-              label: 'Mặc định',
-              value: rResult[0]?.id,
-              child: [],
-            },
-          ]
-        : rResult.map(e => ({
-            label: e?.product_variation,
-            value: e?.id,
-            code: e?.code,
+          {
+            label: 'Mặc định',
+            value: rResult[0]?.id,
             child: [],
-          }));
+          },
+        ]
+        : rResult.map(e => ({
+          label: e?.product_variation,
+          value: e?.id,
+          code: e?.code,
+          child: [],
+        }));
 
       const convertArr = newData?.map(e => {
         if (e?.label == '(NONE)') {
@@ -299,17 +299,17 @@ const Popup_Bom = React.memo(props => {
         },
         unit: ce?.unit_name
           ? {
-              label: ce?.unit_name,
-              value: ce?.unit_id,
-            }
+            label: ce?.unit_name,
+            value: ce?.unit_id,
+          }
           : null,
         norm: Number(ce?.quota),
         loss: Number(ce?.loss),
         stage: ce?.stage_name
           ? {
-              label: ce?.stage_name,
-              value: ce?.stage_id,
-            }
+            label: ce?.stage_name,
+            value: ce?.stage_id,
+          }
           : null,
         dataName: [],
         dataUnit: ce?.units?.map(i => ({
@@ -516,7 +516,7 @@ const Popup_Bom = React.memo(props => {
         });
         sDataSelectedVariant(newDb);
       }
-    } catch (error) {}
+    } catch (error) { }
   }, 500);
 
   // change bom
@@ -566,11 +566,11 @@ const Popup_Bom = React.memo(props => {
                       stage: null,
                       dataName: data?.items
                         ? data?.items.map(e => ({
-                            label: e.name,
-                            value: e.id,
-                            code: e?.code,
-                            product_variation: e?.product_variation,
-                          }))
+                          label: e.name,
+                          value: e.id,
+                          code: e?.code,
+                          product_variation: e?.product_variation,
+                        }))
                         : [],
                     };
                   }
@@ -581,7 +581,7 @@ const Popup_Bom = React.memo(props => {
               return parent;
             });
             sDataSelectedVariant(updatedData);
-          } catch (error) {}
+          } catch (error) { }
         }
       }
     }
@@ -609,9 +609,9 @@ const Popup_Bom = React.memo(props => {
                       unit: null,
                       dataUnit: data?.units
                         ? data?.units.map(e => ({
-                            label: e.unit,
-                            value: e.unitid,
-                          }))
+                          label: e.unit,
+                          value: e.unitid,
+                        }))
                         : [],
                     };
                   }
@@ -622,7 +622,7 @@ const Popup_Bom = React.memo(props => {
               return parent;
             });
             sDataSelectedVariant(updatedData);
-          } catch (error) {}
+          } catch (error) { }
         }
       }
     }
@@ -640,6 +640,24 @@ const Popup_Bom = React.memo(props => {
     }, 100);
     sDataSelectedVariant(newData);
     return () => clearTimeout();
+  };
+
+  // mở popup xác nhận xóa BOM (check quyền xóa Định mức BOM)
+  const _HandleCheckDeleteBom = id => {
+    if (role || checkDelete) {
+      sDeleteBomId(id);
+    } else {
+      isShow('error', WARNING_STATUS_ROLE);
+    }
+  };
+
+  // xóa 1 thành phần trong BOM (check quyền xóa Định mức BOM)
+  const _HandleCheckDeleteItemBOM = (parentId, id) => {
+    if (role || checkDelete) {
+      _HandleDeleteItemBOM(parentId, id);
+    } else {
+      isShow('error', WARNING_STATUS_ROLE);
+    }
   };
 
   useEffect(() => {
@@ -1043,10 +1061,13 @@ const Popup_Bom = React.memo(props => {
               return;
             }
 
-            if (props.bom) {
+            // chế độ thêm mới: sản phẩm đã có BOM thì không cho tạo thêm
+            if (props.type == 'add' && props.bom) {
               isShow('error', props.dataLang?.bom_had || 'bom_had');
               return;
-            } else if ((role || checkEdit || checkAdd) && !props.bom) {
+            }
+
+            if (role || checkEdit || checkAdd) {
               sIsOpen(true);
             } else {
               isShow('error', WARNING_STATUS_ROLE);
@@ -1155,20 +1176,18 @@ const Popup_Bom = React.memo(props => {
                       <div key={id} className='flex items-center'>
                         <button
                           onClick={_HandleSelectTab.bind(this, id)}
-                          className={`${
-                            isActive ? 'text-[#0F4F9E] bg-[#0F4F9E10]' : 'hover:text-[#0F4F9E] bg-slate-50/50'
-                          } outline-none min-w-fit px-3 py-1.5 rounded relative flex items-center gap-2 whitespace-nowrap transition-colors duration-150`}
+                          className={`${isActive ? 'text-[#0F4F9E] bg-[#0F4F9E10]' : 'hover:text-[#0F4F9E] bg-slate-50/50'
+                            } outline-none min-w-fit px-3 py-1.5 rounded relative flex items-center gap-2 whitespace-nowrap transition-colors duration-150`}
                         >
                           <span>{tabItem?.label?.includes('NONE') ? 'Mặc định' : tabItem?.label}</span>
                           <span
-                            className={`aspect-square h-5 p-1 text-[11px] rounded-full flex items-center justify-center min-w-[20px] ${
-                              isActive ? 'bg-[#F97A4C] text-white' : 'bg-[#F97A4C]/20 text-[#F97A4C]'
-                            }`}
+                            className={`aspect-square h-5 p-1 text-[11px] rounded-full flex items-center justify-center min-w-[20px] ${isActive ? 'bg-[#F97A4C] text-white' : 'bg-[#F97A4C]/20 text-[#F97A4C]'
+                              }`}
                           >
                             {tabItemsCount.get(id) || 0}
                           </span>
                         </button>
-                        <button type='button' onClick={() => sDeleteBomId(id)} className='text-red-500 ml-1'>
+                        <button type='button' onClick={() => _HandleCheckDeleteBom(id)} className='text-red-500 ml-1'>
                           <TrashIcon className='size-5 text-red-01' />
                         </button>
                       </div>
@@ -1180,17 +1199,15 @@ const Popup_Bom = React.memo(props => {
                         <button
                           type='button'
                           onClick={handleToggleMoreDropdown}
-                          className={`${
-                            moreButtonInfo.isActive || isMoreSelectOpen ? 'text-[#0F4F9E] bg-[#0F4F9E10]' : 'text-slate-600 hover:text-[#0F4F9E] bg-slate-50/50'
-                          } outline-none min-w-fit px-3 py-1.5 rounded relative flex items-center gap-2 whitespace-nowrap transition-colors duration-150`}
+                          className={`${moreButtonInfo.isActive || isMoreSelectOpen ? 'text-[#0F4F9E] bg-[#0F4F9E10]' : 'text-slate-600 hover:text-[#0F4F9E] bg-slate-50/50'
+                            } outline-none min-w-fit px-3 py-1.5 rounded relative flex items-center gap-2 whitespace-nowrap transition-colors duration-150`}
                           ref={selectMeasureRef}
                         >
                           <span>{moreButtonInfo.text}</span>
                           {moreButtonInfo.count !== null && (
                             <span
-                              className={`aspect-square h-5 p-1 text-[11px] rounded-full flex items-center justify-center min-w-[20px] ${
-                                moreButtonInfo.isActive ? 'bg-[#F97A4C] text-white' : 'bg-[#F97A4C]/20 text-[#F97A4C]'
-                              }`}
+                              className={`aspect-square h-5 p-1 text-[11px] rounded-full flex items-center justify-center min-w-[20px] ${moreButtonInfo.isActive ? 'bg-[#F97A4C] text-white' : 'bg-[#F97A4C]/20 text-[#F97A4C]'
+                                }`}
                             >
                               {moreButtonInfo.count}
                             </span>
@@ -1202,7 +1219,7 @@ const Popup_Bom = React.memo(props => {
                             type='button'
                             onClick={e => {
                               e.stopPropagation();
-                              sDeleteBomId(tab);
+                              _HandleCheckDeleteBom(tab);
                             }}
                             className='text-red-500'
                           >
@@ -1222,9 +1239,8 @@ const Popup_Bom = React.memo(props => {
                                       <div className='flex items-center gap-2 flex-1 min-w-0'>
                                         <span className='truncate'>{opt.label}</span>
                                         <span
-                                          className={`aspect-square h-5 p-1 text-[11px] rounded-full flex items-center justify-center min-w-[20px] shrink-0 ${
-                                            opt.isSelected ? 'bg-[#F97A4C] text-white' : 'bg-[#F97A4C]/20 text-[#F97A4C]'
-                                          }`}
+                                          className={`aspect-square h-5 p-1 text-[11px] rounded-full flex items-center justify-center min-w-[20px] shrink-0 ${opt.isSelected ? 'bg-[#F97A4C] text-white' : 'bg-[#F97A4C]/20 text-[#F97A4C]'
+                                            }`}
                                         >
                                           {opt.count}
                                         </span>
@@ -1243,7 +1259,7 @@ const Popup_Bom = React.memo(props => {
                                       type='button'
                                       onClick={e => {
                                         e.stopPropagation();
-                                        sDeleteBomId(opt.value);
+                                        _HandleCheckDeleteBom(opt.value);
                                         setIsMoreSelectOpen(false);
                                       }}
                                       className='text-red-500 ml-2 opacity-0 group-hover:opacity-100 transition-opacity'
@@ -1387,9 +1403,8 @@ const Popup_Bom = React.memo(props => {
                               menuPortalTarget={document.body}
                               onMenuOpen={handleMenuOpen}
                               classNamePrefix='Select '
-                              className={`${
-                                errValue && e.name == null ? 'border-red-500' : 'border-transparent'
-                              } Select__custom white placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] font-normal outline-none border text-[13px] `}
+                              className={`${errValue && e.name == null ? 'border-red-500' : 'border-transparent'
+                                } Select__custom white placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] font-normal outline-none border text-[13px] `}
                               theme={theme => ({
                                 ...theme,
                                 colors: {
@@ -1426,9 +1441,8 @@ const Popup_Bom = React.memo(props => {
                               menuPortalTarget={document.body}
                               onMenuOpen={handleMenuOpen}
                               classNamePrefix='Select'
-                              className={`${
-                                errValue && e.unit == null ? 'border-red-500' : 'border-transparent'
-                              } Select__custom placeholder:text-slate-300 bg-[#ffffff] rounded text-[#52575E] font-normal outline-none border text-[13px] `}
+                              className={`${errValue && e.unit == null ? 'border-red-500' : 'border-transparent'
+                                } Select__custom placeholder:text-slate-300 bg-[#ffffff] rounded text-[#52575E] font-normal outline-none border text-[13px] `}
                               theme={theme => ({
                                 ...theme,
                                 colors: {
@@ -1523,7 +1537,7 @@ const Popup_Bom = React.memo(props => {
                           </div>
                           <div className='col-span-1 text-center'>
                             <div className='flex justify-center'>
-                              <ButtonDelete onClick={_HandleDeleteItemBOM.bind(this, selectedList?.value, e.id)} />
+                              <ButtonDelete onClick={_HandleCheckDeleteItemBOM.bind(this, selectedList?.value, e.id)} />
                             </div>
                             {/* <button onClick={_HandleDeleteItemBOM.bind(this, selectedList?.value, e.id)} type='button' className='text-red-500'>
                             <TrashIcon className='size-5' />
@@ -1568,7 +1582,7 @@ const Popup_Bom = React.memo(props => {
         title='Xác nhận xóa'
         subtitle='Bạn có chắc chắn muốn xoá BOM này không?'
         isOpen={!!deleteBomId}
-        nameModel='product_variant'
+        nameModel='bom'
         save={() => {
           if (deleteBomId) {
             _HandleDeleteBOM(deleteBomId);
