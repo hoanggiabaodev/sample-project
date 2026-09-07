@@ -30,6 +30,7 @@ import { useSelector } from 'react-redux';
 import PopupCategory from './components/popupCategory';
 import PopupStageStaff from './components/popupStageStaff';
 import { useCategoryList } from './hooks/useCategory';
+import { useUpdateStageSort } from './hooks/useStage';
 import { ListBtn_Setting } from './information';
 import { TagColorLime, TagColorSky } from '@/components/UI/common/Tag/TagStatus';
 
@@ -62,6 +63,9 @@ const Category = props => {
     } `;
 
   const { data, isFetching, refetch } = useCategoryList(url, { search: keySearch, limit: limit, page: router.query?.page || 1, tab: router.query?.tab });
+
+  const categoryQueryKey = ["api_category_list", { search: keySearch, limit, page: router.query?.page || 1, tab: router.query?.tab }];
+  const { mutate: mutateUpdateStageSort } = useUpdateStageSort(categoryQueryKey);
 
   const _HandleOnChangeKeySearch = debounce(({ target: { value } }) => {
     sKeySearch(value);
@@ -145,7 +149,7 @@ const Category = props => {
                 </div>
                 <Customscrollbar className='flex-1 min-h-0 pb-10'>
                   <div className={`w-full`}>
-                    <HeaderTable gridCols={router.query?.tab === 'units' ? 6 : router.query?.tab === 'stages' ? 15 : 11}>
+                    <HeaderTable gridCols={router.query?.tab === 'units' ? 6 : router.query?.tab === 'stages' ? 16.5 : 11}>
                       {router.query?.tab === 'units' && (
                         <React.Fragment>
                           <ColumnTable colSpan={5} textAlign={'left'}>
@@ -187,6 +191,9 @@ const Category = props => {
                           </ColumnTable>
                           <ColumnTable colSpan={2} textAlign={'left'}>
                             Kho nhập thành phẩm
+                          </ColumnTable>
+                          <ColumnTable colSpan={1.5} textAlign={'center'}>
+                            Sắp xếp
                           </ColumnTable>
                           <ColumnTable colSpan={2} textAlign={'left'}>
                             {dataLang?.settings_category_stages_note}
@@ -233,7 +240,7 @@ const Category = props => {
                                   // ? isInstallPieceworkWage
                                   //   ? 11
                                   //   : 9
-                                  : 15
+                                  : 16.5
                               }
                             >
                               {(router.query?.tab === 'units' || router.query?.tab === 'currencies') && (
@@ -263,6 +270,26 @@ const Category = props => {
                                     }
                                   </RowItemTable>
                                   <RowItemTable colSpan={2}>{e?.warehouse_name}</RowItemTable>
+                                  <RowItemTable colSpan={1.5} textAlign={'center'}>
+                                    <input
+                                      type='text'
+                                      inputMode='numeric'
+                                      defaultValue={e?.order_by || ''}
+                                      onInput={(ev) => {
+                                        ev.target.value = ev.target.value.replace(/[^0-9]/g, '');
+                                      }}
+                                      onBlur={(ev) => {
+                                        const newSort = Number(ev.target.value);
+                                        if (newSort === Number(e?.order_by || 0)) return;
+                                        const stages = (data?.rResult || []).map(s => ({
+                                          id: s.id,
+                                          order_by: s.id === e.id ? newSort : Number(s.order_by || 0),
+                                        }));
+                                        mutateUpdateStageSort({ stages });
+                                      }}
+                                      className='focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1 border outline-none text-center'
+                                    />
+                                  </RowItemTable>
                                   <RowItemTable colSpan={2}>{e?.note}</RowItemTable>
                                 </React.Fragment>
                               )}
