@@ -6,7 +6,7 @@ import {
   CheckThinIcon,
   KanbanIcon,
   TimerIcon,
-  TrashIcon
+  TrashIcon 
 } from '@/components/icons';
 import UnionStepIcon from '@/components/icons/common/UnionStepIcon';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
@@ -570,7 +570,7 @@ const DetailProductionOrderList = memo(
         </div>
 
         <div className='flex-1 min-h-0 overflow-hidden'>
-          <div className='border border-[#B7D6FF] rounded-lg overflow-hidden bg-white'>
+            <div className='h-full flex flex-col border border-[#B7D6FF] rounded-lg overflow-hidden bg-white'>
             <div className='shrink-0 px-4 py-3 bg-[#F7FAFF] border-b border-[#D7E6FA]'>
               <h3 className='text-[#0F4F9E] font-semibold text-sm'>
                 Chi tiết Tiến độ các Bán thành phẩm thuộc Lệnh:{' '}
@@ -582,7 +582,7 @@ const DetailProductionOrderList = memo(
             </div>
 
             <Customscrollbar
-              className='w-full'
+              className='w-full flex-1 min-h-0'
               scrollableNodePropsClassName='overflow-auto'
             >
               <div
