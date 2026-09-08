@@ -6,7 +6,7 @@ import {
   CheckThinIcon,
   KanbanIcon,
   TimerIcon,
-  TrashIcon
+  TrashIcon 
 } from '@/components/icons';
 import UnionStepIcon from '@/components/icons/common/UnionStepIcon';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
