@@ -16,8 +16,9 @@ import FilterDropdown from '@/components/common/dropdown/FilterDropdown';
 import PopupPurchaseBeta from '@/containers/manufacture/materials-planning/components/popup/popupPurchaseBeta';
 import { PrinterIcon, MagnifyingGlassIcon, CloseXIcon, CaretDownIcon } from '@/components/icons';
 import { listDropdownStock } from '../main/constants/listData';
+import PopupChangeMaterial from '../popup/PopupChangeMaterial';
 
-const TablePlaning = ({ Title, typeTable, dataLang, data }) => {
+const TablePlaning = ({ Title, typeTable, dataLang, data, poId, onChangeMaterialSuccess }) => {
   const [limit, setLimit] = useState(5);
   const dataSeting = useSetingServer();
   const dataFormat = data?.map(item => {
@@ -43,11 +44,11 @@ const TablePlaning = ({ Title, typeTable, dataLang, data }) => {
       <div className='flex-1 min-h-0'>
         <Customscrollbar className={`min-h-0 h-full w-full overflow-x-auto bg-white`}>
           <div>
-            <HeaderTable gridCols={14.5} display={'grid'} className='p-0 pb-1'>
+            <HeaderTable gridCols={typeTable === 'products' ? 14.5 : 16} display={'grid'} className='p-0 pb-1'>
               <ColumnTable colSpan={1} textAlign={'center'} className={`normal-case leading-2 text-typo-gray-1 !responsive-text-sm px-0`}>
                 STT
               </ColumnTable>
-              <ColumnTable colSpan={typeTable === 'products' ? 4 : 3} textAlign={'left'} className={`border-none normal-case leading-2 text-typo-gray-1 3xl:px-3 px-1 !responsive-text-sm`}>
+              <ColumnTable colSpan={typeTable === 'products' ? 4 : 4.5} textAlign={'left'} className={`border-none normal-case leading-2 text-typo-gray-1 3xl:px-3 px-1 !responsive-text-sm`}>
                 {typeTable === 'products' ? dataLang?.materials_planning_semi : dataLang?.import_materials}
               </ColumnTable>
               {typeTable === 'products' && (
@@ -90,22 +91,51 @@ const TablePlaning = ({ Title, typeTable, dataLang, data }) => {
                 {dataFormat?.slice(0, limit).map((item, index) => (
                   <div className='divide-y divide-slate-200 h-[100%] ' key={item.item_id}>
                     {
-                      <RowTable gridCols={14.5} className={'!px-0 !py-2'}>
+                      <RowTable gridCols={typeTable === 'products' ? 14.5 : 16} className='!px-0 !py-2' >
                         {/* stt */}
                         <RowItemTable colSpan={1} textAlign={'center'} className='font-semibold xlg:text-sm leading-6 text-typo-black-1 !responsive-text-sm'>
                           {index + 1}
                         </RowItemTable>
-                        <RowItemTable colSpan={typeTable === 'products' ? 4 : 3} textAlign={'start'}>
-                          {/* card */}
-                          <Cardtable
-                            name={item.item_name}
-                            code={item.item_code}
-                            typeProduct={item.type_products}
-                            imageURL={item.images}
-                            variation={item.item_variation}
-                            typeTable={typeTable}
-                            dataLang={dataLang}
-                          />
+                        <RowItemTable colSpan={typeTable === 'products' ? 4 : 4.5} textAlign={'start'}>
+                          <div className='flex items-start gap-1'>
+                            <div className='flex-1 min-w-0'>
+                              {/* card */}
+                              <Cardtable
+                                name={item.item_name}
+                                code={item.item_code}
+                                typeProduct={item.type_products}
+                                imageURL={item.images}
+                                variation={item.item_variation}
+                                typeTable={typeTable}
+                                dataLang={dataLang}
+                              />
+                              {typeTable === 'materials' && Array.isArray(item.shared_materials) && item.shared_materials.length > 0 && (
+                                <div className='mt-1'>
+                                  <PopupChangeMaterial
+                                    dataLang={dataLang}
+                                    poId={poId}
+                                    item={item}
+                                    onSuccess={onChangeMaterialSuccess}
+                                    classNameBtn='inline-flex items-center rounded-full bg-[#EBF5FF] border border-[#B7D6FF] px-2 py-0.5 text-[10px] font-semibold text-[#0F4F9E] leading-none whitespace-nowrap hover:bg-[#DBEAFE] transition'
+                                    button={
+                                      <span title={`${item.shared_materials.length} nguyên vật liệu thay thế`}>
+                                        {item.shared_materials.length} NVL thay thế
+                                      </span>
+                                    }
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            {typeTable === 'materials' && (
+                              <PopupChangeMaterial
+                                dataLang={dataLang}
+                                poId={poId}
+                                item={item}
+                                onSuccess={onChangeMaterialSuccess}
+                                classNameBtn='shrink-0 size-7 flex items-center justify-center rounded-md text-[#667085] hover:bg-[#EBF5FF] hover:text-[#0F4F9E] transition'
+                              />
+                            )}
+                          </div>
                         </RowItemTable>
                         {typeTable === 'products' && (
                           <RowItemTable colSpan={2} textAlign={'center'} className='px-0 font-semibold leading-2 text-typo-black-1 !responsive-text-sm'>
@@ -244,9 +274,11 @@ const PlaningProductionOrder = memo(
   }) => {
     const { isStateProvider, queryStateProvider } = useContext(StateContext);
     //truyền id của kế hoạch sản xuất
-    const { data: dataListBom, isLoading: isLoadingDataListBom } = useListBomProductPlan({
+    const { data: dataListBom, isLoading: isLoadingDataListBom, refetch: refetchDataListBom } = useListBomProductPlan({
       id: isStateProvider?.productionsOrders?.dataProductionOrderDetail?.pp_id,
     });
+
+    const poId = isStateProvider?.productionsOrders?.idDetailProductionOrder;
 
     const triggerStock = (
       <div className='3xl:h-10 h-9 xl:px-4 px-2 flex items-center gap-2 border border-[#D0D5DD] hover:border-[#3276FA] bg-white hover:bg-[#EBF5FF] cursor-pointer hover:shadow-hover-button rounded-lg custom-transition'>
@@ -387,7 +419,7 @@ const PlaningProductionOrder = memo(
         <div className='flex flex-row w-full flex-1 min-h-0 items-start justify-between'>
           {/* bảng nguyên liêu */}
           <div className=' w-[52%] h-full flex-1 min-h-0 border-r border-border-gray-1 pr-1'>
-            {isLoadingDataListBom ? <Loading className='h-80' color='#0f4f9e' /> : <TablePlaning Title='kế hoạch nguyên vật liệu' dataLang={dataLang} data={materialsSorted} typeTable='materials' />}
+            {isLoadingDataListBom ? <Loading className='h-80' color='#0f4f9e' /> : <TablePlaning Title='kế hoạch nguyên vật liệu' dataLang={dataLang} data={materialsSorted} typeTable='materials' poId={poId} onChangeMaterialSuccess={refetchDataListBom} />}
           </div>
 
           {/* bảng bán thành phẩm  */}

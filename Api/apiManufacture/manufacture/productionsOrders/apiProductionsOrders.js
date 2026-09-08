@@ -1,5 +1,5 @@
 import { _ServerInstance as axiosCustom } from "@/services/axios";
-import Cookies from 'js-cookie'; 
+import Cookies from 'js-cookie';
 
 /**
  * @typedef {Object} ProductionOrderManagerItem
@@ -452,6 +452,18 @@ const apiProductionsOrders = {
     // Lấy danh sách nguyên liệu bổ sung
     async apiLookupWarehouses(data) {
         const response = await axiosCustom('POST', `/api_web/warehouses/lookup`, { data: data });
+        return response.data;
+    },
+
+    // Lấy thông tin NVL và danh sách NVL có thể thay thế (đổi NVL)
+    async apiSelectableItems(data) {
+        const response = await axiosCustom('POST', `/api_web/bom/selectable-items`, { data: data });
+        return response.data;
+    },
+
+    // Thay thế NVL trong BOM
+    async apiChangeMaterial(data) {
+        const response = await axiosCustom('POST', `/api_web/bom/shared-materials/save`, { data: data });
         return response.data;
     },
 
