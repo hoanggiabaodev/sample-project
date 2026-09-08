@@ -1,5 +1,5 @@
 import { _ServerInstance as axiosCustom } from "@/services/axios";
-import Cookies from 'js-cookie'; 
+import Cookies from 'js-cookie';
 
 /**
  * @typedef {Object} ProductionOrderManagerItem
