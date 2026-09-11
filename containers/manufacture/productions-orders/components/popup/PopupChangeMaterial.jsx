@@ -8,7 +8,7 @@ import InPutNumericFormat from '@/components/UI/inputNumericFormat/inputNumericF
 import Loading from '@/components/UI/loading/loading';
 import NoData from '@/components/UI/noData/nodata';
 import { searchWithoutDiacritics } from '@/utils/helpers/stringHelper';
-import useToast from '@/hooks/useToast';
+import useToast from '@/hooks/useToast'; 
 import { useEffect, useMemo, useState } from 'react';
 
 const getVariantId = item =>
@@ -38,7 +38,7 @@ const parseSelectableItems = res => {
 
   return list.map(item => ({
     ...item,
-    variant_id: item?.variation_id,
+    variant_id: getVariantId(item),
     item_name: getItemName(item),
     item_code: getItemCode(item),
     item_variation: item?.product_variation || item?.item_variation || '',
@@ -290,14 +290,16 @@ const PopupChangeMaterial = ({
     //   return;
     // }
 
-    const changes = selectedItems.map(it => {
-      const id = String(it.variant_id);
-      const detail = details[id] || {};
-      return {
-        item_variation_option_value_id: it.variant_id,
-        unit_id: +detail.unitId,
-      };
-    });
+    const changes = selectedItems
+      .filter(it => it.variation_id)
+      .map(it => {
+        const id = String(it.variant_id);
+        const detail = details[id] || {};
+        return {
+          item_variation_option_value_id: it.variation_id,
+          unit_id: +detail.unitId,
+        };
+      });
 
     const invalidUnit = changes.find(c => !c.unit_id);
     if (invalidUnit) {
