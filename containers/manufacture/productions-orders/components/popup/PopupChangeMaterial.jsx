@@ -15,7 +15,7 @@ const getVariantId = item =>
   item?.item_variation_option_value_id ??
   item?.item_variation_id ??
   item?.variant_id ??
-  item?.variation_id ??
+  item?.item_id ??
   item?.id ??
   '';
 
