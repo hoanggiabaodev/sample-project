@@ -15,7 +15,7 @@ const getVariantId = item =>
   item?.item_variation_option_value_id ??
   item?.item_variation_id ??
   item?.variant_id ??
-  item?.item_id ??
+  item?.variation_id ??
   item?.id ??
   '';
 
@@ -38,7 +38,7 @@ const parseSelectableItems = res => {
 
   return list.map(item => ({
     ...item,
-    variant_id: getVariantId(item),
+    variant_id: item?.variation_id,
     item_name: getItemName(item),
     item_code: getItemCode(item),
     item_variation: item?.product_variation || item?.item_variation || '',
