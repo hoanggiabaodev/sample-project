@@ -8,7 +8,7 @@ import InPutNumericFormat from '@/components/UI/inputNumericFormat/inputNumericF
 import Loading from '@/components/UI/loading/loading';
 import NoData from '@/components/UI/noData/nodata';
 import { searchWithoutDiacritics } from '@/utils/helpers/stringHelper';
-import useToast from '@/hooks/useToast'; 
+import useToast from '@/hooks/useToast';
 import { useEffect, useMemo, useState } from 'react';
 
 const getVariantId = item =>
