@@ -75,14 +75,14 @@ export const listDropdownCompleteStage = [
     type: 'recall_materials',
     permission: ['is_manager', 'is_btp_nvl'], // Nhóm quyền 1: Xuất kho & Thu hồi nguyên liệu
   },
-  {
-    id: 3,
-    label: 'Hoàn thành tổng lệnh',
-    icon: <ListChecksIcon className="size-full " />, // bạn thay bằng icon tương ứng
-    isPremium: false,
-    type: 'normal',
-    permission: ['is_manager'], // Nhóm quyền 2: Hoàn thành lệnh & công đoạn
-  },
+  // {
+  //   id: 3,
+  //   label: 'Hoàn thành tổng lệnh',
+  //   icon: <ListChecksIcon className="size-full " />, // bạn thay bằng icon tương ứng
+  //   isPremium: false,
+  //   type: 'normal',
+  //   permission: ['is_manager'], // Nhóm quyền 2: Hoàn thành lệnh & công đoạn
+  // },
   {
     id: 4,
     label: 'Hoàn thành chi tiết công đoạn',

@@ -8,7 +8,7 @@ import { Inter, Lexend_Deca } from '@next/font/google';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import 'react-datepicker/dist/react-datepicker.css';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import 'simplebar-react/dist/simplebar.min.css';
@@ -26,6 +26,7 @@ import ForgotPassPage from './auth/forgot-password';
 import { LanguageProvider } from '@/context/ui/LanguageContext';
 import SupportZalo from '@/components/common/button/SupportZalo';
 import ApplicationLayout from '@/containers/application/components/ApplicationLayout';
+import CustomerLayout from '@/containers/customer/CustomerLayout';
 
 // const t = Lark
 const deca = Lexend_Deca({
@@ -44,6 +45,9 @@ const queryClient = new QueryClient({
 });
 
 const Index = props => {
+    const router = useRouter();
+    const isCustomerRoute = router.pathname === '/customer/login' || router.pathname.startsWith('/customer/');
+
     return (
         <React.Fragment>
             <QueryClientProvider client={queryClient}>
@@ -53,21 +57,28 @@ const Index = props => {
                 </Head>
                 <Suspense fallback={<LoadingPage />}>
                     <Provider store={store}>
-                        <SocketProvider>
+                        {isCustomerRoute ? (
+                            // Cổng khách hàng: không mount các provider/admin context của hệ thống MRP
                             <main className={` border-gradient ${deca.className}`}>
-                                {/* <main style={{ fontFamily: "LarkHackSafariFont, LarkEmojiFont, LarkChineseQuote, -apple-system, BlinkMacSystemFont, Helvetica Neue, Tahoma, PingFang SC, Microsoft Yahei, Arial, Hiragino Sans GB, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji" }}> */}
-                                <VersionProvider>
-                                    <StateProvider>
-                                        <LanguageProvider>
-                                            <SheetProvider {...props}>
-                                                {/* <main className={deca.className}> */}
-                                                <MainPage {...props} />
-                                            </SheetProvider>
-                                        </LanguageProvider>
-                                    </StateProvider>
-                                </VersionProvider>
+                                <MainPage {...props} />
                             </main>
-                        </SocketProvider>
+                        ) : (
+                            <SocketProvider>
+                                <main className={` border-gradient ${deca.className}`}>
+                                    {/* <main style={{ fontFamily: "LarkHackSafariFont, LarkEmojiFont, LarkChineseQuote, -apple-system, BlinkMacSystemFont, Helvetica Neue, Tahoma, PingFang SC, Microsoft Yahei, Arial, Hiragino Sans GB, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji" }}> */}
+                                    <VersionProvider>
+                                        <StateProvider>
+                                            <LanguageProvider>
+                                                <SheetProvider {...props}>
+                                                    {/* <main className={deca.className}> */}
+                                                    <MainPage {...props} />
+                                                </SheetProvider>
+                                            </LanguageProvider>
+                                        </StateProvider>
+                                    </VersionProvider>
+                                </main>
+                            </SocketProvider>
+                        )}
                     </Provider>
                 </Suspense>
             </QueryClientProvider>
@@ -75,7 +86,53 @@ const Index = props => {
     );
 };
 
+// Cổng dịch vụ khách hàng (Customer Portal) — tách hoàn toàn khỏi luồng auth của admin
+function CustomerPortal({ Component, pageProps }) {
+    const router = useRouter();
+    const isCustomerLogin = router.pathname === '/customer/login';
+    const [ready, setReady] = useState(false);
+    const [hasSession, setHasSession] = useState(false);
+
+    useEffect(() => {
+        if (isCustomerLogin) {
+            setReady(true);
+            return;
+        }
+        const session = CookieCore.get('customerFMRP');
+        if (!session) {
+            router.replace('/customer/login');
+            return;
+        }
+        setHasSession(true);
+        setReady(true);
+    }, [isCustomerLogin, router]);
+
+    if (isCustomerLogin) {
+        return <Component {...pageProps} />;
+    }
+
+    if (!ready || !hasSession) {
+        return <LoadingPage />;
+    }
+
+    return (
+        <CustomerLayout>
+            <Component {...pageProps} />
+        </CustomerLayout>
+    );
+}
+
 function MainPage({ Component, pageProps }) {
+    const router = useRouter();
+
+    if (router.pathname === '/customer/login' || router.pathname.startsWith('/customer/')) {
+        return <CustomerPortal Component={Component} pageProps={pageProps} />;
+    }
+
+    return <AdminPage Component={Component} pageProps={pageProps} />;
+}
+
+function AdminPage({ Component, pageProps }) {
     const router = useRouter();
 
     const dispatch = useDispatch();
