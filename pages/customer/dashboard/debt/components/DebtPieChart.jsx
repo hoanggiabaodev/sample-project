@@ -34,7 +34,7 @@ const DebtPieChart = () => {
 
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <p className="text-[14px] font-bold text-[#102A56]">
-              125,400,000
+              125 triệu
             </p>
 
             <p className="text-[10px] text-[#7A91AA]">
