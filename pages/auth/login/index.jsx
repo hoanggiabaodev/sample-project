@@ -189,12 +189,14 @@ const Login = React.memo(() => {
             </div>
 
             <div className="flex justify-center items-center gap-4">
-              <p className="responsive-text-sm font-light text-[#344054]">
+              <a
+                href="/customer/login"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="esponsive-text-sm font-light text-[#344054] hover:underline"
+              >
                 Cổng dịch vụ khách hàng
-              </p>
-              <p className="responsive-text-sm font-light text-[#344054]">
-                Viet Hung Auto
-              </p>
+              </a>
             </div>
           </form>
         </div>

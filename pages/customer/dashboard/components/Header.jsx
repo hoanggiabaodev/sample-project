@@ -1,22 +1,9 @@
-import { IMAGES } from '@/constants/images';
 import { ArrowRight2, Notification, ProfileCircle } from 'iconsax-react';
-import Image from 'next/image';
 
 const Header = () => {
   return (
-    <header className="sticky top-0 z-50 flex h-[80px] border-b border-[#E4EBF3] bg-white">
-      <div className="flex w-[220px] shrink-0 items-center justify-center border-r border-[#DCE5EF] px-6">
-        <Image
-          alt="Viet Hung Auto"
-          width={80}
-          height={20}
-          src={IMAGES.logoViethung}
-          className="h-auto w-[100px] object-contain"
-          priority
-        />
-      </div>
-
-      <div className="flex flex-1 items-center justify-end px-4">
+    <header className="sticky top-0 z-50 flex h-[120px] border-b border-[#E4EBF3] bg-white">
+      <div className="flex flex-1 items-center justify-end px-4 py-4">
         <div className="flex items-center gap-5">
           <div className="relative">
             <Notification

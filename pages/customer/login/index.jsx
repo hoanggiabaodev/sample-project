@@ -584,12 +584,6 @@ const CustomerLogin = () => {
               <span>
                 Cổng dịch vụ khách hàng
               </span>
-
-              <span className="h-3 w-px bg-[#A8B8C7]" />
-
-              <span>
-                Viet Hung Auto
-              </span>
             </div>
           </form>
 
@@ -730,7 +724,7 @@ const CustomerLogin = () => {
             <div className="pointer-events-none absolute bottom-0 left-0 size-[400px] rounded-full bg-[#E6F5FF]/80 blur-[100px]" />
 
             {/* TOP BRAND */}
-            <div className="absolute right-10 top-8 text-right">
+            {/* <div className="absolute right-10 top-8 text-right">
               <p className="text-[11px] font-bold tracking-[0.28em] text-[#244C78]">
                 VIET HUNG AUTO
               </p>
@@ -740,7 +734,7 @@ const CustomerLogin = () => {
               </p>
 
               <div className="mt-2 h-[2px] w-9 bg-[#319DF4]" />
-            </div>
+            </div> */}
 
             {/* LOGIN FORM */}
             <form
