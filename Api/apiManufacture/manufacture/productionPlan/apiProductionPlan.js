@@ -14,9 +14,14 @@ const apiProductionPlan = {
         const response = await axiosCustom('POST', `/api_web/api_manufactures/handlingProductionPlans?csrf_protection=true`, data);
         return response.data
     },
-     // plan bán thành phẩm 
-     async apiListBom(id) {
+    // plan bán thành phẩm 
+    async apiListBom(id) {
         const response = await axiosCustom('GET', `/api_web/Api_Production_Plans/getListBom/${id}`);
+        return response.data
+    },
+
+    async apiSaveMaterialVariationStatus(data) {
+        const response = await axiosCustom('POST', `/api_web/bom/material-variation-status/save`, { data });
         return response.data
     },
 
