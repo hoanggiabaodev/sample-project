@@ -4,6 +4,7 @@ export const IMAGES = {
   // b
   bullet: '/upgrade/bullet.png',
   // c
+  clientBg: '/clients/clientBg.png',
   // d
   date: '/icon/date.svg',
   // e

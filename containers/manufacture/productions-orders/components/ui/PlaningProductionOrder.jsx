@@ -87,7 +87,7 @@ const TablePlaning = ({ Title, typeTable, dataLang, data, poId, onChangeMaterial
       <div className='flex-1 min-h-0'>
         <Customscrollbar className={`min-h-0 h-full w-full overflow-x-auto bg-white`}>
           <div>
-            <HeaderTable gridCols={typeTable === 'products' ? 14.5 : 18} display={'grid'} className='p-0 pb-1'>
+            <HeaderTable gridCols={typeTable === 'products' ? 16 : 19.5} display={'grid'} className='p-0 pb-1'>
               <ColumnTable colSpan={1} textAlign={'center'} className={`normal-case leading-2 text-typo-gray-1 !responsive-text-sm px-0`}>
                 STT
               </ColumnTable>
@@ -99,7 +99,7 @@ const TablePlaning = ({ Title, typeTable, dataLang, data, poId, onChangeMaterial
                   {dataLang?.category_unit || 'Đơn vị tính'}
                 </ColumnTable>
               )}
-              <ColumnTable colSpan={1.5} textAlign={'center'} className={`px-0 border-none normal-case leading-2 text-typo-gray-1 !responsive-text-sm`}>
+              <ColumnTable colSpan={2} textAlign={'center'} className={`px-0 border-none normal-case leading-2 text-typo-gray-1 !responsive-text-sm`}>
                 {/* {dataLang?.materials_planning_use || "Sử dụng"} */}
                 SL
               </ColumnTable>
@@ -122,7 +122,7 @@ const TablePlaning = ({ Title, typeTable, dataLang, data, poId, onChangeMaterial
                 {dataLang?.materials_planning_held || ' Đã giữ'}
                 {typeTable === 'materials' ? '/Đã mua' : ''}
               </ColumnTable>
-              <ColumnTable colSpan={1} textAlign={'center'} className={`border-none normal-case leading-2 text-typo-gray-1 px-0 !responsive-text-sm`}>
+              <ColumnTable colSpan={2} textAlign={'center'} className={`border-none normal-case leading-2 text-typo-gray-1 px-0 !responsive-text-sm`}>
                 {dataLang?.materials_planning_lack || ' Thiếu'}
               </ColumnTable>
               <ColumnTable colSpan={typeTable === 'products' ? 3 : 2} textAlign={'center'} className={`border-none normal-case leading-2 text-typo-gray-1 !responsive-text-sm`}>
@@ -139,7 +139,7 @@ const TablePlaning = ({ Title, typeTable, dataLang, data, poId, onChangeMaterial
                 {dataFormat?.slice(0, limit).map((item, index) => (
                   <div className='divide-y divide-slate-200 h-[100%] ' key={item.item_id}>
                     {
-                      <RowTable gridCols={typeTable === 'products' ? 14.5 : 18} className='!px-0 !py-2' >
+                      <RowTable gridCols={typeTable === 'products' ? 16 : 19.5} className='!px-0 !py-2' >
                         {/* stt */}
                         <RowItemTable colSpan={1} textAlign={'center'} className='font-semibold xlg:text-sm leading-6 text-typo-black-1 !responsive-text-sm'>
                           {index + 1}
@@ -192,7 +192,7 @@ const TablePlaning = ({ Title, typeTable, dataLang, data, poId, onChangeMaterial
                           </RowItemTable>
                         )}
 
-                        <RowItemTable colSpan={1.5} textAlign={'center'} className='font-semibold leading-2 text-typo-black-1 !responsive-text-sm'>
+                        <RowItemTable colSpan={2} textAlign={'center'} className='font-semibold leading-2 text-typo-black-1 !responsive-text-sm'>
                           {/* sử dụng  */}
                           {typeTable === 'materials' ? (
                             <p className='!responsive-text-sm'>
@@ -248,7 +248,7 @@ const TablePlaning = ({ Title, typeTable, dataLang, data, poId, onChangeMaterial
                             <p className='!responsive-text-sm'>{item.quantity_keep <= 0 ? ' - ' : formatNumber(item.quantity_keep)}</p>
                           )}
                         </RowItemTable>
-                        <RowItemTable colSpan={1} textAlign={'center'} className='font-semibold  leading-2 text-typo-black-1 !responsive-text-sm'>
+                        <RowItemTable colSpan={2} textAlign={'center'} className='font-semibold  leading-2 text-typo-black-1 !responsive-text-sm'>
                           {/* Thiếu */}
                           {typeTable === 'materials' ? (
                             <p className='!responsive-text-sm'>
