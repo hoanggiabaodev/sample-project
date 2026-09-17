@@ -6,7 +6,7 @@ export const useSearchItemsVariants = () => {
   const mutation = useMutation({
     mutationFn: async data => {
       const response = await apiProducts.apiSearchItemsVariants({ data });
-      return response;
+      return response; 
     },
     onError: error => {
       console.error("Lỗi khi tìm kiếm nguyên vật liệu:", error);
