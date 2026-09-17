@@ -11,14 +11,16 @@ const PageLayout = ({ title, children }) => {
       </Head>
 
       <div className="flex h-full flex-col bg-[#F5F9FD] text-[#102A56]">
-        <Header />
-
         <div className="flex min-h-0 flex-1">
           <Sidebar />
 
-          <Customscrollbar className="min-w-0 flex-1">
-            {children}
-          </Customscrollbar>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Header />
+
+            <Customscrollbar className="min-w-0 flex-1">
+              {children}
+            </Customscrollbar>
+          </div>
         </div>
       </div>
     </>
