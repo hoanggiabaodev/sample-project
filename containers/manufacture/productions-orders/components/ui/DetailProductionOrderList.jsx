@@ -6,8 +6,7 @@ import {
   CheckThinIcon,
   KanbanIcon,
   TimerIcon,
-  TrashIcon,
-  UserPlusIcon,
+  TrashIcon 
 } from '@/components/icons';
 import UnionStepIcon from '@/components/icons/common/UnionStepIcon';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
@@ -78,42 +77,30 @@ const getStageName = stage => {
   );
 };
 
-const getStageProductName = stage => {
-  return (
-    stage?.product_info?.item_name ||
-    stage?.name_stage ||
-    stage?.btp_name ||
-    stage?.semi_product_name ||
-    stage?.item_name ||
-    stage?.product_name ||
-    stage?.name_btp ||
-    stage?.name_item ||
-    stage?.name ||
-    '-'
-  );
-};
+const getStageItemsInfo = stage => {
+  const items = Array.isArray(stage?.items) ? stage.items : [];
+  if (!items.length) return [];
 
-const getStageProductCode = stage => {
-  return (
-    stage?.product_info?.item_code ||
-    stage?.btp_code ||
-    stage?.semi_product_code ||
-    stage?.item_code ||
-    stage?.product_code ||
-    stage?.code_item ||
-    stage?.code ||
-    ''
-  );
-};
-
-const getStageProductVariation = stage => {
-  return (
-    stage?.product_info?.variation ||
-    stage?.product_info?.product_variation ||
-    stage?.variation ||
-    stage?.product_variation ||
-    ''
-  );
+  return items.map(item => ({
+    name:
+      item?.product_info?.item_name ||
+      item?.item_name ||
+      item?.product_name ||
+      item?.name ||
+      '-',
+    code:
+      item?.product_info?.item_code ||
+      item?.item_code ||
+      item?.product_code ||
+      item?.code ||
+      '',
+    variation:
+      item?.product_info?.variation ||
+      item?.product_info?.product_variation ||
+      item?.variation ||
+      item?.product_variation ||
+      '',
+  }));
 };
 
 const getStageQuantity = stage => {
@@ -162,7 +149,7 @@ const getProductStages = product => {
   const stagesSemi = Array.isArray(product?.stages_semi) ? product.stages_semi : [];
   const stages = Array.isArray(product?.stages) ? product.stages : [];
 
-  const mergedStages = [ ...stagesSemi, ...stagesFinish, ...stages ];
+  const mergedStages = [...stagesSemi, ...stagesFinish, ...stages];
 
   return mergedStages.filter((stage, index, array) => {
     const stageKey = String(stage?.stage_id ?? stage?.id ?? index);
@@ -184,18 +171,14 @@ const resolveStageForHeader = (
 
   if (!stages.length) return {};
 
-  const headerStageId = String(
-    headerStage?.stage_id ?? headerStage?.id ?? ''
-  );
+  const headerStageId = String(headerStage?.id ?? '');
 
   const stageObj =
     stages.find(stage => {
-      const stageId = String(stage?.stage_id ?? stage?.id ?? '');
+      const stageId = String(stage?.stage_id ?? '');
 
       return stageId === headerStageId;
-    }) ||
-    stages[stageIndex] ||
-    {};
+    }) || {};
 
   if (!Array.isArray(stageObj?.items) || !stageObj.items.length) {
     return stageObj;
@@ -237,6 +220,8 @@ const DetailProductionOrderList = memo(
     listPrintTask,
     handleQueryId,
     refetchProductionOrderList,
+    refetchProductionOrderDetail,
+    onRequestDeleteStage,
     groupButtonRef,
     totalTime,
   }) => {
@@ -249,7 +234,6 @@ const DetailProductionOrderList = memo(
     );
 
     const { isStateProvider } = useContext(StateContext);
-    const [openManagerComboId, setOpenManagerComboId] = useState(null);
 
     const branchId =
       isStateProvider?.productionsOrders?.dataProductionOrderDetail?.productionOrder?.branch_id;
@@ -471,7 +455,8 @@ const DetailProductionOrderList = memo(
                               dataRight={isStateProvider?.productionsOrders}
                               typePageMoblie={typePageMoblie}
                               refetch={() => {
-                                refetchProductionOrderList();
+                                refetchProductionOrderDetail?.();
+                                refetchProductionOrderList?.();
                               }}
                             />
                           ) : (
@@ -585,7 +570,7 @@ const DetailProductionOrderList = memo(
         </div>
 
         <div className='flex-1 min-h-0 overflow-hidden'>
-          <div className='border border-[#B7D6FF] rounded-lg overflow-hidden bg-white'>
+            <div className='h-full flex flex-col border border-[#B7D6FF] rounded-lg overflow-hidden bg-white'>
             <div className='shrink-0 px-4 py-3 bg-[#F7FAFF] border-b border-[#D7E6FA]'>
               <h3 className='text-[#0F4F9E] font-semibold text-sm'>
                 Chi tiết Tiến độ các Bán thành phẩm thuộc Lệnh:{' '}
@@ -597,7 +582,7 @@ const DetailProductionOrderList = memo(
             </div>
 
             <Customscrollbar
-              className='w-full'
+              className='w-full flex-1 min-h-0'
               scrollableNodePropsClassName='overflow-auto'
             >
               <div
@@ -630,12 +615,26 @@ const DetailProductionOrderList = memo(
                           <th
                             key={`stage-head-${stage?.id || index}`}
                             colSpan={colSpanValue}
-                            className={`px-3 py-3 border-r border-b border-[#D7E6FA] text-center font-bold text-xs uppercase ${isProduct
+                            className={`relative px-3 py-3 border-r border-b border-[#D7E6FA] text-center font-bold text-xs uppercase ${isProduct
                               ? 'bg-[#FFD426] text-[#5D4500]'
                               : 'bg-[#EEF6FF] text-[#003DB5]'
                               }`}
                           >
-                            CĐ {index + 1}: {getStageName(stage)}
+                            <span>
+                              CĐ {index + 1}: {getStageName(stage)}
+                            </span>
+
+                            <button
+                              type='button'
+                              onClick={e => {
+                                e.stopPropagation();
+                                onRequestDeleteStage?.(stage);
+                              }}
+                              className='absolute right-2 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded text-[#F04438] hover:bg-red-50 transition'
+                              title='Xóa công đoạn'
+                            >
+                              <TrashIcon className='w-4 h-4 text-[#EE1E1E]' />
+                            </button>
                           </th>
                         );
                       })}
@@ -738,7 +737,7 @@ const DetailProductionOrderList = memo(
                             const stageCellBg = isProduct
                               ? 'bg-[#FFF9D8]'
                               : 'bg-white group-hover:bg-[#F8FBFF]';
-                            
+
                             return (
                               <React.Fragment
                                 key={`stage-body-${product?.id}-${headerStage?.id || stageIndex
@@ -746,29 +745,47 @@ const DetailProductionOrderList = memo(
                               >
                                 {!isProduct && (
                                   <td
-                                    className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${stageCellBg}`}
+                                    className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top ${stageCellBg}`}
                                   >
-                                    {getStageProductName(stage) !== '-' ? (
-                                      <div className='flex flex-col gap-1 text-left'>
-                                        <p className={` text-xs leading-4 ${stageTextColor}`}>
-                                          {getStageProductName(stage)}
-                                        </p>
+                                    {(() => {
+                                      const itemsInfo = getStageItemsInfo(stage);
+                                      if (!Array.isArray(itemsInfo) || itemsInfo.length === 0) {
+                                        return <span className='block w-full text-center text-[#141522] font-semibold text-sm'>-</span>;
+                                      }
 
-                                        {getStageProductCode(stage) ? (
-                                          <p className={`font-normal text-[10px] leading-4 uppercase ${stageMutedColor}`}>
-                                            {getStageProductCode(stage)}
-                                          </p>
-                                        ) : null}
+                                      return (
+                                        <div className='flex flex-col items-start gap-2 text-left'>
+                                          {itemsInfo.map((it, idx) => {
+                                            const isLast = idx === itemsInfo.length - 1;
+                                            const hasCode = Boolean(it.code);
+                                            const hasVariation = Boolean(it.variation);
 
-                                        {getStageProductVariation(stage) ? (
-                                          <p className={`font-normal text-[10px] leading-4 ${stageMutedColor}`}>
-                                            {getStageProductVariation(stage)}
-                                          </p>
-                                        ) : null}
-                                      </div>
-                                    ) : (
-                                      <span className={`font-semibold text-sm ${stageTextColor}`}>-</span>
-                                    )}
+                                            return (
+                                              <div key={`${it.name}-${idx}`} className='flex items-start gap-2 min-h-[64px] py-1'>
+                                                <div className='flex flex-col gap-0'>
+                                                  <p className={`text-xs leading-4 ${stageTextColor}`}>
+                                                    {it.name}
+                                                  </p>
+                                                  {hasCode ? (
+                                                    <p className={`font-normal text-[10px] leading-4 uppercase ${stageMutedColor}`}>
+                                                      {it.code}{!hasVariation && !isLast ? <span className='text-[#141522] font-semibold'>,</span> : null}
+                                                    </p>
+                                                  ) : null}
+                                                  {hasVariation ? (
+                                                    <p className={`font-normal text-[10px] leading-4 ${stageMutedColor}`}>
+                                                      {it.variation}{!isLast ? <span className='text-[#141522] font-semibold'>,</span> : null}
+                                                    </p>
+                                                  ) : null}
+                                                  {!hasCode && !hasVariation && !isLast ? (
+                                                    <p className='text-[#141522] font-semibold text-xs leading-4'>,</p>
+                                                  ) : null}
+                                                </div>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      );
+                                    })()}
                                   </td>
                                 )}
 

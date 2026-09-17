@@ -133,7 +133,8 @@ const Import = (props) => {
         (router.query?.tab == 3 && "materials") ||
         (router.query?.tab == 4 && "products") ||
         (router.query?.tab == 5 && "products") ||
-        (router.query?.tab == 6 && "products")
+        (router.query?.tab == 6 && "products") ||
+        (router.query?.tab == 9 && "purchase_order")
         // ... thêm các type
     );
     const _ServerFetching = () => {
@@ -281,6 +282,7 @@ const Import = (props) => {
             tabPage != 6 &&
             tabPage != 7 &&
             tabPage != 8 &&
+            tabPage != 9 &&
             sOnFetching(true);
         router.query.tab && sListData([]);
         router.query.tab && (tabPage == 1 || tabPage == 2) && sListDataContat([]);
@@ -722,6 +724,10 @@ const Import = (props) => {
             name: "Định mức BOM",
         },
         {
+            id: 9,
+            name: "Đơn hàng mua",
+        },
+        {
             id: 7,
             name: "Đơn hàng bán",
         },
@@ -753,7 +759,7 @@ const Import = (props) => {
         const hasNullDataImport = dataImport?.length == 0;
 
         const requiredColumn = listData?.length == 0;
-        if (tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8) {
+        if (tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 && tabPage != 9) {
             if (
                 hasNullDataFiles ||
                 fileImport == null ||
@@ -1084,17 +1090,18 @@ const Import = (props) => {
             6: "/api_web/api_import_data/importBOM?csrf_protection=true",
             7: "/api_web/orders/import?csrf_protection=true",
             8: "/api_web/internal-plans/import?csrf_protection=true",
+            9: "/api_web/purchase-orders/import?csrf_protection=true",
         };
         //ánh xạ apiPaths
         const apiUrl = apiPaths[tabPage] || "";
 
-        if (tabPage == 5 || tabPage == 6 || tabPage == 7 || tabPage == 8) {
+        if (tabPage == 5 || tabPage == 6 || tabPage == 7 || tabPage == 8 || tabPage == 9) {
             const apiUrl = apiPaths[tabPage] || "";
             var formData = new FormData();
 
             formData.append("file", fileImport);
-            if (tabPage == 7) {
-                // Tab 7 (Đơn hàng bán): dùng is_action với insert / update
+            if (tabPage == 7 || tabPage == 9) {
+                // Tab 7 (Đơn hàng bán), Tab 9 (Đơn hàng mua): dùng is_action với insert / update
                 formData.append("is_action", valueCheck === "edit" ? "update" : "insert");
             } else {
                 formData.append("actions", valueCheck);
@@ -1126,8 +1133,8 @@ const Import = (props) => {
                             }
                             isShow(type === "success" ? "success" : "error", message);
                         }
-                        // Tab 7, 8: import Đơn hàng bán / Kế hoạch nội bộ với cấu trúc mới
-                        else if (tabPage == 7 || tabPage == 8) {
+                        // Tab 7, 8, 9: import Đơn hàng bán / Kế hoạch nội bộ / Đơn hàng mua với cấu trúc mới
+                        else if (tabPage == 7 || tabPage == 8 || tabPage == 9) {
                             const { isSuccess, message, data } = response.data || {};
                             const { success, fail, dataFail } = data || {};
 
@@ -1260,6 +1267,7 @@ const Import = (props) => {
             tabPage != 6 &&
             tabPage != 7 &&
             tabPage != 8 &&
+            tabPage != 9 &&
             onSending &&
             save_template &&
             _ServerSendingImporTemplate();
@@ -1336,7 +1344,7 @@ const Import = (props) => {
                             </div>
                             <div className="col-span-2"></div>
                             <div className="col-span-4 mt-2 mb-2">
-                                {(tabPage == 5 || tabPage == 6 || tabPage == 7 || tabPage == 8) ? (
+                                {(tabPage == 5 || tabPage == 6 || tabPage == 7 || tabPage == 8 || tabPage == 9) ? (
                                     <ImportFileTemplate dataLang={dataLang} tabPage={tabPage} />
                                 ) : (
                                     <React.Fragment>
@@ -1403,7 +1411,7 @@ const Import = (props) => {
                             <div className="col-span-2"></div>
                             <div className="col-span-2"></div>
                             <div className="col-span-4">
-                                {tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 && valueCheck === "edit" ? (
+                                {tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 && tabPage != 9 && valueCheck === "edit" ? (
                                     <>
                                         <h5 className="block mb-1 text-sm font-medium text-gray-700">
                                             {dataLang?.import_condition_column ||
@@ -1517,7 +1525,7 @@ const Import = (props) => {
                                 </div>
                             </div>
                             <div className="col-span-4 ">
-                                {(tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 && (
+                                {(tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 && tabPage != 9 && (
                                     <Row
                                         dataLang={dataLang}
                                         _HandleChange={_HandleChange.bind(this)}
@@ -1527,14 +1535,14 @@ const Import = (props) => {
                                         end_row={end_row}
                                     />
                                 )) ||
-                                    ((tabPage == 5 || tabPage == 6 || tabPage == 7 || tabPage == 8) && (
+                                    ((tabPage == 5 || tabPage == 6 || tabPage == 7 || tabPage == 8 || tabPage == 9) && (
                                         <SampleImport dataLang={dataLang} tabPage={tabPage} />
                                     ))}
                             </div>
                             <div className="col-span-2"></div>
                             <div className="col-span-2"></div>
                             <div className="col-span-4 -mt-2">
-                                {tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 && (
+                                {tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 && tabPage != 9 && (
                                     <ParentControls
                                         listData={listData}
                                         onLoadingListData={onLoadingListData}
@@ -1778,14 +1786,14 @@ const Import = (props) => {
                                                                 />
                                                             </div>
 
-                                                            <div className="grid items-center grid-cols-2 gap-2 p-1 ">
+                                                            <div className="grid items-center grid-cols-2 gap-2 p-1">
                                                                 <h2 className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm text-white font-medium col-span-2">
-                                                                    {dataLang?.import_ERR_format ||
-                                                                        "import_ERR_format"}
+                                                                    {dataLang?.import_ERR_format || "import_ERR_format"}
                                                                 </h2>
+
                                                                 <div className="col-span-2">
                                                                     <div className="flex items-center gap-1">
-                                                                        <p className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm font-semibold text-white  capitalize flex items-center gap-1">
+                                                                        <p className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm font-semibold text-white capitalize flex items-center gap-1">
                                                                             <ArrowRight
                                                                                 size="16"
                                                                                 color="white"
@@ -1793,21 +1801,39 @@ const Import = (props) => {
                                                                             />
                                                                             products:
                                                                         </p>
+
                                                                         <h2 className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm text-white">
                                                                             {e?.dataFields?.note?.products}
                                                                         </h2>
                                                                     </div>
+
                                                                     <div className="flex items-center gap-1">
-                                                                        <p className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm font-semibold text-white  capitalize flex items-center gap-1">
+                                                                        <p className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm font-semibold text-white capitalize flex items-center gap-1">
                                                                             <ArrowRight
                                                                                 size="16"
                                                                                 color="white"
                                                                                 className="animate-bounce 3xl:scale-100 2xl:scale-95"
-                                                                            />{" "}
+                                                                            />
                                                                             semi_products:
                                                                         </p>
+
                                                                         <h2 className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm text-white">
                                                                             {e?.dataFields?.note?.semi_products}
+                                                                        </h2>
+                                                                    </div>
+
+                                                                    <div className="flex items-center gap-1">
+                                                                        <p className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm font-semibold text-white capitalize flex items-center gap-1">
+                                                                            <ArrowRight
+                                                                                size="16"
+                                                                                color="white"
+                                                                                className="animate-bounce 3xl:scale-100 2xl:scale-95"
+                                                                            />
+                                                                            semi_products_outside:
+                                                                        </p>
+
+                                                                        <h2 className="3xl:text-[11px] 2xl:text-[9px] xl:text-[8px] lg:text-[7.5px] text-sm text-white">
+                                                                            {e?.dataFields?.note?.semi_products_outside}
                                                                         </h2>
                                                                     </div>
                                                                 </div>
@@ -1934,7 +1960,7 @@ const Import = (props) => {
                             )}
                             <div className="col-span-4"></div>
                             <div className="col-span-4 mt-4 grid-cols-2 grid gap-2.5">
-                                {tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 ? (
+                                {tabPage != 5 && tabPage != 6 && tabPage != 7 && tabPage != 8 && tabPage != 9 ? (
                                     <div className="flex items-center  space-x-2 rounded p-2 hover:bg-gray-200 bg-gray-100 cursor-pointer btn-animation hover:scale-[1.02]">
                                         <input
                                             type="checkbox"
@@ -1985,7 +2011,8 @@ const Import = (props) => {
             {tabPage != 5 &&
                 tabPage != 6 &&
                 tabPage != 7 &&
-                tabPage != 8 && (
+                tabPage != 8 &&
+                tabPage != 9 && (
                     <Popup_status
                         dataLang={dataLang}
                         className=""
@@ -2016,8 +2043,8 @@ const Import = (props) => {
                 />
             )}
 
-            {/* Popup riêng cho tab 7 & 8: Đơn hàng bán / Kế hoạch nội bộ */}
-            {(tabPage == 7 || tabPage == 8) && (
+            {/* Popup riêng cho tab 7, 8 & 9: Đơn hàng bán / Kế hoạch nội bộ / Đơn hàng mua */}
+            {(tabPage == 7 || tabPage == 8 || tabPage == 9) && (
                 <Popup_orders
                     dataLang={dataLang}
                     className=""

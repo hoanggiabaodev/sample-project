@@ -7,18 +7,62 @@ import ProgressBar from '@/components/common/progress/ProgressBar';
 import { StateContext } from '@/context/_state/productions-orders/StateContext';
 import useSetingServer from '@/hooks/useConfigNumber';
 import { useListBomProductPlan } from '@/managers/api/productions-order/useListBomProductPlan';
+import { useSaveMaterialVariationStatus } from '@/managers/api/productions-order/useSaveMaterialVariationStatus';
+import useToast from '@/hooks/useToast';
 import formatNumberConfig from '@/utils/helpers/formatnumber';
 import { searchWithoutDiacritics } from '@/utils/helpers/stringHelper';
 import Image from 'next/image';
-import React, { memo, useContext, useMemo, useState, useRef } from 'react';
+import React, { memo, useContext, useEffect, useMemo, useState, useRef } from 'react';
 import ButtonAnimationNew from '@/components/common/button/ButtonAnimationNew';
 import FilterDropdown from '@/components/common/dropdown/FilterDropdown';
 import PopupPurchaseBeta from '@/containers/manufacture/materials-planning/components/popup/popupPurchaseBeta';
 import { PrinterIcon, MagnifyingGlassIcon, CloseXIcon, CaretDownIcon } from '@/components/icons';
 import { listDropdownStock } from '../main/constants/listData';
+import PopupChangeMaterial from '../popup/PopupChangeMaterial';
 
-const TablePlaning = ({ Title, typeTable, dataLang, data }) => {
+const ToggleUnused = ({ checked, onChange }) => {
+  return (
+    <label className='relative inline-flex items-center cursor-pointer ml-1'>
+      <input type='checkbox' className='sr-only peer' checked={checked} onChange={onChange} />
+      <div className="w-11 h-6 bg-gray-200 rounded-full dark:bg-[#D1D5DB] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all  peer-checked:bg-blue-600"></div>
+    </label>
+  );
+};
+
+const TablePlaning = ({ Title, typeTable, dataLang, data, poId, onChangeMaterialSuccess }) => {
   const [limit, setLimit] = useState(5);
+  const [unusedItems, setUnusedItems] = useState(() => new Set((data || []).filter(item => +item.is_disabled === 1).map(item => item.item_id)));
+  const { onSubmit: onSubmitSaveMaterialVariationStatus } = useSaveMaterialVariationStatus();
+  const showToast = useToast();
+  useEffect(() => {
+    setUnusedItems(new Set((data || []).filter(item => +item.is_disabled === 1).map(item => item.item_id)));
+  }, [data]);
+  const toggleUnused = item => {
+    const id = item?.item_id;
+    const variationId = item?.item_variation_id ?? item?.item_id;
+    const nowChecked = unusedItems.has(id);
+    setUnusedItems(prev => {
+      const next = new Set(prev);
+      nowChecked ? next.delete(id) : next.add(id);
+      return next;
+    });
+    if (!variationId) return;
+    onSubmitSaveMaterialVariationStatus({
+      po_id: poId,
+      item_variation_id: variationId,
+      is_disabled: nowChecked ? 0 : 1,
+    })
+      .then(res => {
+        if (res?.isSuccess === 1 || res?.isSuccess === true) {
+          showToast('success', res?.message || 'Cập nhật trạng thái biến thể NVL thành công');
+        } else {
+          showToast('error', res?.message || 'Cập nhật trạng thái biến thể NVL thất bại');
+        }
+      })
+      .catch(() => {
+        showToast('error', 'Cập nhật trạng thái biến thể NVL thất bại');
+      });
+  };
   const dataSeting = useSetingServer();
   const dataFormat = data?.map(item => {
     return {
@@ -43,11 +87,11 @@ const TablePlaning = ({ Title, typeTable, dataLang, data }) => {
       <div className='flex-1 min-h-0'>
         <Customscrollbar className={`min-h-0 h-full w-full overflow-x-auto bg-white`}>
           <div>
-            <HeaderTable gridCols={14.5} display={'grid'} className='p-0 pb-1'>
+            <HeaderTable gridCols={typeTable === 'products' ? 14.5 : 18} display={'grid'} className='p-0 pb-1'>
               <ColumnTable colSpan={1} textAlign={'center'} className={`normal-case leading-2 text-typo-gray-1 !responsive-text-sm px-0`}>
                 STT
               </ColumnTable>
-              <ColumnTable colSpan={typeTable === 'products' ? 4 : 3} textAlign={'left'} className={`border-none normal-case leading-2 text-typo-gray-1 3xl:px-3 px-1 !responsive-text-sm`}>
+              <ColumnTable colSpan={typeTable === 'products' ? 4 : 4.5} textAlign={'left'} className={`border-none normal-case leading-2 text-typo-gray-1 3xl:px-3 px-1 !responsive-text-sm`}>
                 {typeTable === 'products' ? dataLang?.materials_planning_semi : dataLang?.import_materials}
               </ColumnTable>
               {typeTable === 'products' && (
@@ -84,28 +128,62 @@ const TablePlaning = ({ Title, typeTable, dataLang, data }) => {
               <ColumnTable colSpan={typeTable === 'products' ? 3 : 2} textAlign={'center'} className={`border-none normal-case leading-2 text-typo-gray-1 !responsive-text-sm`}>
                 Tiến độ
               </ColumnTable>
+              {typeTable === 'materials' && (
+                <ColumnTable colSpan={2} textAlign={'center'} className={`border-none normal-case leading-2 text-typo-gray-1 !responsive-text-sm`}>
+                  Không sử dụng
+                </ColumnTable>
+              )}
             </HeaderTable>
             {dataFormat && dataFormat?.length > 0 ? (
               <>
                 {dataFormat?.slice(0, limit).map((item, index) => (
                   <div className='divide-y divide-slate-200 h-[100%] ' key={item.item_id}>
                     {
-                      <RowTable gridCols={14.5} className={'!px-0 !py-2'}>
+                      <RowTable gridCols={typeTable === 'products' ? 14.5 : 18} className='!px-0 !py-2' >
                         {/* stt */}
                         <RowItemTable colSpan={1} textAlign={'center'} className='font-semibold xlg:text-sm leading-6 text-typo-black-1 !responsive-text-sm'>
                           {index + 1}
                         </RowItemTable>
-                        <RowItemTable colSpan={typeTable === 'products' ? 4 : 3} textAlign={'start'}>
-                          {/* card */}
-                          <Cardtable
-                            name={item.item_name}
-                            code={item.item_code}
-                            typeProduct={item.type_products}
-                            imageURL={item.images}
-                            variation={item.item_variation}
-                            typeTable={typeTable}
-                            dataLang={dataLang}
-                          />
+                        <RowItemTable colSpan={typeTable === 'products' ? 4 : 4.5} textAlign={'start'}>
+                          <div className='flex items-start gap-1'>
+                            <div className='flex-1 min-w-0'>
+                              {/* card */}
+                              <Cardtable
+                                name={item.item_name}
+                                code={item.item_code}
+                                typeProduct={item.type_products}
+                                imageURL={item.images}
+                                variation={item.item_variation}
+                                typeTable={typeTable}
+                                dataLang={dataLang}
+                              />
+                              {typeTable === 'materials' && Array.isArray(item.shared_materials) && item.shared_materials.length > 0 && (
+                                <div className='mt-1'>
+                                  <PopupChangeMaterial
+                                    dataLang={dataLang}
+                                    poId={poId}
+                                    item={item}
+                                    onSuccess={onChangeMaterialSuccess}
+                                    classNameBtn='inline-flex items-center rounded-full bg-[#EBF5FF] border border-[#B7D6FF] px-2 py-0.5 text-[10px] font-semibold text-[#0F4F9E] leading-none whitespace-nowrap hover:bg-[#DBEAFE] transition'
+                                    button={
+                                      <span title={`${item.shared_materials.length} nguyên vật liệu thay thế`}>
+                                        {item.shared_materials.length} NVL thay thế
+                                      </span>
+                                    }
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            {typeTable === 'materials' && (
+                              <PopupChangeMaterial
+                                dataLang={dataLang}
+                                poId={poId}
+                                item={item}
+                                onSuccess={onChangeMaterialSuccess}
+                                classNameBtn='shrink-0 size-7 flex items-center justify-center rounded-md text-[#667085] hover:bg-[#EBF5FF] hover:text-[#0F4F9E] transition'
+                              />
+                            )}
+                          </div>
                         </RowItemTable>
                         {typeTable === 'products' && (
                           <RowItemTable colSpan={2} textAlign={'center'} className='px-0 font-semibold leading-2 text-typo-black-1 !responsive-text-sm'>
@@ -194,6 +272,11 @@ const TablePlaning = ({ Title, typeTable, dataLang, data }) => {
                         >
                           <ProgressBar current={formatNumber(item.quantity_import)} total={formatNumber(item.quantity_rest_process)} name={item.unit_name_primary} typeProgress='tablePlaning' />
                         </RowItemTable>
+                        {typeTable === 'materials' && (
+                          <RowItemTable colSpan={2} textAlign={'center'} className='font-semibold leading-2 !responsive-text-sm'>
+                            <ToggleUnused checked={unusedItems.has(item.item_id)} onChange={() => toggleUnused(item)} />
+                          </RowItemTable>
+                        )}
                       </RowTable>
                     }
                   </div>
@@ -244,9 +327,11 @@ const PlaningProductionOrder = memo(
   }) => {
     const { isStateProvider, queryStateProvider } = useContext(StateContext);
     //truyền id của kế hoạch sản xuất
-    const { data: dataListBom, isLoading: isLoadingDataListBom } = useListBomProductPlan({
+    const { data: dataListBom, isLoading: isLoadingDataListBom, refetch: refetchDataListBom } = useListBomProductPlan({
       id: isStateProvider?.productionsOrders?.dataProductionOrderDetail?.pp_id,
     });
+
+    const poId = isStateProvider?.productionsOrders?.idDetailProductionOrder;
 
     const triggerStock = (
       <div className='3xl:h-10 h-9 xl:px-4 px-2 flex items-center gap-2 border border-[#D0D5DD] hover:border-[#3276FA] bg-white hover:bg-[#EBF5FF] cursor-pointer hover:shadow-hover-button rounded-lg custom-transition'>
@@ -387,7 +472,7 @@ const PlaningProductionOrder = memo(
         <div className='flex flex-row w-full flex-1 min-h-0 items-start justify-between'>
           {/* bảng nguyên liêu */}
           <div className=' w-[52%] h-full flex-1 min-h-0 border-r border-border-gray-1 pr-1'>
-            {isLoadingDataListBom ? <Loading className='h-80' color='#0f4f9e' /> : <TablePlaning Title='kế hoạch nguyên vật liệu' dataLang={dataLang} data={materialsSorted} typeTable='materials' />}
+            {isLoadingDataListBom ? <Loading className='h-80' color='#0f4f9e' /> : <TablePlaning Title='kế hoạch nguyên vật liệu' dataLang={dataLang} data={materialsSorted} typeTable='materials' poId={poId} onChangeMaterialSuccess={refetchDataListBom} />}
           </div>
 
           {/* bảng bán thành phẩm  */}
@@ -399,5 +484,7 @@ const PlaningProductionOrder = memo(
     );
   }
 );
+
+PlaningProductionOrder.displayName = 'PlaningProductionOrder';
 
 export default PlaningProductionOrder;

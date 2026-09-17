@@ -353,6 +353,12 @@ const apiProductionsOrders = {
         return response.data
     },
 
+    // xóa công đoạn
+    async apiDeleteStage({ po_id, stage_id }) {
+        const response = await axiosCustom('DELETE', `/api_web/Api_Production_orders/deleteStage`, { data: { po_id, stage_id } });
+        return response.data
+    },
+
     // GET list comment
     async apiGetListComment({ page = 1, limit = 3, type = "", post_id = "" }, data) {
         const response = await axiosCustom('POST', `/api_web/Api_Comments_Chat/getComments?page=${page}&limit=${limit}&type=${type}&post_id=${post_id}`, data);
@@ -446,6 +452,18 @@ const apiProductionsOrders = {
     // Lấy danh sách nguyên liệu bổ sung
     async apiLookupWarehouses(data) {
         const response = await axiosCustom('POST', `/api_web/warehouses/lookup`, { data: data });
+        return response.data;
+    },
+
+    // Lấy thông tin NVL và danh sách NVL có thể thay thế (đổi NVL)
+    async apiSelectableItems(data) {
+        const response = await axiosCustom('POST', `/api_web/bom/selectable-items`, { data: data });
+        return response.data;
+    },
+
+    // Thay thế NVL trong BOM
+    async apiChangeMaterial(data) {
+        const response = await axiosCustom('POST', `/api_web/bom/shared-materials/save`, { data: data });
         return response.data;
     },
 

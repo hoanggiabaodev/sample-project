@@ -2,6 +2,37 @@ import apiCategory from '@/Api/apiSettings/apiCategory';
 import useToast from '@/hooks/useToast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+export const useUpdateStageSort = (queryKey) => {
+  const showToast = useToast();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: data => apiCategory.apiUpdateStageSort(data),
+    onSuccess: (res, variables) => {
+      if (res?.isSuccess === 1) {
+        showToast('success', res?.message || 'Cập nhật sắp xếp thành công');
+        queryClient.setQueryData(queryKey, (old) => {
+          if (!old) return old;
+          const stagesMap = {};
+          variables.stages.forEach(s => { stagesMap[s.id] = s.order_by; });
+          return {
+            ...old,
+            rResult: old.rResult.map(item => ({
+              ...item,
+              order_by: stagesMap[item.id] ?? item.order_by,
+            })),
+          };
+        });
+        return;
+      }
+      showToast('error', res?.message || 'Cập nhật sắp xếp thất bại');
+    },
+    onError: () => {
+      showToast('error', 'Có lỗi xảy ra khi cập nhật sắp xếp');
+    },
+  });
+};
+
 export const useStageStaff = params => {
   const fetchData = async () => {
     const data = await apiCategory.apiStageStaff({ params });

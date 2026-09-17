@@ -1,4 +1,5 @@
 import { BtnAction } from '@/components/UI/BtnAction';
+import TabFilter from '@/components/UI/TabFilter';
 import Breadcrumb from '@/components/UI/breadcrumb/BreadcrumbCustom';
 import OnResetData from '@/components/UI/btnResetData/btnReset';
 import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination';
@@ -13,12 +14,17 @@ import SearchComponent from '@/components/UI/filterComponents/searchComponent';
 import SelectComponent from '@/components/UI/filterComponents/selectComponent';
 import Loading from '@/components/UI/loading/loading';
 import MultiValue from '@/components/UI/mutiValue/multiValue';
-import TabFilter from '@/components/UI/TabFilter';
 import NoData from '@/components/UI/noData/nodata';
 import Pagination from '@/components/UI/pagination';
 import SelectOptionLever from '@/components/UI/selectOptionLever/selectOptionLever';
+import StatusCheckboxGroup from '@/components/common/checkbox/StatusCheckboxGroup';
+import FilterDropdown from '@/components/common/dropdown/FilterDropdown';
+import FunnelIcon from '@/components/icons/common/FunnelIcon';
 import { WARNING_STATUS_ROLE } from '@/constants/warningStatus/warningStatus';
 import { useBranchList } from '@/hooks/common/useBranch';
+import { useUnitList, useVariantList } from '@/hooks/common/useItems';
+import { useProductTypeProducts } from '@/hooks/common/useProductTypeProducts';
+import { useStageList } from '@/hooks/common/useStages';
 import useFeature from '@/hooks/useConfigFeature';
 import useSetingServer from '@/hooks/useConfigNumber';
 import { useLimitAndTotalItems } from '@/hooks/useLimitAndTotalItems';
@@ -35,15 +41,11 @@ import { useRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
 import ModalImage from 'react-modal-image';
 import { useSelector } from 'react-redux';
-import ToggleBotAI from '../botAI/components/ToggleBotAI';
 import Popup_Detail from './components/product/PopupDetail';
 import Popup_Products from './components/product/popupProducts';
 import { useCategoryOptions } from './hooks/product/useCategoryOptions';
 import { useProductList } from './hooks/product/useProductList';
 import { useProductsCounts } from './hooks/product/useProductsCounts';
-import { useProductTypeProducts } from '@/hooks/common/useProductTypeProducts';
-import { useUnitList, useVariantList } from '@/hooks/common/useItems';
-import { useStageList } from '@/hooks/common/useStages';
 
 const Products = props => {
   const dataLang = props.dataLang;
@@ -74,6 +76,29 @@ const Products = props => {
 
   const [dataProductExpiry, sDataProductExpiry] = useState({});
 
+  const [selectProductFilter, sSelectProductFilter] = useState([]);
+
+  const listProductFilter = [
+    { label: 'Tất cả', value: 'all', color: '' },
+    { label: 'Có BOM', value: 1, color: '' },
+    { label: 'Thiếu BOM', value: 2, color: '' },
+    { label: 'Có Công đoạn', value: 3, color: '' },
+    { label: 'Thiếu Công đoạn', value: 4, color: '' },
+  ];
+
+  const toggleProductFilter = value => {
+    if (value === 'all') {
+      sSelectProductFilter([]);
+      return;
+    }
+
+    sSelectProductFilter(prev =>
+      prev.includes(value)
+        ? prev.filter(v => v !== value)
+        : [...prev, value]
+    );
+  };
+
   const { limit, updateLimit: sLimit } = useLimitAndTotalItems();
 
   const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
@@ -89,17 +114,18 @@ const Products = props => {
     'filter[type_products]': router.query?.tab === 'all' ? 0 : router.query?.tab,
     'filter[category_id]': valueCategory?.value ? valueCategory?.value : '',
     'filter[id]': valueFinishedPro?.value ? valueFinishedPro?.value : '',
+    'filter[is_bom_stage][]': selectProductFilter.length > 0 ? selectProductFilter : null,
   };
 
   // 4 api dưới gọi trong redux nên không được xóa
   // danh sách đơn vị tính
- const { data: dataUnit } = useUnitList();
- // danh sách công đoạn
- const { data: dataStage } = useStageList(dataLang);
- // dnah sách biến thể
- const { data: dataVariant } = useVariantList();
- // danh sách sản phẩm theo type
- const { data: dataProductType } = useProductTypeProducts(dataLang);
+  const { data: dataUnit } = useUnitList();
+  // danh sách công đoạn
+  const { data: dataStage } = useStageList(dataLang);
+  // dnah sách biến thể
+  const { data: dataVariant } = useVariantList();
+  // danh sách sản phẩm theo type
+  const { data: dataProductType } = useProductTypeProducts(dataLang);
   // danh sách danh mục
   const { data: dataCategory = [] } = useCategoryOptions({});
   // danh sách chi nhánh
@@ -109,7 +135,8 @@ const Products = props => {
   const [productCounts, setProductCounts] = useState(null);
   const totalAll =
     (+productCounts?.product_count_products || 0) +
-    (+productCounts?.product_count_semi_products || 0);
+    (+productCounts?.product_count_semi_products || 0) +
+    (+productCounts?.product_count_semi_products_outside || 0);
   const { data, isFetching, refetch } = useProductList(params);
 
   // Refetch lại danh sách + số đếm sau khi thêm/cập nhật BOM (hoặc thao tác ảnh hưởng list)
@@ -129,7 +156,8 @@ const Products = props => {
       if (!prev) return dataProductsCounts;
       const changed =
         prev?.product_count_products !== dataProductsCounts?.product_count_products ||
-        prev?.product_count_semi_products !== dataProductsCounts?.product_count_semi_products;
+        prev?.product_count_semi_products !== dataProductsCounts?.product_count_semi_products ||
+        prev?.product_count_semi_products_outside !== dataProductsCounts?.product_count_semi_products_outside;
       return changed ? dataProductsCounts : prev;
     });
   }, [dataProductsCounts]);
@@ -304,6 +332,45 @@ const Products = props => {
                   {dataLang?.branch_popup_create_new}
                 </button>
               )}
+              <FilterDropdown
+                trigger={
+                  <button
+                    type='button'
+                    className={`${selectProductFilter?.length > 0
+                      ? 'border-[#3276FA] text-[#0F4F9E]'
+                      : 'border-[#D0D5DD] text-[#9295A4] hover:border-[#3276FA] hover:text-[#0F4F9E]'
+                      } group flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 custom-transition`}
+                  >
+                    <span className='3xl:size-5 size-4 shrink-0'>
+                      <FunnelIcon className='h-full w-full' />
+                    </span>
+
+                    {selectProductFilter.length > 0 && (
+                      <span className='flex size-4 items-center justify-center rounded-full bg-[#0F4F9E] text-[10px] text-white xl:size-[18px]'>
+                        {selectProductFilter.length}
+                      </span>
+                    )}
+                  </button>
+                }
+                style={{
+                  boxShadow:
+                    '0px 20px 24px -4px #10182814, 0px 4px 4px 0px #00000040',
+                }}
+                className='flex !w-[220px] min-w-[220px] flex-col rounded-lg border border-[#D8DAE5] bg-white 2xl:!w-[260px] 2xl:min-w-[260px]'
+                classNameContainer='!w-fit'
+                dropdownId='dropdownProductFilter'
+                placement='bottom-right'
+              >
+                <StatusCheckboxGroup
+                  list={listProductFilter}
+                  selected={
+                    selectProductFilter.length === 0
+                      ? ['all']
+                      : selectProductFilter
+                  }
+                  onChange={value => toggleProductFilter(value)}
+                />
+              </FilterDropdown>
             </div>
           </>
         }
@@ -313,6 +380,14 @@ const Products = props => {
               <TabFilter active='all' onClick={_HandleSelectTab.bind(this, 'all')} className='2xl:text-base text-[15px] px-4 2xl:py-2 py-1'>
                 {props.dataLang?.all_group}
                 {totalAll > 0 ? ` (${totalAll})` : ''}
+              </TabFilter>
+              <TabFilter
+                active='products'
+                onClick={_HandleSelectTab.bind(this, 'semi_products_outside')}
+                className='2xl:text-base text-[15px] px-4 2xl:py-2 py-1'
+                total={productCounts?.product_count_semi_products_outside || 0}
+              >
+                Hàng hóa
               </TabFilter>
               <TabFilter
                 active='products'
@@ -402,7 +477,7 @@ const Products = props => {
               </div>
               <div className='flex items-center justify-end space-x-2'>
                 <OnResetData
-                  sOnFetching={() => {}}
+                  sOnFetching={() => { }}
                   onClick={() => {
                     refetch();
                     refetchProductsCounts();
@@ -542,10 +617,10 @@ const Products = props => {
                                 Number(e?.variation_count) == 0
                                   ? Number(e?.ct_versions) != 0 && true
                                   : Number(e?.variation_count) > Number(e?.ct_versions)
-                                  ? Number(e?.ct_versions) == 0
-                                    ? false
+                                    ? Number(e?.ct_versions) == 0
+                                      ? false
+                                      : true
                                     : true
-                                  : true
                               }
                               // bom={Number(e?.ct_versions)}
                               stage={Number(e?.ct_versions_stage)}
