@@ -1,15 +1,7 @@
-import PageLayout from '../components/PageLayout';
-import PagePlaceholder from '../components/PagePlaceholder';
+import Products from '@/containers/customer/dashboard/products'
 
-const Products = () => {
-  return (
-    <PageLayout title="Khách hàng | Sản phẩm">
-      <PagePlaceholder
-        title="Sản phẩm"
-        subtitle="Xem danh mục sản phẩm của Viet Hung Auto."
-      />
-    </PageLayout>
-  );
-};
+const Index = (props) => {
+    return <Products {...props} />
+}
 
-export default Products;
+export default Index
