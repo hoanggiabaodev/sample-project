@@ -1,15 +1,12 @@
 import PageLayout from '../components/PageLayout';
-import PagePlaceholder from '../components/PagePlaceholder';
+import AccountManagement from './components/AccountManagement';
 
-const Account = () => {
+const AccountPage = () => {
   return (
-    <PageLayout title="Khách hàng | Quản lý tài khoản">
-      <PagePlaceholder
-        title="Quản lý tài khoản"
-        subtitle="Quản lý thông tin tài khoản của Quý khách."
-      />
+    <PageLayout title="Khách hàng | Tài khoản của tôi">
+      <AccountManagement />
     </PageLayout>
   );
 };
 
-export default Account;
+export default AccountPage;

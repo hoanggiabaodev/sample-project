@@ -1,15 +1,18 @@
 import PageLayout from '../components/PageLayout';
-import PagePlaceholder from '../components/PagePlaceholder';
 
-const DeliveryHistory = () => {
+import Hero from './components/Hero';
+import DeliveryHistoryTable from './components/DeliveryHistoryTable';
+
+const DeliveryHistoryPage = () => {
   return (
     <PageLayout title="Khách hàng | Lịch sử giao hàng">
-      <PagePlaceholder
-        title="Lịch sử giao hàng"
-        subtitle="Theo dõi lịch sử và trạng thái vận chuyển."
-      />
+      <Hero />
+
+      <div className="p-3">
+        <DeliveryHistoryTable />
+      </div>
     </PageLayout>
   );
 };
 
-export default DeliveryHistory;
+export default DeliveryHistoryPage;

@@ -156,7 +156,7 @@ export const DEBT_LIST = [
     amount: '25,000,000 đ',
     paid: '10,000,000 đ',
     remain: '15,000,000 đ',
-    status: 'Đã thanh toán một phần',
+    status: 'Đã thanh toán',
   },
   {
     invoice: 'INV2025091002',
@@ -229,7 +229,7 @@ export const PAYMENT_HISTORY = [
     date: '12/09/2026',
     amount: '+ 10,000,000 đ',
     invoice: 'DH2025090801',
-    type: 'Đã thanh toán một phần',
+    type: 'Đã thanh toán',
     icon: 'card',
   },
   {
@@ -243,7 +243,7 @@ export const PAYMENT_HISTORY = [
     date: '03/09/2026',
     amount: '+ 12,000,000 đ',
     invoice: 'DH2025082803',
-    type: 'Đã thanh toán một phần',
+    type: 'Đã thanh toán',
     icon: 'card',
   },
 ];

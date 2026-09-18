@@ -21,7 +21,7 @@ const Debt = () => {
           <PaymentProgress />
         </div>
 
-        <div className="mt-2 grid grid-cols-1 gap-2 xl:grid-cols-[1fr_260px]">
+        <div className="mt-2 grid grid-cols-1 gap-2 xl:grid-cols-[1fr_320px]">
           <DebtList />
           <PaymentHistory />
         </div>

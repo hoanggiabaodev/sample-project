@@ -268,16 +268,19 @@ const Home = () => {
     <PageLayout title="Khách hàng | Trang chủ">
       {/* ================= HERO ================= */}
 
+      {/* ================= HERO ================= */}
       <section className="relative min-h-[130px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
-        <Image
-          src={IMAGES.clientBg}
-          alt="Viet Hung Auto"
-          fill
-          priority
-          className="object-cover object-center opacity-90"
-        />
+        <div className="absolute right-6 top-1/2 hidden h-[148px] w-[500px] -translate-y-1/2 xl:block">
+          <Image
+            src={IMAGES.dashboardBg}
+            alt="Viet Hung Auto"
+            fill
+            priority
+            className="object-contain object-right"
+          />
+        </div>
 
-        <div className="absolute inset-0 bg-gradient-to-r from-[#F7FBFF] via-[#F7FBFF]/90 to-[#D9EEFF]/30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#F7FBFF] via-[#F7FBFF]/90 to-transparent" />
 
         <div className="relative z-10 flex min-h-[130px] items-center justify-between px-6 py-4">
           <div>
@@ -294,7 +297,7 @@ const Home = () => {
             </p>
           </div>
 
-          <div className="hidden text-right xl:block">
+          <div className="hidden pr-[430px] text-right xl:block">
             <p className="text-[17px] font-medium text-[#0875F5]">
               “Chất lượng tạo niềm tin
             </p>
@@ -661,8 +664,8 @@ const Home = () => {
                             <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E8EEF5]">
                               <div
                                 className={`h-full rounded-full ${order.progress === 100
-                                    ? 'bg-[#12B76A]'
-                                    : 'bg-[#2E90FA]'
+                                  ? 'bg-[#12B76A]'
+                                  : 'bg-[#2E90FA]'
                                   }`}
                                 style={{
                                   width: `${order.progress}%`,

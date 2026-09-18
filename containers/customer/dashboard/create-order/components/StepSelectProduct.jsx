@@ -93,6 +93,36 @@ const StepSelectProduct = ({
     setCurrentPage(1);
   }, [keyword, categoryFilter, limit]);
 
+  const allPageSelected =
+    paginatedProducts.length > 0 &&
+    paginatedProducts.every(product =>
+      selectedProducts.some(item => item.id === product.id)
+    );
+
+  const somePageSelected = paginatedProducts.some(product =>
+    selectedProducts.some(item => item.id === product.id)
+  );
+
+  const toggleAllPage = () => {
+    if (allPageSelected) {
+      paginatedProducts.forEach(product =>
+        onRemoveProduct(product.id)
+      );
+
+      return;
+    }
+
+    paginatedProducts.forEach(product => {
+      if (
+        !selectedProducts.some(
+          item => item.id === product.id
+        )
+      ) {
+        onSelectProduct(product);
+      }
+    });
+  };
+
   return (
     <div
       className="
@@ -185,7 +215,16 @@ const StepSelectProduct = ({
                 >
                   <input
                     type="checkbox"
-                    className="size-3.5"
+                    className="size-3.5 accent-[#0875F5]"
+                    checked={allPageSelected}
+                    ref={element => {
+                      if (element) {
+                        element.indeterminate =
+                          !allPageSelected &&
+                          somePageSelected;
+                      }
+                    }}
+                    onChange={toggleAllPage}
                   />
                 </ColumnTable>
 
@@ -414,7 +453,7 @@ const StepSelectProduct = ({
 
         <section
           className="
-            flex h-[300px]
+            flex h-[290px]
             min-h-0 shrink-0
             flex-col overflow-hidden
             rounded-[10px]

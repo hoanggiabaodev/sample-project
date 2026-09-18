@@ -1,15 +1,12 @@
 import PageLayout from '../components/PageLayout';
-import PagePlaceholder from '../components/PagePlaceholder';
+import ReportDashboard from './components/ReportDashboard';
 
-const Reports = () => {
+const ReportPage = () => {
   return (
     <PageLayout title="Khách hàng | Báo cáo">
-      <PagePlaceholder
-        title="Báo cáo"
-        subtitle="Xem báo cáo tổng hợp hoạt động của Quý khách."
-      />
+      <ReportDashboard />
     </PageLayout>
   );
 };
 
-export default Reports;
+export default ReportPage;
