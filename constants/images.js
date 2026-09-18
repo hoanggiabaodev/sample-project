@@ -7,6 +7,7 @@ export const IMAGES = {
   clientBg: '/clients/clientBg.png',
   // d
   date: '/icon/date.svg',
+  dashboardBg: '/clients/dashboardBg.png',
   // e
   emptyProductOrder: '/nodata/emptyProductOrder.png',
   // f

@@ -1,27 +1,40 @@
+import { IMAGES } from '@/constants/images';
+import Image from 'next/image';
+
 const Hero = () => {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-r from-[#F4FAFF] to-[#DDEFFF] px-5 py-4">
-      <div className="relative z-10">
-        <h1 className="text-[28px] font-bold text-[#0D2852]">
-          Công nợ khách hàng
-        </h1>
-
-        <p className="mt-1 text-[14px] text-[#66809F]">
-          Theo dõi công nợ, lịch thanh toán và
-          lịch sử giao dịch của Quý khách.
-        </p>
+    <section className="relative min-h-[130px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
+      <div className="absolute right-6 top-1/2 hidden h-[148px] w-[500px] -translate-y-1/2 xl:block">
+        <Image
+          src={IMAGES.dashboardBg}
+          alt="Viet Hung Auto"
+          fill
+          className="object-contain object-right"
+        />
       </div>
 
-      <div className="absolute bottom-0 right-0 h-full w-[48%] bg-gradient-to-l from-[#CCE9FF] to-transparent opacity-80" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#F7FBFF] via-[#F7FBFF]/90 to-transparent" />
 
-      <div className="absolute right-10 top-1/2 hidden -translate-y-1/2 text-right xl:block">
-        <p className="text-[16px] font-medium italic text-[#0875F5]">
-          “Chất lượng tạo niềm tin
-        </p>
+      <div className="relative z-10 flex min-h-[130px] items-center justify-between px-6 py-4">
+        <div>
+          <h1 className="text-[30px] font-bold leading-tight text-[#102A56]">
+            Công nợ khách hàng
+          </h1>
 
-        <p className="text-[16px] font-medium italic text-[#0875F5]">
-          Hợp tác cùng phát triển”
-        </p>
+          <p className="mt-2 text-[17px] text-[#536E8D]">
+            Theo dõi công nợ, lịch thanh toán và lịch sử giao dịch của Quý khách.
+          </p>
+        </div>
+
+        <div className="hidden pr-[430px] text-right xl:block">
+          <p className="text-[17px] font-medium text-[#0875F5]">
+            “Chất lượng tạo niềm tin
+          </p>
+
+          <p className="mt-1 text-[17px] font-medium text-[#0875F5]">
+            Hợp tác cùng phát triển”
+          </p>
+        </div>
       </div>
     </section>
   );
