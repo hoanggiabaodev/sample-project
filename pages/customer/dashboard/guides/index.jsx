@@ -1,15 +1,7 @@
-import PageLayout from '../components/PageLayout';
-import PagePlaceholder from '../components/PagePlaceholder';
+import Guides from '@/containers/customer/dashboard/guides'
 
-const Guides = () => {
-  return (
-    <PageLayout title="Khách hàng | Tài liệu hướng dẫn">
-      <PagePlaceholder
-        title="Tài liệu hướng dẫn"
-        subtitle="Hướng dẫn sử dụng hệ thống dành cho Khách hàng."
-      />
-    </PageLayout>
-  );
-};
+const Index = (props) => {
+    return <Guides {...props} />
+}
 
-export default Guides;
+export default Index

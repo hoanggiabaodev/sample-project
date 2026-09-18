@@ -1,15 +1,7 @@
-import PageLayout from '../components/PageLayout';
-import PagePlaceholder from '../components/PagePlaceholder';
+import DeliveryHistory from '@/containers/customer/dashboard/delivery-history'
 
-const DeliveryHistory = () => {
-  return (
-    <PageLayout title="Khách hàng | Lịch sử giao hàng">
-      <PagePlaceholder
-        title="Lịch sử giao hàng"
-        subtitle="Theo dõi lịch sử và trạng thái vận chuyển."
-      />
-    </PageLayout>
-  );
-};
+const Index = (props) => {
+    return <DeliveryHistory {...props} />
+}
 
-export default DeliveryHistory;
+export default Index
