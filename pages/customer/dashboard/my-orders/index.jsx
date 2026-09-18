@@ -1,17 +1,7 @@
-import PageLayout from '../components/PageLayout';
-import DeliverySlipTable from './components/DeliverySlipTable';
-import Hero from './components/Hero';
+import MyOrders from '@/containers/customer/dashboard/my-orders'
 
-const MyOrders = () => {
-  return (
-    <PageLayout title="Khách hàng | Đơn hàng của tôi">
-      <Hero />
+const Index = (props) => {
+    return <MyOrders {...props} />
+}
 
-      <div className="p-3">
-        <DeliverySlipTable />
-      </div>
-    </PageLayout>
-  );
-};
-
-export default MyOrders;
+export default Index
