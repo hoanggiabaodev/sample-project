@@ -1,15 +1,18 @@
 import PageLayout from '../components/PageLayout';
-import PagePlaceholder from '../components/PagePlaceholder';
 
-const Products = () => {
+import Hero from './components/Hero';
+import ProductTable from './components/ProductTable';
+
+const ProductPage = () => {
   return (
     <PageLayout title="Khách hàng | Sản phẩm">
-      <PagePlaceholder
-        title="Sản phẩm"
-        subtitle="Xem danh mục sản phẩm của Viet Hung Auto."
-      />
+      <Hero />
+
+      <div className="p-3">
+        <ProductTable />
+      </div>
     </PageLayout>
   );
 };
 
-export default Products;
+export default ProductPage;
