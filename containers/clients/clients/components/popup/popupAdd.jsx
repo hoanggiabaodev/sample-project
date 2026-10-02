@@ -33,6 +33,8 @@ const initalState = {
   optionDelivery: [],
   name: '',
   code: '',
+  password: '',
+  typePassword: false,
   tax_code: '',
   representative: '',
   phone_number: '',
@@ -110,6 +112,8 @@ const Popup_dskh = props => {
         valueGr: db?.client_group.map(e => ({ label: e.name, value: e.id })),
         name: db?.name,
         code: db?.code,
+        password: '',
+        typePassword: false,
         name: db?.name,
         tax_code: db?.tax_code,
         representative: db?.representative,
@@ -205,6 +209,7 @@ const Popup_dskh = props => {
     let data = new FormData();
     data.append('name', isState.name ? isState.name : '');
     data.append('code', isState.code ? isState.code : '');
+    data.append('password', isState.password ? isState.password : '');
     data.append('tax_code', isState.tax_code ? isState.tax_code : '');
     data.append('representative', isState.representative ? isState.representative : '');
     data.append('phone_number', isState.phone_number ? isState.phone_number : '');

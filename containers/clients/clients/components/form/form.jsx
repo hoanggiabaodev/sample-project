@@ -2,6 +2,7 @@ import InPutNumericFormat from "@/components/UI/inputNumericFormat/inputNumericF
 import { useProvinceNew, useWardNew } from "@/hooks/common/useAddressNew";
 import useToast from "@/hooks/useToast";
 import { isAllowedNumberThanWarning } from "@/utils/helpers/common";
+import { Eye as IconEye, EyeSlash as IconEyeSlash } from "iconsax-react";
 import Select from "react-select";
 
 const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion, dataChar }) => {
@@ -79,6 +80,23 @@ const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion, dataChar }
             type="text"
             className="focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1.5 border outline-none mb-2"
           />
+          <div className="relative flex flex-col">
+            <label className="text-[#344054] font-normal text-sm mb-1 ">
+              Mật khẩu
+            </label>
+            <input
+              value={isState.password}
+              onChange={(e) => queryState({ password: e.target.value })}
+              placeholder={'Mật khẩu'}
+              name="fname"
+              id="client_password"
+              type={isState.typePassword ? 'text' : 'password'}
+              className="focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1.5 pr-10 border outline-none mb-2"
+            />
+            <button type='button' onClick={() => queryState({ typePassword: !isState.typePassword })} className='absolute right-3 top-[42%]'>
+              {isState.typePassword ? <IconEyeSlash size={18} /> : <IconEye size={18} />}
+            </button>
+          </div>
           <label className="text-[#344054] font-normal text-sm mb-1 ">
             {dataLang?.client_list_taxtcode || 'client_list_taxtcode'}
           </label>
