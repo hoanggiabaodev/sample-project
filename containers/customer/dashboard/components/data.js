@@ -26,11 +26,11 @@ export const MENU = [
     icon: ClipboardText,
     path: '/customer/dashboard/my-orders',
   },
-  {
-    label: 'Sản phẩm',
-    icon: Box,
-    path: '/customer/dashboard/products',
-  },
+  // {
+  //   label: 'Sản phẩm',
+  //   icon: Box,
+  //   path: '/customer/dashboard/products',
+  // },
   {
     label: 'Lịch sử giao hàng',
     icon: Truck,

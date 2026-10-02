@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown2, LogoutCurve, Notification, User } from 'iconsax-react';
 
 import AvatarText from '@/components/UI/common/user/AvatarText';
+import apiCustomer from '@/Api/apiCustomer/apiCustomer';
 
 const readProfile = () => {
   if (typeof window === 'undefined') return null;
@@ -36,10 +37,20 @@ const Header = () => {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    Cookies.remove('customerFMRP', { path: '/' });
-    localStorage.removeItem('customer_profile_fmrp');
-    router.replace('/customer/login');
+  const handleLogout = async () => {
+    try {
+      await apiCustomer.apiLogout();
+    } catch (error) {
+      // ignore server failure; still clear local session
+    } finally {
+      Cookies.remove('customerFMRP', { path: '/' });
+      Cookies.remove('customerTokenFMRP', { path: '/' });
+      Cookies.remove('customerApiKeyFMRP', { path: '/' });
+      localStorage.removeItem('customer_profile_fmrp');
+      localStorage.removeItem('customer_account_fmrp');
+      localStorage.removeItem('customer_remember_fmrp');
+      router.replace('/customer/login');
+    }
   };
 
   const displayName = profile?.name || 'Nguyễn Văn An';

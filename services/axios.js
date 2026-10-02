@@ -26,6 +26,13 @@ axios.interceptors.request.use(
   }
 );
 
+// Cổng khách hàng chạy chung source với hệ thống admin, phải phân biệt để
+// không đá người dùng sang trang login admin khi session cổng KH hết hạn.
+const isCustomerPortal = () =>
+  typeof window !== 'undefined' &&
+  (window.location.pathname === '/customer' ||
+    window.location.pathname.startsWith('/customer/'));
+
 const _ServerInstance = async (method, url, dataObject = {}, callback) => {
   const showToat = useToast();
 
@@ -42,18 +49,30 @@ const _ServerInstance = async (method, url, dataObject = {}, callback) => {
   let token = null;
   let databaseApp = null;
 
-  try {
-    // Nếu middleware set cookie httpOnly thì js-cookie sẽ không đọc được,
-    // nên ưu tiên token từ URL query (webview) trước.
-    token = tokenFromUrl ?? Cookies.get('tokenFMRP') ?? '';
-  } catch (err) {
-    token = tokenFromUrl ?? '';
-  }
+  if (isCustomerPortal()) {
+    // Cổng khách hàng chỉ dùng token của khách, không bao giờ rơi về token admin
+    // (`tokenFMRP`) và không nhận token từ query của webview admin.
+    try {
+      token = Cookies.get('customerTokenFMRP') ?? '';
+      databaseApp = Cookies.get('customerApiKeyFMRP') ?? '';
+    } catch (err) {
+      token = '';
+      databaseApp = '';
+    }
+  } else {
+    try {
+      // Nếu middleware set cookie httpOnly thì js-cookie sẽ không đọc được,
+      // nên ưu tiên token từ URL query (webview) trước.
+      token = tokenFromUrl ?? Cookies.get('tokenFMRP') ?? '';
+    } catch (err) {
+      token = tokenFromUrl ?? '';
+    }
 
-  try {
-    databaseApp = apiKeyFromUrl ?? Cookies.get('databaseappFMRP') ?? '';
-  } catch (err) {
-    databaseApp = apiKeyFromUrl ?? '';
+    try {
+      databaseApp = apiKeyFromUrl ?? Cookies.get('databaseappFMRP') ?? '';
+    } catch (err) {
+      databaseApp = apiKeyFromUrl ?? '';
+    }
   }
 
   const headers = {
@@ -91,19 +110,46 @@ const _ServerInstance = async (method, url, dataObject = {}, callback) => {
       if (error.response) {
         const status = error.response.status;
         const message = error.response.data?.message || 'An error occurred';
+        const isCustomer = isCustomerPortal();
+        // Endpoint đăng nhập: sai tài khoản/mật khẩu trả 401 nhưng không có session
+        // nào cần xóa và không được chuyển hướng.
+        const isLoginRequest = url.includes('/login');
 
         if (status === 500) {
           // window.location.href = '/error/500';
         } else if (status === 403) {
           showToat('error', message);
-          setTimeout(() => (window.location.href = '/error/403'), 1500);
+          // Cổng KH không có trang 403 riêng, chỉ cảnh báo để tránh vòng lặp
+          // chuyển hướng với middleware.
+          if (!isLoginRequest && !isCustomer) {
+            setTimeout(() => (window.location.href = '/error/403'), 1500);
+          }
         } else if (status === 401) {
           showToat('error', message || 'Phiên đăng nhập đã hết hạn');
-          Cookies.remove('tokenFMRP');
-          Cookies.remove('databaseappFMRP');
-          sessionStorage.clear();
-          localStorage.clear();
-          setTimeout(() => (window.location.href = '/auth/login'), 1500);
+
+          if (!isLoginRequest) {
+            if (isCustomer) {
+              Cookies.remove('customerFMRP');
+              Cookies.remove('customerTokenFMRP');
+              Cookies.remove('customerApiKeyFMRP');
+              localStorage.removeItem('customer_profile_fmrp');
+              localStorage.removeItem('customer_account_fmrp');
+              localStorage.removeItem('customer_remember_fmrp');
+              setTimeout(
+                () => (window.location.href = '/customer/login'),
+                1500
+              );
+            } else {
+              Cookies.remove('tokenFMRP');
+              Cookies.remove('databaseappFMRP');
+              sessionStorage.clear();
+              localStorage.clear();
+              setTimeout(
+                () => (window.location.href = '/auth/login'),
+                1500
+              );
+            }
+          }
         } else if (status === 404) {
           showToat('error', message);
           window.location.href = '/error/404';
