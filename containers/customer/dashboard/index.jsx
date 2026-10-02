@@ -12,6 +12,7 @@ import {
 } from 'iconsax-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -26,6 +27,16 @@ import {
 } from 'recharts';
 
 import PageLayout from './components/PageLayout';
+
+const readProfile = () => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('customer_profile_fmrp');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
 
 /* ================= STATS ================= */
 
@@ -264,6 +275,14 @@ const ACTIVITIES = [
 ];
 
 const Home = () => {
+  const [profile, setProfile] = useState(null);
+
+  useEffect(() => {
+    setProfile(readProfile());
+  }, []);
+
+  const customerName = profile?.company || profile?.name || '';
+
   return (
     <PageLayout title="Khách hàng | Trang chủ">
       {/* ================= HERO ================= */}
@@ -285,7 +304,7 @@ const Home = () => {
         <div className="relative z-10 flex min-h-[130px] items-center justify-between px-6 py-4">
           <div>
             <h1 className="text-[30px] font-bold leading-tight text-[#102A56]">
-              Xin chào, Công ty TNHH ABC!
+              Xin chào, {customerName}!
             </h1>
 
             <p className="mt-2 text-[17px] text-[#536E8D]">
