@@ -1,3 +1,4 @@
+import apiCustomer from '@/Api/apiCustomer/apiCustomer';
 import { IMAGES } from '@/constants/images';
 import useToast from '@/hooks/useToast';
 import Cookies from 'js-cookie';
@@ -294,23 +295,60 @@ const CustomerLogin = () => {
     try {
       if (!data.name || !data.password) return;
 
-      const profile = {
-        name: data.name,
-        company: 'Công ty TNHH Viet Hung Auto',
-        ms: 'VH-CUS-001',
-        phone: '0912 345 678',
-        email: `${data.name}@email.com`,
-        avatar: '',
+      const response = await apiCustomer.apiLogin({
+        account: data.name,
+        password: data.password,
+      });
+
+      // Response: { result, isSuccess, message, token, database_app,
+      //              data: { token, client } }
+      const body = response?.data ?? response;
+      const nested = body?.data ?? {};
+
+      const client =
+        nested.client || nested.customer || nested.user || body.client || {};
+
+      const token = body.token || body.access_token || nested.token || '';
+
+      if (!token) {
+        throw new Error(
+          'Đăng nhập không thành công: hệ thống không trả về token'
+        );
+      }
+
+      const profilePayload = {
+        id: client.id || '',
+        name: client.name || data.name,
+        code: client.code || '',
+        email: client.email || data.name,
+        company: client.company || '',
+        phone: client.phone_number || client.phonenumber || '',
+        avatar: client.image || '',
       };
 
-      Cookies.set('customerFMRP', data.name, {
+      Cookies.set('customerTokenFMRP', token, {
+        expires: rememberMe ? 30 : 7,
+        path: '/',
+        sameSite: 'lax',
+      });
+
+      if (body.database_app) {
+        Cookies.set('customerApiKeyFMRP', body.database_app, {
+          expires: rememberMe ? 30 : 7,
+          path: '/',
+          sameSite: 'lax',
+        });
+      }
+
+      Cookies.set('customerFMRP', token, {
         expires: rememberMe ? 30 : undefined,
         path: '/',
+        sameSite: 'lax',
       });
 
       localStorage.setItem(
         'customer_profile_fmrp',
-        JSON.stringify(profile)
+        JSON.stringify(profilePayload)
       );
 
       if (rememberMe) {
@@ -333,14 +371,16 @@ const CustomerLogin = () => {
         );
       }
 
-      showToast('success', 'Đăng nhập thành công');
+      showToast('success', response?.message || 'Đăng nhập thành công');
 
       router.replace('/customer/dashboard');
     } catch (error) {
-      showToast(
-        'error',
-        'Có lỗi xảy ra khi đăng nhập'
-      );
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Có lỗi xảy ra khi đăng nhập';
+
+      showToast('error', message);
     }
   };
 
@@ -394,12 +434,7 @@ const CustomerLogin = () => {
           {/* LOGIN CARD */}
           <form
             onSubmit={handleSubmit(onSubmit)}
-            className="
-              relative z-20 mx-4 -mt-3
-              rounded-[22px] bg-white
-              px-4 pb-4 pt-3
-              shadow-[0_10px_35px_rgba(35,89,133,0.10)]
-            "
+            className="relative z-20 mx-4 -mt-3 rounded-[22px] bg-white px-4 pb-4 pt-3 shadow-[0_10px_35px_rgba(35,89,133,0.10)]"
           >
             {/* LOGO */}
             <div className="flex flex-col items-center">
@@ -432,17 +467,7 @@ const CustomerLogin = () => {
               {/* USERNAME */}
               <div>
                 <div
-                  className={`
-                    flex h-[40px] items-center rounded-[8px]
-                    border bg-[#FAFCFF] px-3
-                    transition-all duration-200
-                    focus-within:border-[#1684F5]
-                    focus-within:ring-2
-                    focus-within:ring-[#1684F5]/10
-                    ${errors.name
-                      ? 'border-red-400'
-                      : 'border-[#D2DDE8]'
-                    }
+                  className={`flex h-[40px] items-center rounded-[8px] border bg-[#FAFCFF] px-3 transition-all duration-200 focus-within:border-[#1684F5] focus-within:ring-2 focus-within:ring-[#1684F5]/10 ${errors.name ? 'border-red-400' : 'border-[#D2DDE8]'}
                   `}
                 >
                   <UserIcon className="mr-3 size-[18px] shrink-0 text-[#5E7894]" />
@@ -451,17 +476,12 @@ const CustomerLogin = () => {
                     id="name-mobile"
                     type="text"
                     autoComplete="username"
-                    placeholder="Tên truy cập"
+                    placeholder="Nhập email hoặc số điện thoại"
                     {...register('name', {
                       required:
-                        'Vui lòng nhập tên truy cập',
+                        'Vui lòng nhập email hoặc số điện thoại',
                     })}
-                    className="
-                      h-full w-full bg-transparent
-                      text-[13px] text-[#25405E]
-                      outline-none
-                      placeholder:text-[#94A6B9]
-                    "
+                    className="h-full w-full bg-transparent text-[13px] text-[#25405E] outline-none placeholder:text-[#94A6B9]"
                   />
                 </div>
 
@@ -475,17 +495,7 @@ const CustomerLogin = () => {
               {/* PASSWORD */}
               <div>
                 <div
-                  className={`
-                    flex h-[40px] items-center rounded-[8px]
-                    border bg-[#FAFCFF] px-3
-                    transition-all duration-200
-                    focus-within:border-[#1684F5]
-                    focus-within:ring-2
-                    focus-within:ring-[#1684F5]/10
-                    ${errors.password
-                      ? 'border-red-400'
-                      : 'border-[#D2DDE8]'
-                    }
+                  className={`flex h-[40px] items-center rounded-[8px] border bg-[#FAFCFF] px-3 transition-all duration-200 focus-within:border-[#1684F5] focus-within:ring-2 focus-within:ring-[#1684F5]/10 ${errors.password ? 'border-red-400' : 'border-[#D2DDE8]'}
                   `}
                 >
                   <LockIcon className="mr-3 size-[17px] shrink-0 text-[#5E7894]" />
@@ -503,12 +513,7 @@ const CustomerLogin = () => {
                       required:
                         'Vui lòng nhập mật khẩu',
                     })}
-                    className="
-                      h-full w-full bg-transparent
-                      text-[13px] text-[#25405E]
-                      outline-none
-                      placeholder:text-[#94A6B9]
-                    "
+                    className="h-full w-full bg-transparent text-[13px] text-[#25405E] outline-none placeholder:text-[#94A6B9]"
                   />
 
                   <button
@@ -562,17 +567,7 @@ const CustomerLogin = () => {
             {/* LOGIN BUTTON */}
             <button
               type="submit"
-              className="
-                mt-3 flex h-[42px] w-full
-                items-center justify-center gap-3
-                rounded-[8px]
-                bg-gradient-to-r
-                from-[#249CF4] to-[#0877F9]
-                text-[14px] font-semibold text-white
-                shadow-[0_7px_18px_rgba(8,119,249,0.20)]
-                transition-all duration-200
-                active:scale-[0.99]
-              "
+              className="mt-3 flex h-[42px] w-full items-center justify-center gap-3 rounded-[8px] bg-gradient-to-r from-[#249CF4] to-[#0877F9] text-[14px] font-semibold text-white shadow-[0_7px_18px_rgba(8,119,249,0.20)] transition-all duration-200 active:scale-[0.99]"
             >
               Đăng nhập
 
@@ -711,40 +706,17 @@ const CustomerLogin = () => {
           {/* ================= RIGHT SIDE ================= */}
 
           <section
-            className="
-              relative flex min-h-screen w-[50%]
-              items-center justify-center
-              overflow-hidden bg-[#F7FBFF]
-              px-12 py-10
-            "
+            className="relative flex min-h-screen w-[50%] items-center justify-center overflow-hidden bg-[#F7FBFF] px-12 py-10"
           >
             {/* BACKGROUND GLOW */}
             <div className="pointer-events-none absolute -right-32 top-20 size-[420px] rounded-full bg-[#D6EEFF]/60 blur-[100px]" />
 
             <div className="pointer-events-none absolute bottom-0 left-0 size-[400px] rounded-full bg-[#E6F5FF]/80 blur-[100px]" />
 
-            {/* TOP BRAND */}
-            {/* <div className="absolute right-10 top-8 text-right">
-              <p className="text-[11px] font-bold tracking-[0.28em] text-[#244C78]">
-                VIET HUNG AUTO
-              </p>
-
-              <p className="mt-0.5 text-[8px] font-medium tracking-[0.22em] text-[#6A8099]">
-                PARTNER FOR SUCCESS
-              </p>
-
-              <div className="mt-2 h-[2px] w-9 bg-[#319DF4]" />
-            </div> */}
-
             {/* LOGIN FORM */}
             <form
               onSubmit={handleSubmit(onSubmit)}
-              className="
-                relative z-10 w-full max-w-[560px]
-                rounded-[12px] border border-white
-                bg-white/95 px-10 py-9
-                shadow-[0_15px_55px_rgba(43,92,135,0.08)]
-              "
+              className="relative z-10 w-full max-w-[560px] rounded-[12px] border border-white bg-white/95 px-10 py-9 shadow-[0_15px_55px_rgba(43,92,135,0.08)]"
             >
               {/* ICON */}
               <div className="mb-5 flex size-12 items-center justify-center rounded-[10px] bg-[#D9ECFF] text-[#006CE5]">
@@ -769,21 +741,11 @@ const CustomerLogin = () => {
                     htmlFor="name-desktop"
                     className="mb-2 block text-[13px] font-semibold text-[#183552]"
                   >
-                    Tên truy cập
+                    Email / Số điện thoại
                   </label>
 
                   <div
-                    className={`
-                      flex h-[42px] items-center
-                      rounded-[5px] border bg-white px-3
-                      transition-all duration-200
-                      focus-within:border-[#0877F9]
-                      focus-within:ring-2
-                      focus-within:ring-[#0877F9]/10
-                      ${errors.name
-                        ? 'border-red-400'
-                        : 'border-[#C8D3DF]'
-                      }
+                    className={`flex h-[42px] items-center rounded-[5px] border bg-white px-3 transition-all duration-200 focus-within:border-[#0877F9] focus-within:ring-2 focus-within:ring-[#0877F9]/10 ${errors.name ? 'border-red-400' : 'border-[#C8D3DF]'}
                     `}
                   >
                     <UserIcon className="mr-3 size-5 shrink-0 text-[#657B96]" />
@@ -792,17 +754,12 @@ const CustomerLogin = () => {
                       id="name-desktop"
                       type="text"
                       autoComplete="username"
-                      placeholder="Nhập tên truy cập"
+                      placeholder="Nhập email hoặc số điện thoại"
                       {...register('name', {
                         required:
-                          'Vui lòng nhập tên truy cập',
+                          'Vui lòng nhập email hoặc số điện thoại',
                       })}
-                      className="
-                        h-full w-full bg-transparent
-                        text-[14px] text-[#223B57]
-                        outline-none
-                        placeholder:text-[#91A0B2]
-                      "
+                      className="h-full w-full bg-transparent text-[14px] text-[#223B57] outline-none placeholder:text-[#91A0B2]"
                     />
                   </div>
 
@@ -823,17 +780,7 @@ const CustomerLogin = () => {
                   </label>
 
                   <div
-                    className={`
-                      flex h-[42px] items-center
-                      rounded-[5px] border bg-white px-3
-                      transition-all duration-200
-                      focus-within:border-[#0877F9]
-                      focus-within:ring-2
-                      focus-within:ring-[#0877F9]/10
-                      ${errors.password
-                        ? 'border-red-400'
-                        : 'border-[#C8D3DF]'
-                      }
+                    className={`flex h-[42px] items-center rounded-[5px] border bg-white px-3 transition-all duration-200 focus-within:border-[#0877F9] focus-within:ring-2 focus-within:ring-[#0877F9]/10 ${errors.password ? 'border-red-400' : 'border-[#C8D3DF]'}
                     `}
                   >
                     <LockIcon className="mr-3 size-[18px] shrink-0 text-[#657B96]" />
@@ -851,12 +798,7 @@ const CustomerLogin = () => {
                         required:
                           'Vui lòng nhập mật khẩu',
                       })}
-                      className="
-                        h-full w-full bg-transparent
-                        text-[14px] text-[#223B57]
-                        outline-none
-                        placeholder:text-[#91A0B2]
-                      "
+                      className="h-full w-full bg-transparent text-[14px] text-[#223B57] outline-none placeholder:text-[#91A0B2]"
                     />
 
                     <button
@@ -866,12 +808,7 @@ const CustomerLogin = () => {
                           prev => !prev
                         )
                       }
-                      className="
-                        ml-2 shrink-0
-                        text-[#7389A1]
-                        transition-colors
-                        hover:text-[#0877F9]
-                      "
+                      className="ml-2 shrink-0 text-[#7389A1] transition-colors hover:text-[#0877F9]"
                     >
                       <EyeIcon className="size-5" />
                     </button>
@@ -896,11 +833,7 @@ const CustomerLogin = () => {
                         event.target.checked
                       )
                     }
-                    className="
-                      size-[14px] cursor-pointer
-                      rounded border-[#AAB7C5]
-                      accent-[#0877F9]
-                    "
+                    className="size-[14px] cursor-pointer rounded border-[#AAB7C5] accent-[#0877F9]"
                   />
 
                   <span>
@@ -919,18 +852,7 @@ const CustomerLogin = () => {
               {/* LOGIN */}
               <button
                 type="submit"
-                className="
-                  mt-6 flex h-[42px] w-full
-                  items-center justify-center
-                  rounded-[5px]
-                  bg-[#0875F5]
-                  text-[14px] font-semibold
-                  text-white
-                  shadow-[0_5px_15px_rgba(8,117,245,0.18)]
-                  transition-all duration-200
-                  hover:bg-[#0066DE]
-                  active:scale-[0.995]
-                "
+                className="mt-6 flex h-[42px] w-full items-center justify-center rounded-[5px] bg-[#0875F5] text-[14px] font-semibold text-white shadow-[0_5px_15px_rgba(8,117,245,0.18)] transition-all duration-200 hover:bg-[#0066DE] active:scale-[0.995]"
               >
                 Đăng nhập
               </button>
@@ -938,17 +860,7 @@ const CustomerLogin = () => {
               {/* SUPPORT */}
               <button
                 type="button"
-                className="
-                  mt-3 flex h-[42px] w-full
-                  items-center justify-center gap-2
-                  rounded-[5px]
-                  border border-[#0875F5]
-                  bg-white
-                  text-[14px] font-semibold
-                  text-[#0875F5]
-                  transition-colors duration-200
-                  hover:bg-[#F2F8FF]
-                "
+                className="mt-3 flex h-[42px] w-full items-center justify-center gap-2 rounded-[5px] border border-[#0875F5] bg-white text-[14px] font-semibold text-[#0875F5] transition-colors duration-200 hover:bg-[#F2F8FF]"
               >
                 <SupportIcon className="size-5" />
 

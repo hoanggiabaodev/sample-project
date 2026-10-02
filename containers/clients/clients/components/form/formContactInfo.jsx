@@ -1,4 +1,3 @@
-import React from "react";
 import ButtoonDelete from "../button/buttonDelete";
 const FormContactInfo = ({ option, dataLang, onChangOptions, onDelete, children }) => {
     return (

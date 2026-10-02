@@ -1,3 +1,4 @@
+import apiCustomer from '@/Api/apiCustomer/apiCustomer';
 import { IMAGES } from '@/constants/images';
 import Cookies from 'js-cookie';
 import Image from 'next/image';
@@ -40,10 +41,20 @@ const CustomerLayout = ({ children }) => {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    Cookies.remove('customerFMRP', { path: '/' });
-    localStorage.removeItem('customer_profile_fmrp');
-    router.replace('/customer/login');
+  const handleLogout = async () => {
+    try {
+      await apiCustomer.apiLogout();
+    } catch (error) {
+      // ignore server failure; still clear local session
+    } finally {
+      Cookies.remove('customerFMRP', { path: '/' });
+      Cookies.remove('customerTokenFMRP', { path: '/' });
+      Cookies.remove('customerApiKeyFMRP', { path: '/' });
+      localStorage.removeItem('customer_profile_fmrp');
+      localStorage.removeItem('customer_account_fmrp');
+      localStorage.removeItem('customer_remember_fmrp');
+      router.replace('/customer/login');
+    }
   };
 
   const displayName = profile?.name || 'Khách hàng';
