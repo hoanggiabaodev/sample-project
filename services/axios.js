@@ -113,7 +113,9 @@ const _ServerInstance = async (method, url, dataObject = {}, callback) => {
         const isCustomer = isCustomerPortal();
         // Endpoint đăng nhập: sai tài khoản/mật khẩu trả 401 nhưng không có session
         // nào cần xóa và không được chuyển hướng.
-        const isLoginRequest = url.includes('/login');
+        // Chỉ khớp `/login?` (KH) và `/loginMain` (admin), không khớp
+        // `Api_client_login/logout` hay `Api_client_login/change_password`.
+        const isLoginRequest = /\/login(\?|&|$|Main)/.test(url);
 
         if (status === 500) {
           // window.location.href = '/error/500';

@@ -17,7 +17,10 @@ const Sidebar = () => {
   return (
     <aside className="hidden h-full w-[220px] shrink-0 flex-col justify-between overflow-y-auto border-r border-[#E4EBF3] bg-white lg:flex">
       <div>
-        <div className="flex h-[120px] shrink-0 items-center justify-center px-6">
+        <Link
+          href="/customer/dashboard"
+          className="flex h-[120px] shrink-0 cursor-pointer items-center justify-center px-6"
+        >
           <Image
             alt="Viet Hung Auto"
             width={80}
@@ -26,7 +29,7 @@ const Sidebar = () => {
             className="h-auto w-[120px] object-contain"
             priority
           />
-        </div>
+        </Link>
 
         <nav className="space-y-1 px-3 py-3">
           {MENU.map(item => {
