@@ -6,6 +6,7 @@ import { ArrowDown2, LogoutCurve, Notification, User } from 'iconsax-react';
 
 import AvatarText from '@/components/UI/common/user/AvatarText';
 import apiCustomer from '@/Api/apiCustomer/apiCustomer';
+import useToast from '@/hooks/useToast';
 
 const readProfile = () => {
   if (typeof window === 'undefined') return null;
@@ -19,6 +20,7 @@ const readProfile = () => {
 
 const Header = () => {
   const router = useRouter();
+  const showToast = useToast();
   const [profile, setProfile] = useState(null);
   const [openUser, setOpenUser] = useState(false);
   const menuRef = useRef(null);
@@ -39,7 +41,8 @@ const Header = () => {
 
   const handleLogout = async () => {
     try {
-      await apiCustomer.apiLogout();
+      const response = await apiCustomer.apiLogout();
+      showToast('success', response?.message || 'Đăng xuất thành công');
     } catch (error) {
       // ignore server failure; still clear local session
     } finally {
@@ -53,8 +56,8 @@ const Header = () => {
     }
   };
 
-  const displayName = profile?.name || 'Nguyễn Văn An';
-  const displayCompany = profile?.company || 'Công ty TNHH ABC';
+  const displayName = profile?.name || '';
+  const displayEmail = profile?.email || '';
 
   return (
     <header className="sticky top-0 z-50 flex h-20 shrink-0 border-b border-[#E4EBF3] bg-white">
@@ -72,7 +75,7 @@ const Header = () => {
             <button
               type="button"
               onClick={() => setOpenUser(prev => !prev)}
-              className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-[#F5F8FC]"
+              className="flex items-center gap-3 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-[#F5F8FC]"
             >
               <span className="relative h-fit w-fit rounded-full border border-[#1FC583]">
                 {profile?.avatar ? (
@@ -89,6 +92,22 @@ const Header = () => {
                   <AvatarText fullName={displayName} className="!min-h-9 !max-h-9 !h-9 !min-w-9 !max-w-9 !w-9" />
                 )}
               </span>
+
+              {(displayName || displayEmail) && (
+                <span className="hidden min-w-0 flex-col text-left md:flex">
+                  {displayName && (
+                    <span className="truncate text-sm font-semibold text-[#141522]">
+                      {displayName}
+                    </span>
+                  )}
+
+                  {displayEmail && (
+                    <span className="truncate text-xs font-normal text-[#9295A4]">
+                      {displayEmail}
+                    </span>
+                  )}
+                </span>
+              )}
 
               <ArrowDown2
                 size={14}
@@ -118,7 +137,7 @@ const Header = () => {
 
                   <div className="flex flex-col gap-1">
                     <h5 className="text-sm font-semibold text-[#141522]">{displayName}</h5>
-                    <h6 className="text-sm font-normal text-[#9295A4]">{displayCompany}</h6>
+                    <h6 className="text-sm font-normal text-[#9295A4]">{displayEmail}</h6>
                   </div>
                 </div>
 

@@ -300,13 +300,14 @@ const CustomerLogin = () => {
         password: data.password,
       });
 
-      // Response: { result, isSuccess, message, token, database_app,
-      //              data: { token, client } }
-      const body = response?.data ?? response;
-      const nested = body?.data ?? {};
+      // `apiLogin` đã trả sẵn body:
+      // { result, isSuccess, message, token, database_app,
+      //   company_code, company_name, data: { token, client: {...} } }
+      const body = response || {};
+      const nested = body.data || {};
 
       const client =
-        nested.client || nested.customer || nested.user || body.client || {};
+        nested.client || nested.customer || body.client || {};
 
       const token = body.token || body.access_token || nested.token || '';
 
@@ -317,8 +318,8 @@ const CustomerLogin = () => {
       }
 
       const profilePayload = {
-        id: client.id || '',
-        name: client.name || data.name,
+        id: client.id || client.userid || '',
+        name: client.name || client.company || data.name,
         code: client.code || '',
         email: client.email || data.name,
         company: client.company || '',
