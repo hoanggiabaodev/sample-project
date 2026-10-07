@@ -17,6 +17,9 @@ import { useRef, useState } from 'react';
 
 import { IMAGES } from '@/constants/images';
 
+import apiCustomer from '@/Api/apiCustomer/apiCustomer';
+import useToast from '@/hooks/useToast';
+
 import Image from 'next/image';
 
 const TABS = [
@@ -143,59 +146,59 @@ const AccountManagement = () => {
 
             <div className="p-3">
 
-            {/* PROFILE SUMMARY */}
-            <section className="mt-4 flex flex-col gap-4 rounded-[10px] border border-[#E3EAF2] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-center gap-5">
-                    <div className="relative">
-                        {avatar ? (
-                            <img src={avatar} alt="avatar" className="size-[82px] rounded-full border border-[#D6E1EC] object-cover" />
-                        ) : (
-                            <div className="flex size-[82px] items-center justify-center rounded-full bg-[#DDEBFF] text-[28px] font-bold text-[#123F82]">NA</div>
-                        )}
+                {/* PROFILE SUMMARY */}
+                <section className="mt-4 flex flex-col gap-4 rounded-[10px] border border-[#E3EAF2] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex items-center gap-5">
+                        <div className="relative">
+                            {avatar ? (
+                                <img src={avatar} alt="avatar" className="size-[82px] rounded-full border border-[#D6E1EC] object-cover" />
+                            ) : (
+                                <div className="flex size-[82px] items-center justify-center rounded-full bg-[#DDEBFF] text-[28px] font-bold text-[#123F82]">NA</div>
+                            )}
 
-                        <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-0 right-0 flex size-7 items-center justify-center rounded-full border-2 border-white bg-[#0875F5] text-white hover:bg-[#0069DF]">
-                            <Camera size={15} />
-                        </button>
+                            <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-0 right-0 flex size-7 items-center justify-center rounded-full border-2 border-white bg-[#0875F5] text-white hover:bg-[#0069DF]">
+                                <Camera size={15} />
+                            </button>
 
-                        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUploadAvatar} className="hidden" />
-                    </div>
-
-                    <div>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="text-[20px] font-bold text-[#102A56]">Nguyễn Văn An</h2>
-
-                            <span className="rounded-full bg-[#EAF4FF] px-3 py-1 text-[12px] font-medium text-[#0875F5]">Khách hàng thân thiết</span>
+                            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUploadAvatar} className="hidden" />
                         </div>
 
-                        <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-[#637B98]">
-                            <span>an@abc.com.vn</span>
+                        <div>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <h2 className="text-[20px] font-bold text-[#102A56]">Nguyễn Văn An</h2>
 
-                            <span className="h-3 w-px bg-[#C7D2DF]" />
+                                <span className="rounded-full bg-[#EAF4FF] px-3 py-1 text-[12px] font-medium text-[#0875F5]">Khách hàng thân thiết</span>
+                            </div>
 
-                            <span>0901 234 567</span>
+                            <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-[#637B98]">
+                                <span>an@abc.com.vn</span>
+
+                                <span className="h-3 w-px bg-[#C7D2DF]" />
+
+                                <span>0901 234 567</span>
+                            </div>
+
+                            <p className="mt-1 text-[12px] text-[#637B98]">Công ty TNHH ABC</p>
+                        </div>
+                    </div>
+
+                    <div className="grid min-w-[360px] grid-cols-2 rounded-[8px] bg-[#F5F8FC] px-5 py-4">
+                        <div className="border-r border-[#E0E7EF] pr-5">
+                            <p className="text-[14px] text-[#71869D]">Mã khách hàng</p>
+
+                            <p className="mt-2 text-[15px] font-bold text-[#102A56]">KH001234</p>
                         </div>
 
-                        <p className="mt-1 text-[12px] text-[#637B98]">Công ty TNHH ABC</p>
+                        <div className="pl-5">
+                            <p className="text-[14px] text-[#71869D]">Ngày tham gia</p>
+
+                            <p className="mt-2 text-[15px] font-bold text-[#102A56]">15/01/2024</p>
+                        </div>
                     </div>
-                </div>
+                </section>
 
-                <div className="grid min-w-[360px] grid-cols-2 rounded-[8px] bg-[#F5F8FC] px-5 py-4">
-                    <div className="border-r border-[#E0E7EF] pr-5">
-                        <p className="text-[14px] text-[#71869D]">Mã khách hàng</p>
-
-                        <p className="mt-2 text-[15px] font-bold text-[#102A56]">KH001234</p>
-                    </div>
-
-                    <div className="pl-5">
-                        <p className="text-[14px] text-[#71869D]">Ngày tham gia</p>
-
-                        <p className="mt-2 text-[15px] font-bold text-[#102A56]">15/01/2024</p>
-                    </div>
-                </div>
-            </section>
-
-            {/* TABS */}
-            {/* <div className="mt-3 grid grid-cols-2 overflow-hidden rounded-[8px] border border-[#E3EAF2] bg-white md:grid-cols-3 xl:grid-cols-5">
+                {/* TABS */}
+                {/* <div className="mt-3 grid grid-cols-2 overflow-hidden rounded-[8px] border border-[#E3EAF2] bg-white md:grid-cols-3 xl:grid-cols-5">
                 {TABS.map(tab => {
                     const Icon = tab.icon;
                     const active = activeTab === tab.key;
@@ -210,112 +213,112 @@ const AccountManagement = () => {
                 })}
             </div> */}
 
-            {/* MAIN CONTENT */}
-            {activeTab === 'profile' && (
-                <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1fr_1fr]">
-                    {/* PERSONAL INFO */}
-                    <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <ProfileCircle size={20} color="#0875F5" variant="Bold" />
-
-                                <h3 className="text-[16px] font-semibold text-[#173A69]">Thông tin cá nhân</h3>
-                            </div>
-
-                            <button type="button" onClick={() => setEditProfile(prev => !prev)} className="flex h-8 items-center gap-2 rounded-md border border-[#D6E1EC] px-3 text-[12px] font-medium text-[#0875F5] hover:bg-[#F4F9FF]">
-                                <Edit2 size={15} />
-
-                                {editProfile ? 'Hoàn tất' : 'Chỉnh sửa'}
-                            </button>
-                        </div>
-
-                        <div className="mt-3 divide-y divide-[#EDF1F5]">
-                            <ProfileRow label="Họ và tên" value={profile.name} edit={editProfile} onChange={value => handleChangeProfile('name', value)} />
-
-                            <ProfileRow label="Email" value={profile.email} edit={editProfile} onChange={value => handleChangeProfile('email', value)} />
-
-                            <ProfileRow label="Số điện thoại" value={profile.phone} edit={editProfile} onChange={value => handleChangeProfile('phone', value)} />
-
-                            <ProfileRow label="Tên công ty" value={profile.company} edit={editProfile} onChange={value => handleChangeProfile('company', value)} />
-
-                            <ProfileRow label="Mã số thuế" value={profile.taxCode} edit={editProfile} onChange={value => handleChangeProfile('taxCode', value)} />
-
-                            <ProfileRow label="Chức vụ" value={profile.position} edit={editProfile} onChange={value => handleChangeProfile('position', value)} />
-
-                            <ProfileRow label="Ngành nghề" value={profile.industry} edit={editProfile} onChange={value => handleChangeProfile('industry', value)} />
-
-                            <ProfileRow label="Ghi chú" value={profile.note} edit={editProfile} onChange={value => handleChangeProfile('note', value)} />
-                        </div>
-                    </section>
-
-                    {/* RIGHT */}
-                    <div className="flex flex-col gap-3">
-                        {/* ADDRESS */}
+                {/* MAIN CONTENT */}
+                {activeTab === 'profile' && (
+                    <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1fr_1fr]">
+                        {/* PERSONAL INFO */}
                         <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <Location size={20} color="#0875F5" variant="Bold" />
+                                    <ProfileCircle size={20} color="#0875F5" variant="Bold" />
 
-                                    <h3 className="text-[16px] font-semibold text-[#173A69]">Địa chỉ giao hàng</h3>
+                                    <h3 className="text-[16px] font-semibold text-[#173A69]">Thông tin cá nhân</h3>
                                 </div>
 
-                                <button type="button" className="flex h-8 items-center gap-2 rounded-md bg-[#0875F5] px-4 text-[12px] font-medium text-white hover:bg-[#0069DF]">
-                                    <Add size={16} />
+                                <button type="button" onClick={() => setEditProfile(prev => !prev)} className="flex h-8 items-center gap-2 rounded-md border border-[#D6E1EC] px-3 text-[12px] font-medium text-[#0875F5] hover:bg-[#F4F9FF]">
+                                    <Edit2 size={15} />
 
-                                    Thêm địa chỉ
+                                    {editProfile ? 'Hoàn tất' : 'Chỉnh sửa'}
                                 </button>
                             </div>
 
-                            <div className="mt-3 space-y-2">
-                                {addresses.map(item => (
-                                    <AddressItem key={item.id} item={item} onSelect={() => handleDefaultAddress(item.id)} />
-                                ))}
+                            <div className="mt-3 divide-y divide-[#EDF1F5]">
+                                <ProfileRow label="Họ và tên" value={profile.name} edit={editProfile} onChange={value => handleChangeProfile('name', value)} />
+
+                                <ProfileRow label="Email" value={profile.email} edit={editProfile} onChange={value => handleChangeProfile('email', value)} />
+
+                                <ProfileRow label="Số điện thoại" value={profile.phone} edit={editProfile} onChange={value => handleChangeProfile('phone', value)} />
+
+                                <ProfileRow label="Tên công ty" value={profile.company} edit={editProfile} onChange={value => handleChangeProfile('company', value)} />
+
+                                <ProfileRow label="Mã số thuế" value={profile.taxCode} edit={editProfile} onChange={value => handleChangeProfile('taxCode', value)} />
+
+                                <ProfileRow label="Chức vụ" value={profile.position} edit={editProfile} onChange={value => handleChangeProfile('position', value)} />
+
+                                <ProfileRow label="Ngành nghề" value={profile.industry} edit={editProfile} onChange={value => handleChangeProfile('industry', value)} />
+
+                                <ProfileRow label="Ghi chú" value={profile.note} edit={editProfile} onChange={value => handleChangeProfile('note', value)} />
                             </div>
                         </section>
 
-                        {/* PASSWORD */}
-                        <PasswordSection />
+                        {/* RIGHT */}
+                        <div className="flex flex-col gap-3">
+                            {/* ADDRESS */}
+                            <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <Location size={20} color="#0875F5" variant="Bold" />
+
+                                        <h3 className="text-[16px] font-semibold text-[#173A69]">Địa chỉ giao hàng</h3>
+                                    </div>
+
+                                    <button type="button" className="flex h-8 items-center gap-2 rounded-md bg-[#0875F5] px-4 text-[12px] font-medium text-white hover:bg-[#0069DF]">
+                                        <Add size={16} />
+
+                                        Thêm địa chỉ
+                                    </button>
+                                </div>
+
+                                <div className="mt-3 space-y-2">
+                                    {addresses.map(item => (
+                                        <AddressItem key={item.id} item={item} onSelect={() => handleDefaultAddress(item.id)} />
+                                    ))}
+                                </div>
+                            </section>
+
+                            {/* PASSWORD */}
+                            <PasswordSection />
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {activeTab === 'address' && (
-                <section className="mt-3 rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <Location size={20} color="#0875F5" variant="Bold" />
+                {activeTab === 'address' && (
+                    <section className="mt-3 rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Location size={20} color="#0875F5" variant="Bold" />
 
-                            <h3 className="text-[16px] font-semibold text-[#173A69]">Địa chỉ giao hàng</h3>
+                                <h3 className="text-[16px] font-semibold text-[#173A69]">Địa chỉ giao hàng</h3>
+                            </div>
+
+                            <button type="button" className="flex h-9 items-center gap-2 rounded-md bg-[#0875F5] px-4 text-[12px] font-medium text-white">
+                                <Add size={16} />
+
+                                Thêm địa chỉ
+                            </button>
                         </div>
 
-                        <button type="button" className="flex h-9 items-center gap-2 rounded-md bg-[#0875F5] px-4 text-[12px] font-medium text-white">
-                            <Add size={16} />
+                        <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
+                            {addresses.map(item => (
+                                <AddressItem key={item.id} item={item} onSelect={() => handleDefaultAddress(item.id)} />
+                            ))}
+                        </div>
+                    </section>
+                )}
 
-                            Thêm địa chỉ
-                        </button>
-                    </div>
+                {activeTab === 'security' && (
+                    <section className="mt-3 max-w-[760px] rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+                        <PasswordSection />
+                    </section>
+                )}
 
-                    <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
-                        {addresses.map(item => (
-                            <AddressItem key={item.id} item={item} onSelect={() => handleDefaultAddress(item.id)} />
-                        ))}
-                    </div>
-                </section>
-            )}
+                {activeTab === 'notification' && (
+                    <EmptyTab title="Cài đặt thông báo" description="Quản lý các loại thông báo bạn muốn nhận." icon={<Notification size={28} />} />
+                )}
 
-            {activeTab === 'security' && (
-                <section className="mt-3 max-w-[760px] rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-                    <PasswordSection />
-                </section>
-            )}
-
-            {activeTab === 'notification' && (
-                <EmptyTab title="Cài đặt thông báo" description="Quản lý các loại thông báo bạn muốn nhận." icon={<Notification size={28} />} />
-            )}
-
-            {activeTab === 'setting' && (
-                <EmptyTab title="Cài đặt khác" description="Quản lý các tùy chọn khác của tài khoản." icon={<Setting2 size={28} />} />
-            )}
+                {activeTab === 'setting' && (
+                    <EmptyTab title="Cài đặt khác" description="Quản lý các tùy chọn khác của tài khoản." icon={<Setting2 size={28} />} />
+                )}
             </div>
         </>
     );
@@ -372,6 +375,8 @@ const AddressItem = ({ item, onSelect }) => {
 };
 
 const PasswordSection = () => {
+    const showToast = useToast();
+
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -379,6 +384,52 @@ const PasswordSection = () => {
     const [showCurrent, setShowCurrent] = useState(false);
     const [showNew, setShowNew] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
+
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleChangePassword = async () => {
+        if (!currentPassword || !newPassword) {
+            showToast('error', 'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới');
+            return;
+        }
+
+        if (!confirmPassword) {
+            showToast('error', 'Vui lòng nhập lại mật khẩu mới');
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            showToast('error', 'Mật khẩu mới không khớp');
+            return;
+        }
+
+        setIsSubmitting(true);
+
+        try {
+            const res = await apiCustomer.apiChangePassword({
+                old_password: currentPassword,
+                new_password: newPassword,
+                confirm_password: newPassword,
+            });
+
+            if (res?.isSuccess) {
+                showToast('success', res?.message || 'Đổi mật khẩu thành công');
+
+                setCurrentPassword('');
+                setNewPassword('');
+                setConfirmPassword('');
+            } else {
+                showToast('error', res?.message || 'Đổi mật khẩu thất bại');
+            }
+        } catch (error) {
+            showToast(
+                'error',
+                error?.response?.data?.message || 'Có lỗi xảy ra khi đổi mật khẩu'
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     return (
         <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
@@ -395,7 +446,9 @@ const PasswordSection = () => {
 
                 <PasswordInput placeholder="Mật khẩu mới" value={newPassword} onChange={setNewPassword} show={showNew} onToggle={() => setShowNew(prev => !prev)} />
 
-                <button type="button" className="flex h-10 items-center justify-center rounded-md bg-[#0875F5] text-[14px] font-medium text-white hover:bg-[#0069DF]">Đổi mật khẩu</button>
+                <button type="button" onClick={handleChangePassword} disabled={isSubmitting} className="flex h-10 items-center justify-center rounded-md bg-[#0875F5] text-[14px] font-medium text-white hover:bg-[#0069DF] disabled:cursor-not-allowed disabled:opacity-60">
+                    {isSubmitting ? 'Đang xử lý...' : 'Đổi mật khẩu'}
+                </button>
             </div>
         </section>
     );

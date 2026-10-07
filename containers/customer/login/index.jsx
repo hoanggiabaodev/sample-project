@@ -342,7 +342,7 @@ const CustomerLogin = () => {
       }
 
       Cookies.set('customerFMRP', token, {
-        expires: rememberMe ? 30 : undefined,
+        expires: rememberMe ? 30 : 7,
         path: '/',
         sameSite: 'lax',
       });

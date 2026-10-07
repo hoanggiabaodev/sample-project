@@ -22,8 +22,7 @@ const Hero = () => {
           </h1>
 
           <p className="mt-2 text-[17px] text-[#536E8D]">
-            Theo dõi trạng thái các phiếu đặt hàng
-            và phiếu giao hàng của Quý khách.
+            Quản lý và theo dõi trạng thái các phiếu đặt hàng của Quý khách.
           </p>
         </div>
 

@@ -29,16 +29,15 @@ const Hero = () => {
           </p>
         </div>
 
-        {/* <div className="hidden pr-[430px] xl:block">
-          <button
-            type="button"
-            className="flex h-10 items-center justify-center gap-2 rounded-md border border-[#0875F5] bg-white px-5 text-[12px] font-medium text-[#0875F5] transition hover:bg-[#F0F7FF]"
-          >
-            <DocumentDownload size={17} />
+        <div className="hidden pr-[430px] text-right xl:block">
+          <p className="text-[17px] font-medium text-[#0875F5]">
+            “Chất lượng tạo niềm tin
+          </p>
 
-            Xuất file
-          </button>
-        </div> */}
+          <p className="mt-1 text-[17px] font-medium text-[#0875F5]">
+            Hợp tác cùng phát triển”
+          </p>
+        </div>
       </div>
     </section>
   );
