@@ -1,14 +1,16 @@
 import PageLayout from '../components/PageLayout';
-import DeliverySlipTable from './components/DeliverySlipTable';
 import Hero from './components/Hero';
+import OrdersTable from './components/OrdersTable';
 
 const MyOrders = () => {
   return (
     <PageLayout title="Khách hàng | Đơn hàng của tôi">
-      <Hero />
+      <div className="flex h-full min-h-0 flex-col">
+        <Hero />
 
-      <div className="p-3">
-        <DeliverySlipTable />
+        <div className="min-h-0 flex-1 p-3">
+          <OrdersTable />
+        </div>
       </div>
     </PageLayout>
   );

@@ -115,7 +115,9 @@ const _ServerInstance = async (method, url, dataObject = {}, callback) => {
         // nào cần xóa và không được chuyển hướng.
         // Chỉ khớp `/login?` (KH) và `/loginMain` (admin), không khớp
         // `Api_client_login/logout` hay `Api_client_login/change_password`.
-        const isLoginRequest = /\/login(\?|&|$|Main)/.test(url);
+        // `change_password` khi sai mật khẩu hiện tại cũng trả 401 — được đối xử
+        // như request đăng nhập, tránh đá user khỏi session.
+        const isLoginRequest = /\/login(\?|&|$|Main)|\/change_password/.test(url);
 
         if (status === 500) {
           // window.location.href = '/error/500';
