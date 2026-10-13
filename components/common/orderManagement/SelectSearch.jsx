@@ -23,6 +23,8 @@ const SelectSearch = ({
   noDataMessage = 'Không có dữ liệu', // Prop mới: thông báo khi không có dữ liệu
   keepSearchOnSelect = false, // Prop mới: giữ lại giá trị tìm kiếm sau khi chọn (mặc định false để backward compatible)
   lableSelectAll = 'Chọn mặt hàng',
+  onMenuScroll, // callback khi dropdown cuộn gần cuối (dùng cho phân trang / infinite scroll)
+  isFetchingMore = false, // hiển thị trạng thái đang tải thêm ở cuối danh sách
 }) => {
   const [isOpen, setIsOpen] = useState(false)
   const [searchText, setSearchText] = useState('')
@@ -71,6 +73,14 @@ const SelectSearch = ({
     setSearchText('')
     setSearch && setSearch('')
     setTimeout(() => inputRef.current?.focus(), 0)
+  }
+
+  const handleMenuScroll = e => {
+    if (!onMenuScroll) return
+    const el = e.currentTarget
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) {
+      onMenuScroll()
+    }
   }
 
   const handleSelect = (option) => {
@@ -182,6 +192,7 @@ const SelectSearch = ({
           <div
             ref={menuRef}
             className="max-h-[400px] overflow-y-auto"
+            onScroll={handleMenuScroll}
             style={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
@@ -224,6 +235,10 @@ const SelectSearch = ({
                 ))
               ) : (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={noDataMessage} />
+              )}
+
+              {isFetchingMore && filteredOptions?.length > 0 && (
+                <div className="py-2 text-center text-xs text-slate-400">Đang tải thêm...</div>
               )}
             </div>
           </div>

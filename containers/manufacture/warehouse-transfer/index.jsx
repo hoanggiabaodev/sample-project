@@ -9,7 +9,6 @@ import ContainerPagination from '@/components/UI/common/ContainerPagination/Cont
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import { EmptyExprired } from '@/components/UI/common/EmptyExprired';
 import { ColumnTable, HeaderTable, RowItemTable, RowTable } from '@/components/UI/common/Table';
-import { TagColorOrange, TagColorSky } from '@/components/UI/common/Tag/TagStatus';
 import { ContainerTotal, LayOutTableDynamic } from '@/components/UI/common/layout';
 import CustomAvatar from '@/components/UI/common/user/CustomAvatar';
 import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit';
@@ -197,7 +196,7 @@ const WarehouseTransfer = props => {
       if (data_export?.length > 0) {
         queryState({ dataExport: data_export });
       }
-    } catch (error) {}
+    } catch (error) { }
   };
 
   // xuất excel
@@ -464,7 +463,7 @@ const WarehouseTransfer = props => {
               </div>
               <div className='col-span-1 xl:col-span-2 lg:col-span-2'>
                 <div className='flex items-center justify-end gap-2'>
-                  <OnResetData sOnFetching={e => {}} onClick={() => refetch()} />
+                  <OnResetData sOnFetching={e => { }} onClick={() => refetch()} />
 
                   {role == true || checkExport ? (
                     <div className={``}>
