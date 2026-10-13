@@ -44,6 +44,55 @@ const apiCustomer = {
         return response.data;
     },
 
+    // Màn hình "Tạo đơn hàng" — bảng giá, sản phẩm, thuế, chi nhánh, người liên hệ.
+    // Base theo tài liệu DOC_CLIENT_SALE_ORDER_API.md (controller Orders).
+    // Lưu ý: tài liệu đang mâu thuẫn giữa `/api_web/client_api/Orders/` (mục 3)
+    // và `/api_web/client_api/Sale_orders/` (ví dụ mục 4). Tạm theo mục 3.
+    async apiCustomerPriceLists(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/Orders/price_lists?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiCustomerCalculatePrice(data) {
+        const response = await axiosCustom("POST", `/api_web/client_api/Orders/calculate_price?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    async apiCustomerSearchProducts(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/Orders/products?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiCustomerBranches(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/Orders/branches?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiCustomerContacts(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/Orders/contacts?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiCustomerTaxes(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/Orders/taxes?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiCreateOrder(data) {
+        const response = await axiosCustom("POST", `/api_web/client_api/Orders/saleOrder?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    async apiUpdateOrder(id, data) {
+        const response = await axiosCustom("POST", `/api_web/client_api/Orders/saleOrder/${id}?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    async apiDeleteOrder(id) {
+        const response = await axiosCustom("DELETE", `/api_web/client_api/Orders/saleOrder/${id}?csrf_protection=true`);
+        return response.data;
+    },
+
     // Màn hình "Lịch sử giao hàng" — danh sách phiếu giao của khách đang đăng nhập.
     // params: { page, limit, search, status, start_date, end_date }
     async apiListDeliveries(params) {

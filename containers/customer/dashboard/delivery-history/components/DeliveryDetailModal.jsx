@@ -149,7 +149,7 @@ const DeliveryDetailModal = ({
           </h2> */}
 
           <div className="w-full">
-            <HeaderTablePopup gridCols={12}>
+            <HeaderTablePopup gridCols={12} className="!z-0">
               <ColumnTablePopup colSpan={3} textAlign="left">
                 Mặt hàng
               </ColumnTablePopup>
