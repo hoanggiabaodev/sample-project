@@ -9,7 +9,7 @@ import {
   TickCircle,
   Truck,
   Wallet2,
-} from 'iconsax-react';
+} from 'iconsax-react'; 
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
