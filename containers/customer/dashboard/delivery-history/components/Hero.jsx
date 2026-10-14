@@ -1,7 +1,4 @@
-import { DocumentDownload } from 'iconsax-react';
-
 import { IMAGES } from '@/constants/images';
-
 import Image from 'next/image';
 
 const Hero = () => {
