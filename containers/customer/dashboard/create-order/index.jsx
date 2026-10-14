@@ -293,21 +293,21 @@ const CreateOrder = () => {
   const customerName = profile?.name || profile?.company_name || '';
 
   const selectItemsLabel = option => (
-    <div className='flex p-2 hover:bg-gray-100 rounded-md cursor-pointer items-center justify-between font-deca'>
-      <div className='flex gap-3 items-start w-[calc(100%-80px)]'>
+    <div className='flex p-2 hover:bg-gray-100 rounded-md cursor-pointer items-center justify-between gap-2 font-deca'>
+      <div className='flex gap-3 items-start flex-1 min-w-0'>
         <img
           src={option.e?.images ?? '/icon/noimagelogo.png'}
           alt={option.e?.name}
-          className='xl:size-16 size-12 object-cover rounded-md'
+          className='xl:size-16 size-12 object-cover rounded-md flex-shrink-0'
         />
-        <div className='flex flex-col 3xl:text-[10px] text-[9px] overflow-hidden w-full'>
+        <div className='flex flex-col 3xl:text-[10px] text-[9px] overflow-hidden min-w-0 flex-1'>
           <div className='font-semibold responsive-text-sm truncate text-black'>{option.e?.name}</div>
           {option.e?.product_variation && (
             <div className='text-blue-600 truncate'>
               {option.e?.code} - {option.e?.product_variation}
             </div>
           )}
-          <div className='text-gray-500'>
+          <div className='text-gray-500 truncate'>
             ĐVT: {option.e?.unit_name} - Tồn sẵn: {formatNumber(option.e?.qty_warehouse)}
           </div>
           {option.e?.text_type && (
@@ -322,7 +322,7 @@ const CreateOrder = () => {
           )}
         </div>
       </div>
-      <div className='text-red-500 responsive-text-sm min-w-[80px] text-right whitespace-nowrap'>
+      <div className='text-red-500 responsive-text-sm min-w-[80px] text-right whitespace-nowrap flex-shrink-0'>
         {formatMoney(option.e?.price_sell)} đ
       </div>
     </div>

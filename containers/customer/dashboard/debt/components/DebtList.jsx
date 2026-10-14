@@ -1,23 +1,17 @@
-import { ArrowLeft2, ArrowRight2 } from 'iconsax-react';
-import { useMemo, useState } from 'react';
-
-import SearchComponent from '@/components/UI/filterComponents/searchComponent';
-import SelectComponent from '@/components/UI/filterComponents/selectComponent';
-import DateToDateComponent from '@/components/UI/filterComponents/dateTodateComponent';
-
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
-
 import {
   ColumnTable,
   HeaderTable,
   RowItemTable,
   RowTable,
 } from '@/components/UI/common/Table';
-
+import DateToDateComponent from '@/components/UI/filterComponents/dateTodateComponent';
+import SearchComponent from '@/components/UI/filterComponents/searchComponent';
+import SelectComponent from '@/components/UI/filterComponents/selectComponent';
 import NoData from '@/components/UI/noData/nodata';
-
 import configSelectFillter from '@/configs/configSelectFillter';
-
+import { ArrowLeft2, ArrowRight2 } from 'iconsax-react';
+import { useMemo, useState } from 'react';
 import { DEBT_LIST, STATUS_STYLE } from './data';
 
 const selectStyles = {
@@ -82,6 +76,7 @@ const DebtList = () => {
             onChange={event => setKeyword(event.target.value)}
             classInput="!text-[12px]"
             openWidth={300}
+            alwaysOpen
           />
 
           <DateToDateComponent
