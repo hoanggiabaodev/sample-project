@@ -161,7 +161,7 @@ const OrdersTable = () => {
 
       <Customscrollbar className="mt-4 min-h-0 flex-1">
         <div className="w-full min-w-[1100px]">
-          <HeaderTable gridCols={GRID_COLS}>
+          <HeaderTable gridCols={GRID_COLS} className="py-1.5">
             <ColumnTable colSpan={0.5} textAlign="center">
               STT
             </ColumnTable>

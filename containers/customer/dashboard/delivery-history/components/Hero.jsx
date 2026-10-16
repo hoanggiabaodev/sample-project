@@ -3,8 +3,8 @@ import Image from 'next/image';
 
 const Hero = () => {
   return (
-    <section className="relative min-h-[130px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
-      <div className="absolute right-6 top-1/2 hidden h-[148px] w-[500px] -translate-y-1/2 xl:block">
+    <section className="relative min-h-[100px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
+      <div className="absolute right-6 top-1/2 hidden h-[120px] w-[500px] -translate-y-1/2 xl:block">
         <Image
           src={IMAGES.dashboardBg}
           alt="Viet Hung Auto"
@@ -15,13 +15,13 @@ const Hero = () => {
 
       <div className="absolute inset-0 bg-gradient-to-r from-[#F7FBFF] via-[#F7FBFF]/90 to-transparent" />
 
-      <div className="relative z-10 flex min-h-[130px] items-center justify-between px-6 py-4">
+      <div className="relative z-10 flex min-h-[100px] items-center justify-between px-6 py-4">
         <div>
-          <h1 className="text-[30px] font-bold leading-tight text-[#102A56]">
+          <h1 className="text-[26px] font-bold leading-tight text-[#102A56]">
             Lịch sử giao hàng
           </h1>
 
-          <p className="mt-2 text-[17px] text-[#536E8D]">
+          <p className="mt-1 text-[15px] text-[#536E8D]">
             Theo dõi chi tiết tình trạng giao hàng của các đơn hàng đã đặt.
           </p>
         </div>
