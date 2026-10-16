@@ -40,7 +40,7 @@ const StatsCards = () => {
                 {kpi[item.valueKey] ?? FALLBACK_VALUE}
               </p>
 
-              <p className="mt-2 text-[11px] text-[#7890AA]">
+              <p className="mt-2 text-[12px] text-[#7890AA]">
                 {kpi[item.subKey] ?? '0% tổng công nợ'}
               </p>
             </div>
