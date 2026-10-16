@@ -243,13 +243,10 @@ const DebtList = () => {
                 </ColumnTable>
               </HeaderTable>
 
-              {isLoading ? (
+              {isLoading || isFetching ? (
                 <Loading className="min-h-0 flex-1 !h-full" />
               ) : list.length > 0 ? (
-                <div
-                  className={`flex-1 divide-y divide-[#E8EEF4] transition-opacity ${isFetching ? 'opacity-60' : ''
-                    }`}
-                >
+                <div className="flex-1 divide-y divide-[#E8EEF4] transition-opacity">
                   {list.map(item => (
                     <RowTable key={item.delivery_id} gridCols={GRID_COLS}>
                       <RowItemTable

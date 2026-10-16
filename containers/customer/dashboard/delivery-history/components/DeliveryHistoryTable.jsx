@@ -170,14 +170,11 @@ const DeliveryHistoryTable = () => {
             </ColumnTable>
           </HeaderTable>
 
-          {isLoading ? (
+          {isLoading || isFetching ? (
             <Loading className="h-80" />
           ) : list.length > 0 ? (
             <>
-              <div
-                className={`divide-y divide-slate-200 transition-opacity ${isFetching ? 'opacity-60' : ''
-                  }`}
-              >
+              <div className="divide-y divide-slate-200 transition-opacity">
                 {list.map((item, index) => (
                   <RowTable key={item.delivery_id} gridCols={GRID_COLS}>
                     <RowItemTable colSpan={0.5} textAlign="center">
