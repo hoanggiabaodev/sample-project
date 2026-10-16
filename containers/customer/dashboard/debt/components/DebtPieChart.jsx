@@ -57,7 +57,7 @@ const DebtPieChart = () => {
           {items.map(item => (
             <div
               key={item.name}
-              className="flex items-center gap-2 text-[11px]"
+              className="flex items-center gap-2 text-xs"
             >
               <span
                 className="size-2 shrink-0 rounded-full"
