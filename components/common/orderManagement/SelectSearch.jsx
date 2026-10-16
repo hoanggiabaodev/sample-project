@@ -227,7 +227,7 @@ const SelectSearch = ({
                         />
                       </div>
                       )}
-                      <div className="flex-grow">
+                      <div className="flex-grow min-w-0">
                         {formatOptionLabel ? formatOptionLabel(option) : <div className="text-sm">{option.label}</div>}
                       </div>
                     </div>

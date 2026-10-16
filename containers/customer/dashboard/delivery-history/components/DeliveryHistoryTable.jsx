@@ -1,11 +1,4 @@
-import { Filter } from 'iconsax-react';
-import { debounce } from 'lodash';
-import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
-
 import TabFilter from '@/components/UI/TabFilter';
-import { ContainerFilterTab } from '@/components/UI/common/layout';
-import Pagination from '@/components/UI/pagination';
 import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import {
@@ -14,35 +7,28 @@ import {
   RowItemTable,
   RowTable,
 } from '@/components/UI/common/Table';
+import { ContainerFilterTab } from '@/components/UI/common/layout';
+import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit';
 import DateToDateComponent from '@/components/UI/filterComponents/dateTodateComponent';
 import SearchComponent from '@/components/UI/filterComponents/searchComponent';
-import SelectComponent from '@/components/UI/filterComponents/selectComponent';
-import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit';
 import Loading from '@/components/UI/loading/loading';
 import NoData from '@/components/UI/noData/nodata';
+import Pagination from '@/components/UI/pagination';
 import configSelectFillter from '@/configs/configSelectFillter';
 import { FORMAT_MOMENT } from '@/constants/formatDate/formatDate';
 import useTab from '@/hooks/useTab';
 import { formatMoment } from '@/utils/helpers/formatMoment';
-
-import OrderDetailModal from '../../my-orders/components/OrderDetailModal';
+import { debounce } from 'lodash';
+import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 import { DeliveryStatusBadge } from '../../components/StatusBadge';
-import { useCustomerDeliveryFilterBar } from '../hooks/useCustomerDeliveryFilterBar';
+import OrderDetailModal from '../../my-orders/components/OrderDetailModal';
 import { useCustomerDeliveries } from '../hooks/useCustomerDeliveries';
+import { useCustomerDeliveryFilterBar } from '../hooks/useCustomerDeliveryFilterBar';
 import DeliveryDetailModal from './DeliveryDetailModal';
-import { DELIVERY_STATUS_OPTIONS } from './data';
 
 const DEFAULT_LIMIT = 15;
 const GRID_COLS = 13;
-
-const selectStyles = {
-  ...configSelectFillter.styles,
-  control: (base, state) => ({
-    ...configSelectFillter.styles.control(base, state),
-    height: 42,
-    minHeight: 42,
-  }),
-};
 
 const formatMoney = value =>
   `${new Intl.NumberFormat('vi-VN').format(Number(value) || 0)} đ`;
@@ -106,13 +92,6 @@ const DeliveryHistoryTable = () => {
 
   const searchDebounce = debounce(value => setKeyword(value), 500);
 
-  const resetFilter = () => {
-    setKeyword('');
-    setValueDate({ startDate: null, endDate: null });
-    setStatusSelected(null);
-    handleTab('all');
-  };
-
   useEffect(() => {
     setCurrentPage(1);
   }, [keyword, tabStatus, valueDate, limit]);
@@ -149,29 +128,11 @@ const DeliveryHistoryTable = () => {
           className="h-[42px]"
         />
 
-        {/* <SelectComponent
-          options={DELIVERY_STATUS_OPTIONS}
-          value={statusSelected}
-          onChange={selected => setStatusSelected(selected || null)}
-          placeholder="Trạng thái"
-          isClearable
-          className="!min-w-[170px]"
-          styles={selectStyles}
-        /> */}
-
-        {/* <button
-          type="button"
-          onClick={resetFilter}
-          className="flex h-[42px] items-center justify-center gap-2 rounded-md border border-[#D6E1EC] bg-white px-4 text-[13px] font-medium text-[#294767] transition hover:bg-[#F6F9FC]"
-        >
-          <Filter size={17} />
-          Bộ lọc
-        </button> */}
       </div>
 
       <Customscrollbar className="mt-4 min-h-0 flex-1">
         <div className="w-full min-w-[1180px]">
-          <HeaderTable gridCols={GRID_COLS}>
+          <HeaderTable gridCols={GRID_COLS} className="py-1.5">
             <ColumnTable colSpan={0.5} textAlign="center">
               STT
             </ColumnTable>
@@ -209,14 +170,11 @@ const DeliveryHistoryTable = () => {
             </ColumnTable>
           </HeaderTable>
 
-          {isLoading ? (
+          {isLoading || isFetching ? (
             <Loading className="h-80" />
           ) : list.length > 0 ? (
             <>
-              <div
-                className={`divide-y divide-slate-200 transition-opacity ${isFetching ? 'opacity-60' : ''
-                  }`}
-              >
+              <div className="divide-y divide-slate-200 transition-opacity">
                 {list.map((item, index) => (
                   <RowTable key={item.delivery_id} gridCols={GRID_COLS}>
                     <RowItemTable colSpan={0.5} textAlign="center">

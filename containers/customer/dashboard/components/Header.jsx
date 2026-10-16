@@ -60,7 +60,7 @@ const Header = () => {
   const displayEmail = profile?.email || '';
 
   return (
-    <header className="sticky top-0 z-50 flex h-20 shrink-0 border-b border-[#E4EBF3] bg-white">
+    <header className="sticky top-0 z-50 flex h-16 shrink-0 border-b border-[#E4EBF3] bg-white">
       <div className="flex flex-1 items-center justify-end px-6">
         <div className="flex items-center gap-5">
           <div className="relative cursor-pointer">

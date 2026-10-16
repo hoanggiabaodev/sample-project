@@ -260,8 +260,8 @@ const ReportDashboard = () => {
     return (
         <>
             {/* HERO */}
-            <section className="relative min-h-[130px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
-                <div className="absolute right-6 top-1/2 hidden h-[148px] w-[500px] -translate-y-1/2 xl:block">
+            <section className="relative min-h-[100px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
+                <div className="absolute right-6 top-1/2 hidden h-[120px] w-[500px] -translate-y-1/2 xl:block">
                     <Image
                         src={IMAGES.dashboardBg}
                         alt="Viet Hung Auto"
@@ -272,13 +272,13 @@ const ReportDashboard = () => {
 
                 <div className="absolute inset-0 bg-gradient-to-r from-[#F7FBFF] via-[#F7FBFF]/90 to-transparent" />
 
-                <div className="relative z-10 flex min-h-[130px] items-center justify-between px-6 py-4">
+                <div className="relative z-10 flex min-h-[100px] items-center justify-between px-6 py-4">
                     <div>
-                        <h1 className="text-[30px] font-bold leading-tight text-[#102A56]">
+                        <h1 className="text-[26px] font-bold leading-tight text-[#102A56]">
                             Báo cáo
                         </h1>
 
-                        <p className="mt-2 text-[17px] text-[#536E8D]">
+                        <p className="mt-1 text-[15px] text-[#536E8D]">
                             Tổng quan tình hình mua hàng và giao hàng của bạn tại Việt Hưng Auto.
                         </p>
                     </div>
@@ -461,7 +461,7 @@ const RevenueChart = () => {
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
             <div className="flex items-center justify-between">
                 <div>
-                    <h3 className="text-[15px] font-semibold text-[#173A69]">
+                    <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
                         Doanh số theo thời gian
                     </h3>
 
@@ -585,7 +585,7 @@ const OrderStatusChart = () => {
 
     return (
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-            <h3 className="text-[15px] font-semibold text-[#173A69]">
+            <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
                 Tỷ lệ đơn hàng theo trạng thái
             </h3>
 
@@ -626,7 +626,7 @@ const TopProducts = () => {
     return (
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-[15px] font-semibold text-[#173A69]">
+                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
                     Top 5 sản phẩm bán chạy
                 </h3>
 
@@ -675,7 +675,7 @@ const RecentOrders = () => {
     return (
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-[15px] font-semibold text-[#173A69]">
+                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
                     Đơn hàng gần đây
                 </h3>
 
@@ -754,7 +754,7 @@ const CarrierTable = () => {
     return (
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-[15px] font-semibold text-[#173A69]">
+                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
                     Đơn vị vận chuyển
                 </h3>
 
@@ -814,7 +814,7 @@ const RegionTable = () => {
     return (
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
             <div className="flex items-center justify-between">
-                <h3 className="text-[15px] font-semibold text-[#173A69]">
+                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
                     Khu vực giao hàng
                 </h3>
 

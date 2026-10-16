@@ -1,7 +1,7 @@
 import PageLayout from '../components/PageLayout';
 
-import Hero from './components/Hero';
 import DeliveryHistoryTable from './components/DeliveryHistoryTable';
+import Hero from './components/Hero';
 
 const DeliveryHistoryPage = () => {
   return (

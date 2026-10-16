@@ -1,17 +1,31 @@
+import { useDebt } from '../context/DebtContext';
+
 const PaymentProgress = () => {
+  const { debt } = useDebt();
+
+  const progress = debt?.monthly_progress ?? {};
+
+  const progressPercent = Math.min(
+    Math.max(Number(progress.progress_percent) || 0, 0),
+    100
+  );
+
   return (
     <div className="rounded-lg border border-[#E5EBF2] bg-white p-3">
-      <h2 className="text-[15px] font-semibold text-[#203D66]">
-        Tiến độ thanh toán tháng này
+      <h2 className="text-[14px] font-semibold leading-tight text-[#203D66]">
+        {progress.title ?? 'Tiến độ thanh toán tháng này'}
       </h2>
 
-      <div className="mt-5 flex items-center gap-3">
+      <div className="mt-4 flex items-center gap-3">
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-[#EAF2FA]">
-          <div className="h-full w-[62%] rounded-full bg-[#2E90FA]" />
+          <div
+            className="h-full rounded-full bg-[#2E90FA]"
+            style={{ width: `${progressPercent}%` }}
+          />
         </div>
 
         <span className="text-[17px] font-bold text-[#0875F5]">
-          62%
+          {progressPercent}%
         </span>
       </div>
 
@@ -22,7 +36,7 @@ const PaymentProgress = () => {
           </span>
 
           <span className="font-semibold text-[#12B76A]">
-            78,500,000 đ
+            {progress.paid_amount_formatted ?? '0 đ'}
           </span>
         </div>
 
@@ -32,7 +46,7 @@ const PaymentProgress = () => {
           </span>
 
           <span className="font-semibold text-[#F04438]">
-            47,600,000 đ
+            {progress.remaining_amount_formatted ?? '0 đ'}
           </span>
         </div>
 
@@ -42,7 +56,7 @@ const PaymentProgress = () => {
           </span>
 
           <span className="font-semibold text-[#102A56]">
-            125,400,000 đ
+            {progress.total_debt_formatted ?? '0 đ'}
           </span>
         </div>
       </div>

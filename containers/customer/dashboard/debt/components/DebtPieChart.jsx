@@ -1,10 +1,20 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
-import { DEBT_STATUS } from './data';
+import { useDebt } from '../context/DebtContext';
 
 const DebtPieChart = () => {
+  const { debt } = useDebt();
+
+  const items = (debt?.aging?.items ?? []).map(item => ({
+    name: item.label,
+    value: Number(item.amount) || 0,
+    amount: item.amount_formatted,
+    percent: `${Number(item.percent) || 0}%`,
+    color: item.color,
+  }));
+
   return (
     <div className="rounded-lg border border-[#E5EBF2] bg-white p-3">
-      <h2 className="text-[15px] font-semibold text-[#203D66]">
+      <h2 className="text-[14px] font-semibold leading-tight text-[#203D66]">
         Tình trạng công nợ
       </h2>
 
@@ -16,13 +26,13 @@ const DebtPieChart = () => {
           >
             <PieChart>
               <Pie
-                data={DEBT_STATUS}
+                data={items}
                 dataKey="value"
                 innerRadius={37}
                 outerRadius={58}
                 stroke="none"
               >
-                {DEBT_STATUS.map(item => (
+                {items.map(item => (
                   <Cell
                     key={item.name}
                     fill={item.color}
@@ -33,31 +43,30 @@ const DebtPieChart = () => {
           </ResponsiveContainer>
 
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <p className="text-[14px] font-bold text-[#102A56]">
-              125 triệu
+            <p className="text-[12px] font-bold text-[#102A56]">
+              {debt?.aging?.donut_center_text ?? '0 đ'}
             </p>
 
             <p className="text-[10px] text-[#7A91AA]">
-              Tổng công nợ
+              {debt?.aging?.donut_center_subtext ?? 'Tổng công nợ'}
             </p>
           </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-2">
-          {DEBT_STATUS.map(item => (
+          {items.map(item => (
             <div
               key={item.name}
-              className="flex items-center gap-2 text-[11px]"
+              className="flex items-center gap-2 text-xs"
             >
               <span
                 className="size-2 shrink-0 rounded-full"
                 style={{
-                  backgroundColor:
-                    item.color,
+                  backgroundColor: item.color,
                 }}
               />
 
-              <span className="w-[72px] text-[#56708F]">
+              <span className="w-[85px] shrink-0 whitespace-nowrap text-[#56708F]">
                 {item.name}
               </span>
 
@@ -65,7 +74,7 @@ const DebtPieChart = () => {
                 {item.amount}
               </span>
 
-              <span className="text-[#8EA0B4]">
+              <span className="whitespace-nowrap text-[#8EA0B4]">
                 ({item.percent})
               </span>
             </div>

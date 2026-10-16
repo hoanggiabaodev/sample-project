@@ -117,8 +117,8 @@ const AccountManagement = () => {
     return (
         <>
             {/* HERO */}
-            <section className="relative min-h-[130px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
-                <div className="absolute right-6 top-1/2 hidden h-[148px] w-[500px] -translate-y-1/2 xl:block">
+            <section className="relative min-h-[100px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
+                <div className="absolute right-6 top-1/2 hidden h-[120px] w-[500px] -translate-y-1/2 xl:block">
                     <Image
                         src={IMAGES.dashboardBg}
                         alt="Viet Hung Auto"
@@ -129,11 +129,11 @@ const AccountManagement = () => {
 
                 <div className="absolute inset-0 bg-gradient-to-r from-[#F7FBFF] via-[#F7FBFF]/90 to-transparent" />
 
-                <div className="relative z-10 flex min-h-[130px] items-center justify-between px-6 py-4">
+                <div className="relative z-10 flex min-h-[100px] items-center justify-between px-6 py-4">
                     <div>
-                        <h1 className="text-[30px] font-bold leading-tight text-[#102A56]">Tài khoản của tôi</h1>
+                        <h1 className="text-[26px] font-bold leading-tight text-[#102A56]">Tài khoản của tôi</h1>
 
-                        <p className="mt-2 text-[17px] text-[#536E8D]">Quản lý thông tin cá nhân, địa chỉ giao hàng và bảo mật tài khoản.</p>
+                        <p className="mt-1 text-[15px] text-[#536E8D]">Quản lý thông tin cá nhân, địa chỉ giao hàng và bảo mật tài khoản.</p>
                     </div>
 
                     <div className="hidden pr-[430px] text-right xl:block">
@@ -147,7 +147,7 @@ const AccountManagement = () => {
             <div className="p-3">
 
                 {/* PROFILE SUMMARY */}
-                <section className="mt-4 flex flex-col gap-4 rounded-[10px] border border-[#E3EAF2] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+                <section className="flex flex-col gap-4 rounded-[10px] border border-[#E3EAF2] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex items-center gap-5">
                         <div className="relative">
                             {avatar ? (
@@ -222,7 +222,7 @@ const AccountManagement = () => {
                                 <div className="flex items-center gap-2">
                                     <ProfileCircle size={20} color="#0875F5" variant="Bold" />
 
-                                    <h3 className="text-[16px] font-semibold text-[#173A69]">Thông tin cá nhân</h3>
+                                    <h3 className="text-[15px] font-semibold leading-tight text-[#173A69]">Thông tin cá nhân</h3>
                                 </div>
 
                                 <button type="button" onClick={() => setEditProfile(prev => !prev)} className="flex h-8 items-center gap-2 rounded-md border border-[#D6E1EC] px-3 text-[12px] font-medium text-[#0875F5] hover:bg-[#F4F9FF]">
@@ -259,7 +259,7 @@ const AccountManagement = () => {
                                     <div className="flex items-center gap-2">
                                         <Location size={20} color="#0875F5" variant="Bold" />
 
-                                        <h3 className="text-[16px] font-semibold text-[#173A69]">Địa chỉ giao hàng</h3>
+                                        <h3 className="text-[15px] font-semibold leading-tight text-[#173A69]">Địa chỉ giao hàng</h3>
                                     </div>
 
                                     <button type="button" className="flex h-8 items-center gap-2 rounded-md bg-[#0875F5] px-4 text-[12px] font-medium text-white hover:bg-[#0069DF]">
@@ -288,7 +288,7 @@ const AccountManagement = () => {
                             <div className="flex items-center gap-2">
                                 <Location size={20} color="#0875F5" variant="Bold" />
 
-                                <h3 className="text-[16px] font-semibold text-[#173A69]">Địa chỉ giao hàng</h3>
+                                <h3 className="text-[15px] font-semibold leading-tight text-[#173A69]">Địa chỉ giao hàng</h3>
                             </div>
 
                             <button type="button" className="flex h-9 items-center gap-2 rounded-md bg-[#0875F5] px-4 text-[12px] font-medium text-white">
@@ -436,7 +436,7 @@ const PasswordSection = () => {
             <div className="flex items-center gap-2">
                 <Lock size={20} color="#0875F5" variant="Bold" />
 
-                <h3 className="text-[16px] font-semibold text-[#173A69]">Đổi mật khẩu</h3>
+                <h3 className="text-[15px] font-semibold leading-tight text-[#173A69]">Đổi mật khẩu</h3>
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -473,7 +473,7 @@ const EmptyTab = ({ title, description, icon }) => {
         <section className="mt-3 flex min-h-[320px] flex-col items-center justify-center rounded-[10px] border border-[#E3EAF2] bg-white">
             <div className="flex size-14 items-center justify-center rounded-full bg-[#EAF4FF] text-[#0875F5]">{icon}</div>
 
-            <h3 className="mt-4 text-[16px] font-semibold text-[#173A69]">{title}</h3>
+            <h3 className="mt-4 text-[15px] font-semibold leading-tight text-[#173A69]">{title}</h3>
 
             <p className="mt-1 text-[12px] text-[#71869D]">{description}</p>
         </section>

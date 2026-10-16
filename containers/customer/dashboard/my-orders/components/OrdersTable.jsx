@@ -161,7 +161,7 @@ const OrdersTable = () => {
 
       <Customscrollbar className="mt-4 min-h-0 flex-1">
         <div className="w-full min-w-[1100px]">
-          <HeaderTable gridCols={GRID_COLS}>
+          <HeaderTable gridCols={GRID_COLS} className="py-1.5">
             <ColumnTable colSpan={0.5} textAlign="center">
               STT
             </ColumnTable>
@@ -199,14 +199,11 @@ const OrdersTable = () => {
             </ColumnTable>
           </HeaderTable>
 
-          {isLoading ? (
+          {isLoading || isFetching ? (
             <Loading className="h-80" />
           ) : list.length > 0 ? (
             <>
-              <div
-                className={`divide-y divide-slate-200 transition-opacity ${isFetching ? 'opacity-60' : ''
-                  }`}
-              >
+              <div className="divide-y divide-slate-200 transition-opacity">
                 {list.map((order, index) => (
                   <RowTable key={order.order_id} gridCols={GRID_COLS}>
                     <RowItemTable colSpan={0.5} textAlign="center">

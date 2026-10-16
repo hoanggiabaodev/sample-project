@@ -25,6 +25,13 @@ const DELIVERY_STATUS = {
   late: { label: 'Trễ hẹn', className: 'bg-[#FEE4E2] text-[#D92D20]' },
 };
 
+const DEBT_STATUS = {
+  not_due: { label: 'Chưa đến hạn', className: 'bg-[#D1FADF] text-[#027A48]' },
+  due_soon: { label: 'Sắp đến hạn', className: 'bg-[#FEF0C7] text-[#B54708]' },
+  overdue: { label: 'Quá hạn', className: 'bg-[#FEE4E2] text-[#D92D20]' },
+  paid: { label: 'Đã thanh toán', className: 'bg-[#D1FADF] text-[#027A48]' },
+};
+
 const resolveConfig = (map, status, text) =>
   map[status] || Object.values(map).find((item) => item.label === text);
 
@@ -55,6 +62,14 @@ export const DeliveryStatusBadge = ({ status, text, className }) => (
     config={
       resolveConfig(DELIVERY_STATUS, status, text) || DELIVERY_STATUS.waiting
     }
+    text={text}
+    className={className}
+  />
+);
+
+export const DebtStatusBadge = ({ status, text, className }) => (
+  <Badge
+    config={resolveConfig(DEBT_STATUS, status, text)}
     text={text}
     className={className}
   />
