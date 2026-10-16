@@ -9,7 +9,7 @@ import { _ServerInstance as axiosCustom } from "@/services/axios";
 const apiCustomer = { 
     async apiLogin(data) {
         const response = await axiosCustom("POST", `/api_web/Api_client_login/login?csrf_protection=true`, { data });
-        return response.data;
+        return response.data; 
     },
 
     async apiChangePassword(data) {
