@@ -109,6 +109,41 @@ const apiCustomer = {
         const response = await axiosCustom("GET", `/api_web/api_client/deliveries/filter-bar?csrf_protection=true`, { params });
         return response.data;
     },
+
+    async apiClientDebtDashboard(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/debts?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientDebtSummary(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/debts/summary?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientDebtAging(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/debts/aging?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientDebtInvoices(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/debts/invoices?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientDebtRecentPayments(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/debts/recent-payments?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientDebtDetail(id) {
+        const response = await axiosCustom("GET", `/api_web/client_api/debts/detail/${id}?csrf_protection=true`);
+        return response.data;
+    },
+
+    async apiClientDebtStatement(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/debts/statement?csrf_protection=true`, { params });
+        return response.data;
+    },
 };
 
 export default apiCustomer;

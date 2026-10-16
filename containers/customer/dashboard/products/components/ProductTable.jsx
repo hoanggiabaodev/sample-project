@@ -658,6 +658,7 @@ const ProductTable = () => {
             <div className="w-full min-w-[1050px]">
               <HeaderTable
                 gridCols={12}
+                className="py-1.5"
               >
                 <ColumnTable
                   colSpan={3}

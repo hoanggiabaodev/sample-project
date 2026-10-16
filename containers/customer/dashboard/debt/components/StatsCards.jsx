@@ -1,9 +1,16 @@
-import { DEBT_STATS } from './data';
+import { DEBT_STATS_CONFIG } from './data';
+import { useDebt } from '../context/DebtContext';
+
+const FALLBACK_VALUE = '0 đ';
 
 const StatsCards = () => {
+  const { debt } = useDebt();
+
+  const kpi = debt?.kpi ?? {};
+
   return (
-    <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-5">
-      {DEBT_STATS.map(item => {
+    <div className="grid grid-cols-5 gap-2">
+      {DEBT_STATS_CONFIG.map(item => {
         const Icon = item.icon;
 
         return (
@@ -29,19 +36,12 @@ const StatsCards = () => {
                 {item.label}
               </p>
 
-              <p className="mt-1 whitespace-nowrap text-[21px] font-bold leading-5 text-[#102A56]">
-                {item.value}
+              <p className="mt-1 whitespace-nowrap text-lg font-bold leading-5 text-[#102A56]">
+                {kpi[item.valueKey] ?? FALLBACK_VALUE}
               </p>
 
-              <p
-                className="mt-2 text-[11px]"
-                style={{
-                  color:
-                    item.subColor ||
-                    '#7890AA',
-                }}
-              >
-                {item.sub}
+              <p className="mt-2 text-[11px] text-[#7890AA]">
+                {kpi[item.subKey] ?? '0% tổng công nợ'}
               </p>
             </div>
           </div>
