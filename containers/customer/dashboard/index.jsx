@@ -5,11 +5,10 @@ import {
   ClipboardText,
   Clock,
   DocumentText,
-  ShoppingCart,
   TickCircle,
   Truck,
-  Wallet2,
-} from 'iconsax-react'; 
+  Wallet2
+} from 'iconsax-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -384,7 +383,7 @@ const Home = () => {
 
         {/* ================= MAIN AREA ================= */}
 
-        <div className="mt-3 grid grid-cols-1 gap-3 2xl:grid-cols-[minmax(0,1fr)_285px]">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_285px]">
           {/* LEFT */}
           <div className="min-w-0">
             {/* CHARTS */}
@@ -715,7 +714,7 @@ const Home = () => {
 
             {/* ================= QUICK PRODUCTS ================= */}
 
-            <section className="mt-3 rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+            {/* <section className="mt-3 rounded-[10px] border border-[#E3EAF2] bg-white p-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
                   Sản phẩm đặt hàng nhanh
@@ -766,12 +765,12 @@ const Home = () => {
                   </div>
                 ))}
               </div>
-            </section>
+            </section> */}
           </div>
 
           {/* ================= RIGHT ================= */}
 
-          <aside className="grid gap-3 md:grid-cols-2 2xl:block">
+          <aside className="grid grid-cols-1 gap-3">
             {/* DEBT */}
 
             <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
@@ -853,7 +852,7 @@ const Home = () => {
 
             {/* ACTIVITY */}
 
-            <section className="mt-3 rounded-[10px] border border-[#E3EAF2] bg-white p-4 md:mt-0 2xl:mt-3">
+            <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
                   Hoạt động gần đây
