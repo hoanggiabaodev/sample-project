@@ -19,7 +19,7 @@ const PopupCategory = props => {
 
   const isShow = useToast();
 
-  const tabPage = router.query?.tab;
+  const tabPage = router.query?.tab || (router.pathname === '/settings/cost-account' ? 'costs' : undefined);
 
   const scrollAreaRef = useRef(null);
   const handleMenuOpen = () => {
@@ -43,15 +43,17 @@ const PopupCategory = props => {
 
   const [stages_note, sTagesNote] = useState('');
 
-const [stages_unit_price, sTagesUnitPrice] = useState(0);
+  const [stages_unit_price, sTagesUnitPrice] = useState(0);
 
-const [stages_type, sStagesType] = useState('0');
+  const [stages_type, sStagesType] = useState('0');
 
-const [costs_code, sCosts_Code] = useState(null);
+  const [costs_code, sCosts_Code] = useState(null);
 
   const [costs_name, sCosts_Name] = useState(null);
 
   const [costs_branch, sCosts_Branch] = useState([]);
+
+  const [costs_note, sCosts_Note] = useState('');
 
   const [errInput, sErrInput] = useState(false);
 
@@ -81,8 +83,9 @@ const [costs_code, sCosts_Code] = useState(null);
     sErrInput(false);
     open && sCosts_Code(props.data?.code ? props.data?.code : '');
     open && sCosts_Name(props.data?.name ? props.data?.name : '');
-    open && sCosts_Branch(props.data?.branch?.length > 0 ? props.data?.branch?.map(e => ({ label: e.name, value: e.id })) : []);
+    open && sCosts_Branch(props.data?.branch?.length > 0 ? props.data?.branch?.map(e => ({ label: e.name, value: e.id })) : dataBranch?.length > 0 ? [dataBranch[0]] : []);
     open && sIdCategory(props.data?.parent_id ? props.data?.parent_id : null);
+    open && sCosts_Note(props.data?.note ? props.data?.note : '');
     sErrcode(false);
     sErrName(false);
     sErrBranch(false);
@@ -120,6 +123,7 @@ const [costs_code, sCosts_Code] = useState(null);
       data.append('code', costs_code);
       data.append('name', costs_name);
       data.append('parent_id', idCategory);
+      data.append('note', costs_note || '');
       costs_branch?.map((e, index) => {
         data.append(`branch_id[${index}]`, e?.value);
       });
@@ -148,6 +152,7 @@ const [costs_code, sCosts_Code] = useState(null);
         sCosts_Code('');
         sCosts_Name('');
         sIdCategory(null);
+        sCosts_Note('');
         sErrInputcode(false);
         sErrInputName(false);
         sCosts_Branch([]);
@@ -190,6 +195,8 @@ const [costs_code, sCosts_Code] = useState(null);
       sCosts_Name(value.target?.value);
     } else if (type == 'costs_branch') {
       sCosts_Branch(value);
+    } else if (type == 'costs_note') {
+      sCosts_Note(value.target?.value);
     } else if (type == 'warehouse_finished') {
       sWarehouseFinished(value);
     }
@@ -215,10 +222,12 @@ const [costs_code, sCosts_Code] = useState(null);
         sOnSending(true);
       }
     } else if (tabPage === 'costs') {
-      if (costs_code == '' || costs_name == '' || costs_branch?.length == 0) {
+      const parent = dataOption?.find(x => x?.value == idCategory);
+      if (parent && Number(parent?.level) >= 3) {
+        isShow('error', props.dataLang?.expense_max_level || `Nhóm cha: ${parent?.label} đã đạt cấp 4, không thể tạo thêm cấp con`);
+      } else if (costs_code == '' || costs_name == '') {
         costs_code == '' && sErrcode(true);
         costs_name == '' && sErrName(true);
-        costs_branch?.length == 0 && sErrBranch(true);
         isShow('error', props.dataLang?.required_field_null);
       } else {
         sOnSending(true);
@@ -263,7 +272,7 @@ const [costs_code, sCosts_Code] = useState(null);
       }
       button={props.data?.id ?
         <div className='group rounded-lg w-full p-1 border border-transparent transition-all ease-in-out flex items-center gap-2 responsive-text-sm text-left cursor-pointer hover:border-[#064E3B] hover:bg-[#064E3B]/10'>
-          <EditIcon className='size-5 transition-all duration-300'/>
+          <EditIcon className='size-5 transition-all duration-300' />
         </div> :
         `${props.dataLang?.branch_popup_create_new}`}
       onClickOpen={_ToggleModal.bind(this, true)}
@@ -548,7 +557,7 @@ const [costs_code, sCosts_Code] = useState(null);
                     />
                     {errName && <label className='text-sm text-red-500'>{props.dataLang?.expense_errName || 'expense_errName'}</label>}
                   </div>
-                  <div className='col-span-6 max-h-[65px] min-h-[65px]'>
+                  {/* <div className='col-span-6 max-h-[65px] min-h-[65px]'>
                     <label className='text-[#344054] font-normal text-base mb-1 '>
                       {props.dataLang?.expense_branch || 'expense_branch'} <span className='text-red-500'>*</span>
                     </label>
@@ -591,18 +600,18 @@ const [costs_code, sCosts_Code] = useState(null);
                         } text-sm placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] mb-2 font-normal outline-none border `}
                     />
                     {errBranch && <label className='mb-2 text-sm text-red-500'>{props.dataLang?.expense_errBranch || 'expense_errBranch'}</label>}
-                  </div>
+                  </div> */}
                   <div className='space-y-1 mt-2'>
                     <label className='text-[#344054] font-normal text-base'>{props.dataLang?.expense_group || 'expense_group'}</label>
                     <Select
-                      options={dataOption}
+                      options={dataOption || []}
                       formatOptionLabel={SelectOptionLever}
                       defaultValue={
                         idCategory == '0' || !idCategory
                           ? { label: `${'Nhóm cha'}` }
                           : {
-                            label: dataOption.find(x => x?.parent_id == idCategory)?.label,
-                            code: dataOption.find(x => x?.parent_id == idCategory)?.code,
+                            label: dataOption?.find(x => x?.parent_id == idCategory)?.label,
+                            code: dataOption?.find(x => x?.parent_id == idCategory)?.code,
                             value: idCategory,
                           }
                       }
@@ -613,8 +622,8 @@ const [costs_code, sCosts_Code] = useState(null);
                             code: 'nhóm cha',
                           }
                           : {
-                            label: dataOption.find(x => x?.value == idCategory)?.label,
-                            code: dataOption.find(x => x?.value == idCategory)?.code,
+                            label: dataOption?.find(x => x?.value == idCategory)?.label,
+                            code: dataOption?.find(x => x?.value == idCategory)?.code,
                             value: idCategory,
                           }
                       }
@@ -632,6 +641,17 @@ const [costs_code, sCosts_Code] = useState(null);
                           primary: '#0F4F9E',
                         },
                       })}
+                    />
+                  </div>
+                  <div className='space-y-1'>
+                    <label className='text-[#344054] font-normal text-base'>Ghi chú</label>
+                    <textarea
+                      value={costs_note}
+                      onChange={_HandleChangeInput.bind(this, 'costs_note')}
+                      placeholder="Ghi chú"
+                      name='fname'
+                      type='text'
+                      className='focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full min-h-[100px] max-h-[240px] bg-[#ffffff] rounded text-[#52575E] font-normal p-2 border outline-none'
                     />
                   </div>
                 </div>

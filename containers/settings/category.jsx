@@ -5,7 +5,7 @@ import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import { EmptyExprired } from '@/components/UI/common/EmptyExprired';
 import InfoTooltip from '@/components/UI/common/InfoTooltip';
 import { ColumnTable, HeaderTable, RowItemTable, RowTable } from '@/components/UI/common/Table';
-import TagBranch from '@/components/UI/common/Tag/TagBranch';
+import { TagColorLime, TagColorSky } from '@/components/UI/common/Tag/TagStatus';
 import { Container, ContainerBody } from '@/components/UI/common/layout';
 import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit';
 import SearchComponent from '@/components/UI/filterComponents/searchComponent';
@@ -14,25 +14,23 @@ import NoData from '@/components/UI/noData/nodata';
 import Pagination from '@/components/UI/pagination';
 import { UserPenIcon } from '@/components/icons';
 import Avatar from '@/containers/piecework-wage/import-output-mobile/components/Avatar';
-import { useBranchList } from '@/hooks/common/useBranch';
 import { useCheckModuleInstall } from '@/hooks/useCheckModuleInstall';
 import { useLimitAndTotalItems } from '@/hooks/useLimitAndTotalItems';
 import usePagination from '@/hooks/usePagination';
 import useStatusExprired from '@/hooks/useStatusExprired';
 import useTab from '@/hooks/useTab';
 import formatNumber from '@/utils/helpers/formatnumber';
-import { CloseCircle, ArrowDown2 as IconDown, Minus as IconMinus, TickCircle } from 'iconsax-react';
+import { CloseCircle, TickCircle } from 'iconsax-react';
 import { debounce } from 'lodash';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import PopupCategory from './components/popupCategory';
 import PopupStageStaff from './components/popupStageStaff';
 import { useCategoryList } from './hooks/useCategory';
 import { useUpdateStageSort } from './hooks/useStage';
 import { ListBtn_Setting } from './information';
-import { TagColorLime, TagColorSky } from '@/components/UI/common/Tag/TagStatus';
 
 const Category = props => {
   const dataLang = props.dataLang;
@@ -49,17 +47,12 @@ const Category = props => {
   const [openStageEmptyPopup, sOpenStageEmptyPopup] = useState(false);
   const [selectedStageId, sSelectedStageId] = useState(null);
 
-  const { refetch: refetchBranch } = useBranchList();
-
   const { limit, updateLimit: sLimit } = useLimitAndTotalItems();
 
   const { checkInstall } = useCheckModuleInstall();
 
-  const isInstallPieceworkWage = checkInstall('luong-san-luong');
-
   const url = `${(router.query?.tab === 'units' && `/api_web/Api_unit/unit/?csrf_protection=true`) ||
-    (router.query?.tab === 'stages' && '/api_web/api_product/stage/?csrf_protection=true') ||
-    (router.query?.tab === 'costs' && '/api_web/Api_cost/cost/?csrf_protection=true')
+    (router.query?.tab === 'stages' && '/api_web/api_product/stage/?csrf_protection=true')
     } `;
 
   const { data, isFetching, refetch } = useCategoryList(url, { search: keySearch, limit: limit, page: router.query?.page || 1, tab: router.query?.tab });
@@ -82,8 +75,8 @@ const Category = props => {
         <title>
           {(router.query.tab === 'units' && dataLang?.category_unit) ||
             (router.query.tab === 'stages' && dataLang?.settings_category_stages_title) ||
-            (router.query.tab === 'costs' && dataLang?.expense_costs) ||
-            'expense_costs'}
+            dataLang?.category_titel ||
+            'category_titel'}
         </title>
       </Head>
       <Container>
@@ -96,8 +89,8 @@ const Category = props => {
             <h6>
               {(router.query.tab === 'units' && dataLang?.category_unit) ||
                 (router.query.tab === 'stages' && dataLang?.settings_category_stages_title) ||
-                (router.query.tab === 'costs' && dataLang?.expense_costs) ||
-                'expense_costs'}
+                dataLang?.category_titel ||
+                'category_titel'}
             </h6>
           </div>
         )}
@@ -133,12 +126,6 @@ const Category = props => {
                 >
                   {dataLang?.settings_category_stages_title}
                 </button>
-                <button
-                  onClick={_HandleSelectTab.bind(this, 'costs')}
-                  className={`${router.query?.tab === 'costs' ? 'text-[#0F4F9E] bg-[#e2f0fe]' : 'hover:text-[#0F4F9E] hover:bg-[#e2f0fe]/30'} rounded-lg px-4 py-2 outline-none`}
-                >
-                  {dataLang?.expense_costs || 'expense_costs'}
-                </button>
               </div>
               <div className='h-[93%] flex flex-col gap-2'>
                 <div className='bg-slate-100 w-full rounded flex items-center justify-between xl:p-3 p-2'>
@@ -149,7 +136,7 @@ const Category = props => {
                 </div>
                 <Customscrollbar className='flex-1 min-h-0 pb-10'>
                   <div className={`w-full`}>
-                    <HeaderTable gridCols={router.query?.tab === 'units' ? 6 : router.query?.tab === 'stages' ? 16.5 : 11}>
+                    <HeaderTable gridCols={router.query?.tab === 'units' ? 6 : 16.5}>
                       {router.query?.tab === 'units' && (
                         <React.Fragment>
                           <ColumnTable colSpan={5} textAlign={'left'}>
@@ -200,25 +187,6 @@ const Category = props => {
                           </ColumnTable>
                         </React.Fragment>
                       )}
-                      {router.query?.tab === 'costs' && (
-                        <React.Fragment>
-                          <ColumnTable colSpan={1} textAlign={'center'}>
-                            {'#'}
-                          </ColumnTable>
-                          <ColumnTable colSpan={3} textAlign={'left'}>
-                            {dataLang?.expense_code || 'expense_code'}
-                          </ColumnTable>
-                          <ColumnTable colSpan={2} textAlign={'left'}>
-                            {dataLang?.expense_name || 'expense_name'}
-                          </ColumnTable>
-                          <ColumnTable colSpan={2} textAlign={'center'}>
-                            {dataLang?.expense_grant || 'expense_grant'}
-                          </ColumnTable>
-                          <ColumnTable colSpan={2} textAlign={'center'}>
-                            {dataLang?.expense_branch || 'expense_branch'}
-                          </ColumnTable>
-                        </React.Fragment>
-                      )}
                       <ColumnTable colSpan={1} textAlign={'center'}>
                         {dataLang?.branch_popup_properties}
                       </ColumnTable>
@@ -232,16 +200,7 @@ const Category = props => {
                           {data?.rResult?.map(e => (
                             <RowTable
                               key={e.id.toString()}
-                              className={(router.query?.tab === 'units' && '') || (router.query?.tab === 'stages' && '') || (router.query?.tab === 'costs' && '!px-0')}
-                              gridCols={
-                                router.query?.tab === 'units'
-                                  ? 6
-                                  // : router.query?.tab === 'stages'
-                                  // ? isInstallPieceworkWage
-                                  //   ? 11
-                                  //   : 9
-                                  : 16.5
-                              }
+                              gridCols={router.query?.tab === 'units' ? 6 : 16.5}
                             >
                               {(router.query?.tab === 'units' || router.query?.tab === 'currencies') && (
                                 <React.Fragment>
@@ -291,13 +250,6 @@ const Category = props => {
                                     />
                                   </RowItemTable>
                                   <RowItemTable colSpan={2}>{e?.note}</RowItemTable>
-                                </React.Fragment>
-                              )}
-                              {router.query?.tab === 'costs' && (
-                                <React.Fragment>
-                                  <RowItemTable colSpan={11} className={'!p-0'}>
-                                    <Items onRefresh={refetch.bind(this)} onRefreshOpt={refetchBranch.bind(this)} dataLang={dataLang} key={e.id} data={e} className='col-span-11 ' />
-                                  </RowItemTable>
                                 </React.Fragment>
                               )}
                               {router.query?.tab === 'units' && (
@@ -351,125 +303,5 @@ const Category = props => {
     </React.Fragment>
   );
 };
-
-const Items = React.memo(props => {
-  const [hasChild, sHasChild] = useState(false);
-
-  const _ToggleHasChild = () => sHasChild(!hasChild);
-
-  useEffect(() => {
-    sHasChild(false);
-  }, [props.data?.children?.length == null]);
-
-  return (
-    <div key={props.data?.id}>
-      <RowTable gridCols={11}>
-        <RowItemTable colSpan={1} className='flex justify-center'>
-          <button
-            disabled={props.data?.children?.length > 0 ? false : true}
-            onClick={_ToggleHasChild.bind(this)}
-            className={`${hasChild ? 'bg-red-600' : 'bg-green-600 disabled:bg-slate-300'
-              } hover:opacity-80 hover:disabled:opacity-100 transition relative flex flex-col justify-center items-center h-5 w-5 rounded-full text-white outline-none`}
-          >
-            <IconMinus size={16} />
-            <IconMinus size={16} className={`${hasChild ? '' : 'rotate-90'} transition absolute`} />
-          </button>
-        </RowItemTable>
-        <RowItemTable colSpan={3}>{props.data?.code}</RowItemTable>
-        <RowItemTable colSpan={2}>{props.data?.name}</RowItemTable>
-        <RowItemTable colSpan={2} textAlign={'center'}>
-          {props.data?.level}
-        </RowItemTable>
-        <RowItemTable colSpan={2} className='flex flex-wrap gap-1'>
-          {props.data?.branch?.map(e => (
-            <TagBranch key={e?.id.toString()} className='w-fit h-fit'>
-              {e?.name}
-            </TagBranch>
-          ))}
-        </RowItemTable>
-        <RowItemTable colSpan={1} className='flex justify-center items-center gap-1 mx-auto'>
-          <PopupCategory onRefresh={props.onRefresh} onRefreshOpt={props.onRefreshOpt} dataLang={props.dataLang} data={props.data} dataOption={props.dataOption} />
-          <BtnAction onRefresh={props.onRefresh} onRefreshGroup={props.onRefreshOpt} dataLang={props.dataLang} id={props.data?.id} type={'costs'} />
-        </RowItemTable>
-      </RowTable>
-      {hasChild && (
-        <div className='bg-slate-50/50'>
-          {props.data?.children?.map(e => (
-            <ItemsChild
-              onRefresh={props.onRefresh}
-              onRefreshOpt={props.onRefreshOpt}
-              dataLang={props.dataLang}
-              key={e.id}
-              data={e}
-              grandchild='0'
-              children={e?.children?.map(e => (
-                <ItemsChild
-                  onRefresh={props.onRefresh}
-                  onRefreshOpt={props.onRefreshOpt}
-                  dataLang={props.dataLang}
-                  key={e.id}
-                  data={e}
-                  grandchild='1'
-                  children={e?.children?.map(e => (
-                    <ItemsChild onRefresh={props.onRefresh} onRefreshOpt={props.onRefreshOpt} dataLang={props.dataLang} key={e.id} data={e} grandchild='2' />
-                  ))}
-                />
-              ))}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-});
-
-const ItemsChild = React.memo(props => {
-  return (
-    <React.Fragment key={props.data?.id}>
-      <RowTable gridCols={11}>
-        {props.data?.level == '3' && (
-          <RowItemTable colSpan={1} className='h-full flex justify-center items-center pl-24'>
-            <IconDown className='rotate-45' />
-          </RowItemTable>
-        )}
-        {props.data?.level == '2' && (
-          <RowItemTable colSpan={1} className=' h-full flex justify-center items-center pl-12'>
-            <IconDown className='rotate-45' />
-            <IconMinus className='mt-1.5' />
-            <IconMinus className='mt-1.5' />
-          </RowItemTable>
-        )}
-        {props.data?.level == '1' && (
-          <RowItemTable colSpan={1} className='h-full flex justify-center items-center '>
-            <IconDown className='rotate-45' />
-            <IconMinus className='mt-1.5' />
-            <IconMinus className='mt-1.5' />
-            <IconMinus className='mt-1.5' />
-            <IconMinus className='mt-1.5' />
-          </RowItemTable>
-        )}
-        <RowItemTable colSpan={3}>{props.data?.code}</RowItemTable>
-        <RowItemTable colSpan={2} className={'truncate'} textAlign={'left'}>
-          {props.data?.name}
-        </RowItemTable>
-        <RowItemTable colSpan={2} className={'truncate'} textAlign={'center'}>
-          {props.data?.level}
-        </RowItemTable>
-        <RowItemTable colSpan={2} className='flex flex-wrap gap-1'>
-          {props.data?.branch.map(e => (
-            <TagBranch key={e?.id.toString()} className='w-fit h-fit'>
-              {e?.name}
-            </TagBranch>
-          ))}
-        </RowItemTable>
-        <RowItemTable colSpan={1} className='flex justify-center gap-1 items-center mx-auto'>
-          <PopupCategory onRefresh={props.onRefresh} dataLang={props.dataLang} data={props.data} />
-          <BtnAction onRefresh={props.onRefresh} onRefreshGroup={props.onRefreshOpt} dataLang={props.dataLang} id={props.data?.id} type={'costs'} />
-        </RowItemTable>
-      </RowTable>
-      {props.children}
-    </React.Fragment>
-  );
-});
 
 export default Category;

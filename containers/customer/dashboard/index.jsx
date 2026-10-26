@@ -1,15 +1,16 @@
+import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination';
+import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
+import {
+  ColumnTable, HeaderTable, RowItemTable, RowTable,
+} from '@/components/UI/common/Table';
+import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit';
+import SelectComponent from '@/components/UI/filterComponents/selectComponent';
+import Pagination from '@/components/UI/pagination';
+import configSelectFillter from '@/configs/configSelectFillter';
 import { IMAGES } from '@/constants/images';
 import {
-  ArrowRight2,
-  Box,
-  ClipboardText,
-  Clock,
-  DocumentText,
-  ShoppingCart,
-  TickCircle,
-  Truck,
-  Wallet2,
-} from 'iconsax-react'; 
+  ArrowRight2, Box, ClipboardText, Clock, DocumentText, Eye, TickCircle, Truck, Wallet2
+} from 'iconsax-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -92,6 +93,24 @@ const STATS = [
 ];
 
 /* ================= CHART ================= */
+
+const MONTH_RANGE_OPTIONS = [
+  { value: 3, label: '3 tháng gần đây' },
+  { value: 6, label: '6 tháng gần đây' },
+  { value: 12, label: '12 tháng gần đây' },
+];
+
+const selectStyles = {
+  ...configSelectFillter.styles,
+  control: (base, state) => ({
+    ...configSelectFillter.styles.control(base, state),
+    minHeight: 32,
+    height: 32,
+    minWidth: 150,
+    borderRadius: 6,
+    borderColor: '#D8E3EE',
+  }),
+};
 
 const DELIVERY_DATA = [
   {
@@ -212,6 +231,66 @@ const RECENT_ORDERS = [
     status: 'Đã giao',
     progress: 100,
   },
+  {
+    code: 'DH2025090605',
+    date: '06/09/2026',
+    customer: 'Phạm Quốc Bảo',
+    products: 2,
+    quantity: '600',
+    delivery: '12/09/2026',
+    status: 'Đã giao',
+    progress: 100,
+  },
+  {
+    code: 'DH2025090403',
+    date: '04/09/2026',
+    customer: 'Trần Thị Mai',
+    products: 7,
+    quantity: '2,100',
+    delivery: '22/09/2026',
+    status: 'Đang sản xuất',
+    progress: 45,
+  },
+  {
+    code: 'DH2025090201',
+    date: '02/09/2026',
+    customer: 'Lê Minh Hoàng',
+    products: 5,
+    quantity: '1,450',
+    delivery: '10/09/2026',
+    status: 'Trễ hạn',
+    progress: 80,
+  },
+  {
+    code: 'DH2025083012',
+    date: '30/08/2026',
+    customer: 'Nguyễn Văn An',
+    products: 4,
+    quantity: '980',
+    delivery: '08/09/2026',
+    status: 'Đã giao',
+    progress: 100,
+  },
+  {
+    code: 'DH2025082809',
+    date: '28/08/2026',
+    customer: 'Hoàng Thu Hà',
+    products: 3,
+    quantity: '720',
+    delivery: '05/09/2026',
+    status: 'Chờ duyệt',
+    progress: 15,
+  },
+  {
+    code: 'DH2025082607',
+    date: '26/08/2026',
+    customer: 'Phạm Quốc Bảo',
+    products: 9,
+    quantity: '3,050',
+    delivery: '12/09/2026',
+    status: 'Đang sản xuất',
+    progress: 55,
+  },
 ];
 
 const STATUS_STYLE = {
@@ -274,14 +353,34 @@ const ACTIVITIES = [
   },
 ];
 
+const RECENT_ORDERS_LIMIT = 10;
+
 const Home = () => {
   const [profile, setProfile] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [limit, setLimit] = useState(RECENT_ORDERS_LIMIT);
+  const [monthRange, setMonthRange] = useState(6);
 
   useEffect(() => {
     setProfile(readProfile());
   }, []);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [limit]);
+
   const customerName = profile?.company || profile?.name || '';
+
+  const deliveryData = DELIVERY_DATA.slice(-monthRange);
+  const selectedMonthRange = MONTH_RANGE_OPTIONS.find(
+    option => option.value === monthRange
+  );
+
+  const totalOrders = RECENT_ORDERS.length;
+  const pagedOrders = RECENT_ORDERS.slice(
+    (currentPage - 1) * limit,
+    currentPage * limit
+  );
 
   return (
     <PageLayout title="Khách hàng | Trang chủ">
@@ -341,7 +440,7 @@ const Home = () => {
                 className="flex min-h-[108px] items-start gap-4 rounded-[10px] border border-[#E3EAF2] bg-white p-4 shadow-[0_2px_8px_rgba(16,42,86,0.03)]"
               >
                 <div
-                  className="flex size-[52px] shrink-0 items-center justify-center rounded-[10px]"
+                  className="flex size-[40px] 2xl:size-[52px] shrink-0 items-center justify-center rounded-[10px]"
                   style={{
                     color: item.color,
                     backgroundColor: item.bg,
@@ -350,16 +449,17 @@ const Home = () => {
                   <Icon
                     size={28}
                     variant="Bold"
+                    className='size-5 2xl:size-7'
                   />
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14px] text-[#607894]">
+                  <p className="text-[13px] 2xl:text-[14px] text-[#607894]">
                     {item.label}
                   </p>
 
                   <p
-                    className="mt-1 whitespace-nowrap text-[26px] font-bold leading-7 text-[#102A56]"
+                    className="mt-1 whitespace-nowrap text-[18px] 2xl:text-[26px] font-bold leading-7 text-[#102A56]"
                     style={{
                       color: item.valueColor,
                     }}
@@ -368,7 +468,7 @@ const Home = () => {
                   </p>
 
                   <p
-                    className="mt-2 text-[12px]"
+                    className="mt-2 text-[11px] 2xl:text-[12px]"
                     style={{
                       color:
                         item.noteColor || '#6E86A2',
@@ -384,338 +484,349 @@ const Home = () => {
 
         {/* ================= MAIN AREA ================= */}
 
-        <div className="mt-3 grid grid-cols-1 gap-3 2xl:grid-cols-[minmax(0,1fr)_285px]">
+        <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_285px]">
           {/* LEFT */}
-          <div className="min-w-0">
-            {/* CHARTS */}
+          <div className="relative min-w-0">
+            <div className="flex flex-col xl:absolute xl:inset-0">
+              {/* CHARTS */}
 
-            <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.8fr_1fr]">
-              {/* DELIVERY CHART */}
+              <div className="grid shrink-0 grid-cols-1 gap-3 xl:grid-cols-[1.8fr_1fr]">
+                {/* DELIVERY CHART */}
 
-              <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
-                    Kế hoạch giao hàng theo tháng
-                  </h2>
+                <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
+                      Kế hoạch giao hàng theo tháng
+                    </h2>
 
-                  <button
-                    type="button"
-                    className="flex h-8 items-center gap-3 rounded-md border border-[#D8E3EE] px-3 text-[13px] text-[#526E8C]"
-                  >
-                    6 tháng gần đây
-
-                    <ArrowRight2
-                      size={13}
-                      className="rotate-90"
+                    <SelectComponent
+                      options={MONTH_RANGE_OPTIONS}
+                      value={selectedMonthRange}
+                      onChange={selected =>
+                        setMonthRange(selected?.value ?? 6)
+                      }
+                      isClearable={false}
+                      isSearchable={false}
+                      placeholder="6 tháng gần đây"
+                      classParent="w-[180px] shrink-0"
+                      className="min-w-0 text-[13px]"
+                      styles={selectStyles}
                     />
-                  </button>
-                </div>
+                  </div>
 
-                {/* Legend */}
-                <div className="mt-3 flex justify-end gap-6 text-[13px] text-[#647D99]">
-                  <span className="flex items-center gap-2">
-                    <span className="size-3 rounded-full bg-[#12B76A]" />
-                    Đúng hạn
-                  </span>
+                  {/* Legend */}
+                  <div className="mt-3 flex justify-end gap-6 text-[13px] text-[#647D99]">
+                    <span className="flex items-center gap-2">
+                      <span className="size-3 rounded-full bg-[#12B76A]" />
+                      Đúng hạn
+                    </span>
 
-                  <span className="flex items-center gap-2">
-                    <span className="size-3 rounded-full bg-[#2E90FA]" />
-                    Giao sớm
-                  </span>
+                    <span className="flex items-center gap-2">
+                      <span className="size-3 rounded-full bg-[#2E90FA]" />
+                      Giao sớm
+                    </span>
 
-                  <span className="flex items-center gap-2">
-                    <span className="size-3 rounded-full bg-[#F04438]" />
-                    Trễ hạn
-                  </span>
-                </div>
+                    <span className="flex items-center gap-2">
+                      <span className="size-3 rounded-full bg-[#F04438]" />
+                      Trễ hạn
+                    </span>
+                  </div>
 
-                <div className="mt-1 h-[185px]">
-                  <ResponsiveContainer
-                    width="100%"
-                    height="100%"
-                  >
-                    <BarChart
-                      data={DELIVERY_DATA}
-                      barGap={3}
-                      margin={{
-                        top: 15,
-                        right: 5,
-                        left: -20,
-                        bottom: 0,
-                      }}
-                    >
-                      <CartesianGrid
-                        vertical={false}
-                        stroke="#EAF0F5"
-                      />
-
-                      <XAxis
-                        dataKey="month"
-                        tickLine={false}
-                        axisLine={false}
-                        tick={{
-                          fontSize: 12,
-                          fill: '#657D98',
-                        }}
-                      />
-
-                      <YAxis
-                        tickLine={false}
-                        axisLine={false}
-                        tick={{
-                          fontSize: 12,
-                          fill: '#657D98',
-                        }}
-                      />
-
-                      <Tooltip />
-
-                      <Bar
-                        dataKey="onTime"
-                        fill="#12B76A"
-                        maxBarSize={16}
-                      />
-
-                      <Bar
-                        dataKey="delivered"
-                        fill="#2E90FA"
-                        maxBarSize={16}
-                      />
-
-                      <Bar
-                        dataKey="late"
-                        fill="#F04438"
-                        maxBarSize={16}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </section>
-
-              {/* ORDER STATUS */}
-
-              <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-                <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
-                  Tình trạng đơn hàng
-                </h2>
-
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="relative h-[155px] w-[155px] shrink-0">
+                  <div className="mt-1 h-[185px]">
                     <ResponsiveContainer
                       width="100%"
                       height="100%"
                     >
-                      <PieChart>
-                        <Pie
-                          data={ORDER_STATUS}
-                          dataKey="value"
-                          innerRadius={48}
-                          outerRadius={70}
-                          stroke="white"
-                          strokeWidth={1}
-                        >
-                          {ORDER_STATUS.map(item => (
-                            <Cell
-                              key={item.name}
-                              fill={item.color}
-                            />
-                          ))}
-                        </Pie>
-                      </PieChart>
+                      <BarChart
+                        data={deliveryData}
+                        barGap={3}
+                        margin={{
+                          top: 15,
+                          right: 5,
+                          left: -20,
+                          bottom: 0,
+                        }}
+                      >
+                        <CartesianGrid
+                          vertical={false}
+                          stroke="#EAF0F5"
+                        />
+
+                        <XAxis
+                          dataKey="month"
+                          tickLine={false}
+                          axisLine={false}
+                          tick={{
+                            fontSize: 12,
+                            fill: '#657D98',
+                          }}
+                        />
+
+                        <YAxis
+                          tickLine={false}
+                          axisLine={false}
+                          tick={{
+                            fontSize: 12,
+                            fill: '#657D98',
+                          }}
+                        />
+
+                        <Tooltip />
+
+                        <Bar
+                          dataKey="onTime"
+                          fill="#12B76A"
+                          maxBarSize={16}
+                        />
+
+                        <Bar
+                          dataKey="delivered"
+                          fill="#2E90FA"
+                          maxBarSize={16}
+                        />
+
+                        <Bar
+                          dataKey="late"
+                          fill="#F04438"
+                          maxBarSize={16}
+                        />
+                      </BarChart>
                     </ResponsiveContainer>
+                  </div>
+                </section>
 
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <p className="text-[24px] font-bold text-[#102A56]">
-                        26
-                      </p>
+                {/* ORDER STATUS */}
 
-                      <p className="text-[12px] text-[#687F9B]">
-                        Đơn hàng
-                      </p>
+                <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+                  <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
+                    Tình trạng đơn hàng
+                  </h2>
+
+                  <div className="mt-3 flex items-center gap-3">
+                    <div className="relative h-[155px] w-[155px] shrink-0">
+                      <ResponsiveContainer
+                        width="100%"
+                        height="100%"
+                      >
+                        <PieChart>
+                          <Pie
+                            data={ORDER_STATUS}
+                            dataKey="value"
+                            innerRadius={48}
+                            outerRadius={70}
+                            stroke="white"
+                            strokeWidth={1}
+                          >
+                            {ORDER_STATUS.map(item => (
+                              <Cell
+                                key={item.name}
+                                fill={item.color}
+                              />
+                            ))}
+                          </Pie>
+                        </PieChart>
+                      </ResponsiveContainer>
+
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <p className="text-[24px] font-bold text-[#102A56]">
+                          26
+                        </p>
+
+                        <p className="text-[12px] text-[#687F9B]">
+                          Đơn hàng
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col gap-3">
+                      {ORDER_STATUS.map(item => (
+                        <div
+                          key={item.name}
+                          className="flex items-center justify-between gap-3 text-[12px]"
+                        >
+                          <span className="flex items-center gap-2 text-[#617A98]">
+                            <span
+                              className="size-2.5 rounded-full"
+                              style={{
+                                backgroundColor:
+                                  item.color,
+                              }}
+                            />
+
+                            {item.name}
+                          </span>
+
+                          <span className="whitespace-nowrap font-semibold text-[#203D66]">
+                            {item.value}
+
+                            <span className="ml-1 font-normal text-[#7890AA]">
+                              ({item.percent})
+                            </span>
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
+                </section>
+              </div>
 
-                  <div className="flex flex-1 flex-col gap-3">
-                    {ORDER_STATUS.map(item => (
-                      <div
-                        key={item.name}
-                        className="flex items-center justify-between gap-3 text-[12px]"
-                      >
-                        <span className="flex items-center gap-2 text-[#617A98]">
-                          <span
-                            className="size-2.5 rounded-full"
-                            style={{
-                              backgroundColor:
-                                item.color,
-                            }}
-                          />
+              {/* ================= RECENT ORDERS ================= */}
 
-                          {item.name}
-                        </span>
+              <section className="relative isolate mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-[#E3EAF2] bg-white">
+                <div className="flex shrink-0 items-center justify-between px-4 py-3">
+                  <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
+                    Đơn hàng gần đây
+                  </h2>
 
-                        <span className="whitespace-nowrap font-semibold text-[#203D66]">
-                          {item.value}
+                  <Link
+                    href="/customer/dashboard/my-orders"
+                    className="flex items-center gap-1 text-[13px] font-medium text-[#0875F5]"
+                  >
+                    Xem tất cả
+                    <ArrowRight2 size={13} />
+                  </Link>
+                </div>
 
-                          <span className="ml-1 font-normal text-[#7890AA]">
-                            ({item.percent})
-                          </span>
-                        </span>
+                <div className="relative z-0 min-h-0 flex-1 overflow-hidden">
+                  <Customscrollbar className="max-h-[420px] xl:h-full xl:max-h-none">
+                    <div className="w-full min-w-[1000px] px-2">
+                      <HeaderTable gridCols={11} className="py-1.5">
+                        <ColumnTable colSpan={1.5} textAlign="left">
+                          Mã đơn hàng
+                        </ColumnTable>
+
+                        <ColumnTable colSpan={1} textAlign="left">
+                          Ngày đặt
+                        </ColumnTable>
+
+                        <ColumnTable colSpan={1.5} textAlign="left">
+                          Người đặt
+                        </ColumnTable>
+
+                        <ColumnTable colSpan={1} textAlign="left">
+                          Số lượng
+                        </ColumnTable>
+
+                        <ColumnTable colSpan={1.5} textAlign="left">
+                          Ngày giao (dự kiến)
+                        </ColumnTable>
+
+                        <ColumnTable colSpan={1.5} textAlign="center">
+                          Trạng thái
+                        </ColumnTable>
+
+                        <ColumnTable colSpan={2} textAlign="left">
+                          Tiến độ
+                        </ColumnTable>
+
+                        <ColumnTable colSpan={1} textAlign="center">
+                          Thao tác
+                        </ColumnTable>
+                      </HeaderTable>
+
+                      <div className="divide-y divide-slate-200 transition-opacity">
+                        {pagedOrders.map(order => (
+                          <RowTable key={order.code} gridCols={11}>
+                            <RowItemTable colSpan={1.5} textAlign="left">
+                              <Link
+                                href="#"
+                                className="font-semibold text-[#0875F5] hover:underline"
+                              >
+                                {order.code}
+                              </Link>
+                            </RowItemTable>
+
+                            <RowItemTable
+                              colSpan={1}
+                              textAlign="left"
+                              className="whitespace-nowrap"
+                            >
+                              {order.date}
+                            </RowItemTable>
+
+                            <RowItemTable colSpan={1.5} textAlign="left">
+                              {order.customer}
+                            </RowItemTable>
+
+                            <RowItemTable colSpan={1} textAlign="left">
+                              {order.quantity}
+                            </RowItemTable>
+
+                            <RowItemTable
+                              colSpan={1.5}
+                              textAlign="left"
+                              className="whitespace-nowrap"
+                            >
+                              {order.delivery}
+                            </RowItemTable>
+
+                            <RowItemTable colSpan={1.5} textAlign="center">
+                              <span
+                                className={`inline-flex items-center justify-center whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium ${STATUS_STYLE[order.status]}`}
+                              >
+                                {order.status}
+                              </span>
+                            </RowItemTable>
+
+                            <RowItemTable colSpan={2} textAlign="left">
+                              <div className="flex min-w-[130px] items-center gap-2">
+                                <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E8EEF5]">
+                                  <div
+                                    className={`h-full rounded-full ${order.progress === 100
+                                      ? 'bg-[#12B76A]'
+                                      : 'bg-[#2E90FA]'
+                                      }`}
+                                    style={{
+                                      width: `${order.progress}%`,
+                                    }}
+                                  />
+                                </div>
+
+                                <span className="w-8 text-[11px]">
+                                  {order.progress}%
+                                </span>
+                              </div>
+                            </RowItemTable>
+
+                            <RowItemTable colSpan={1} textAlign="center">
+                              <button
+                                type="button"
+                                title="Xem chi tiết"
+                                className="group mx-auto flex size-8 items-center justify-center rounded-lg border border-transparent bg-white text-[#0875F5] transition-all ease-in-out hover:border-[#0875F5] hover:bg-[#EEF6FF]"
+                              >
+                                <Eye size={16} />
+                              </button>
+                            </RowItemTable>
+                          </RowTable>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  </Customscrollbar>
+                </div>
+
+                <div className="relative z-10 mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#E3EAF2] bg-white px-4 py-2">
+                  {totalOrders > 0 && (
+                    <ContainerPagination>
+                      <Pagination
+                        postsPerPage={limit}
+                        totalPosts={totalOrders}
+                        paginate={setCurrentPage}
+                        currentPage={currentPage}
+                      />
+                    </ContainerPagination>
+                  )}
+
+                  <DropdowLimit
+                    sLimit={setLimit}
+                    limit={limit}
+                    dataLang={{ display: 'Hiển thị' }}
+                  />
                 </div>
               </section>
-            </div>
 
-            {/* ================= RECENT ORDERS ================= */}
+              {/* ================= QUICK PRODUCTS ================= */}
 
-            <section className="mt-3 overflow-hidden rounded-[10px] border border-[#E3EAF2] bg-white">
-              <div className="flex items-center justify-between px-4 py-3">
-                <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
-                  Đơn hàng gần đây
-                </h2>
-
-                <Link
-                  href="/customer/dashboard/my-orders"
-                  className="flex items-center gap-1 text-[13px] font-medium text-[#0875F5]"
-                >
-                  Xem tất cả
-                  <ArrowRight2 size={13} />
-                </Link>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[950px] border-collapse">
-                  <thead>
-                    <tr className="bg-[#F4F8FC] text-left text-[12px] font-medium text-[#536F8E]">
-                      <th className="px-4 py-2">
-                        Mã đơn hàng
-                      </th>
-
-                      <th className="px-3 py-2">
-                        Ngày đặt
-                      </th>
-
-                      <th className="px-3 py-2">
-                        Người đặt
-                      </th>
-
-                      <th className="px-3 py-2 text-center">
-                        Số sản phẩm
-                      </th>
-
-                      <th className="px-3 py-2">
-                        Số lượng
-                      </th>
-
-                      <th className="px-3 py-2">
-                        Ngày giao (dự kiến)
-                      </th>
-
-                      <th className="px-3 py-2">
-                        Trạng thái
-                      </th>
-
-                      <th className="px-3 py-2">
-                        Tiến độ
-                      </th>
-
-                      <th className="px-3 py-2 text-center">
-                        Thao tác
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {RECENT_ORDERS.map(order => (
-                      <tr
-                        key={order.code}
-                        className="border-t border-[#EDF2F6] text-[12px] text-[#425F80] hover:bg-[#FAFCFE]"
-                      >
-                        <td className="px-4 py-2">
-                          <div className="flex items-center gap-2">
-                            <Link
-                              href="#"
-                              className="font-medium text-[#0875F5] underline"
-                            >
-                              {order.code}
-                            </Link>
-
-                            <span className="text-[18px] leading-none text-[#0875F5]">
-                              ▦
-                            </span>
-                          </div>
-                        </td>
-
-                        <td className="px-3 py-2">
-                          {order.date}
-                        </td>
-
-                        <td className="px-3 py-2">
-                          {order.customer}
-                        </td>
-
-                        <td className="px-3 py-2 text-center">
-                          {order.products}
-                        </td>
-
-                        <td className="px-3 py-2">
-                          {order.quantity}
-                        </td>
-
-                        <td className="px-3 py-2">
-                          {order.delivery}
-                        </td>
-
-                        <td className="px-3 py-2">
-                          <span
-                            className={`
-                              inline-flex whitespace-nowrap rounded-full px-3 py-1 text-[11px]
-                              ${STATUS_STYLE[order.status]}
-                            `}
-                          >
-                            {order.status}
-                          </span>
-                        </td>
-
-                        <td className="px-3 py-2">
-                          <div className="flex min-w-[130px] items-center gap-2">
-                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E8EEF5]">
-                              <div
-                                className={`h-full rounded-full ${order.progress === 100
-                                  ? 'bg-[#12B76A]'
-                                  : 'bg-[#2E90FA]'
-                                  }`}
-                                style={{
-                                  width: `${order.progress}%`,
-                                }}
-                              />
-                            </div>
-
-                            <span className="w-8 text-[11px]">
-                              {order.progress}%
-                            </span>
-                          </div>
-                        </td>
-
-                        <td className="px-3 py-2 text-center">
-                          <button
-                            type="button"
-                            className="min-w-[60px] rounded-md border border-[#D4E0EC] px-3 py-1 text-[12px] text-[#203D66] hover:border-[#0875F5]"
-                          >
-                            Xem
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            {/* ================= QUICK PRODUCTS ================= */}
-
-            <section className="mt-3 rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+              {/* <section className="mt-3 rounded-[10px] border border-[#E3EAF2] bg-white p-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
                   Sản phẩm đặt hàng nhanh
@@ -766,12 +877,13 @@ const Home = () => {
                   </div>
                 ))}
               </div>
-            </section>
+            </section> */}
+            </div>
           </div>
 
           {/* ================= RIGHT ================= */}
 
-          <aside className="grid gap-3 md:grid-cols-2 2xl:block">
+          <aside className="grid grid-cols-1 gap-3">
             {/* DEBT */}
 
             <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
@@ -803,7 +915,7 @@ const Home = () => {
                     Tổng công nợ hiện tại
                   </p>
 
-                  <p className="mt-1 text-[23px] font-bold text-[#102A56]">
+                  <p className="mt-1 text-[18px] 2xl:text-[23px] font-bold text-[#102A56]">
                     125,400,000 đ
                   </p>
                 </div>
@@ -853,7 +965,7 @@ const Home = () => {
 
             {/* ACTIVITY */}
 
-            <section className="mt-3 rounded-[10px] border border-[#E3EAF2] bg-white p-4 md:mt-0 2xl:mt-3">
+            <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-[15px] font-semibold leading-tight text-[#203D66]">
                   Hoạt động gần đây
