@@ -352,6 +352,16 @@ const PopupConfimStage = ({ dataLang, dataRight, refetch: refetchMainTable, type
     };
   };
 
+  const getItemKey = (item, type) => {
+    if (type === 'product') {
+      const poi = item?.poi_id ?? 'poi';
+      const bom = item?.bom_id ?? 'bom';
+      const pois = item?.pois_id ?? 'pois';
+      return `${poi}-${bom}-${pois}`;
+    }
+    return item?._id ?? item?.id ?? item?.item_id ?? 'default';
+  };
+
   const handleChange = ({ table, type, value, row, index }) => {
     setIsInputPending(true);
 
@@ -359,9 +369,10 @@ const PopupConfimStage = ({ dataLang, dataRight, refetch: refetchMainTable, type
       const quantityEnterClient = 'quantityEnterClient';
       const quantityError = 'quantityError';
       const checkType = [quantityEnterClient, quantityError].includes(type);
+      const targetKey = getItemKey(row, 'product');
 
       const newData = isState.dataTableProducts?.data?.items?.map(item => {
-        if (item?.poi_id === row?.poi_id) {
+        if (getItemKey(item, 'product') === targetKey) {
           if (checkType) {
             return updateSerialsGeneric(item, value, type === quantityEnterClient ? 'serial' : 'serialError');
           }
@@ -432,16 +443,6 @@ const PopupConfimStage = ({ dataLang, dataRight, refetch: refetchMainTable, type
       });
       setIsInputPending(false);
     }
-  };
-
-  const getItemKey = (item, type) => {
-    if (type === 'product') {
-      const poi = item?.poi_id ?? 'poi';
-      const bom = item?.bom_id ?? 'bom';
-      const pois = item?.pois_id ?? 'pois';
-      return `${poi}-${bom}-${pois}`;
-    }
-    return item?._id ?? item?.id ?? item?.item_id ?? 'default';
   };
 
   const handleRemove = (type, row) => {
@@ -589,9 +590,10 @@ const PopupConfimStage = ({ dataLang, dataRight, refetch: refetchMainTable, type
   const handleQuantityChange = async (value, row, type) => {
     const simulatedValue = { floatValue: value };
     const serialType = type === 'quantityEnterClient' ? 'serial' : 'serialError';
+    const targetKey = getItemKey(row, 'product');
 
     const newData = isState.dataTableProducts?.data?.items?.map(item => {
-      if (item?.poi_id === row?.poi_id) {
+      if (getItemKey(item, 'product') === targetKey) {
         return updateSerialsGeneric(item, simulatedValue, serialType);
       }
       return item;
