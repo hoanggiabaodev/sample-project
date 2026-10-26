@@ -8,7 +8,7 @@ import SelectComponent from '@/components/UI/filterComponents/selectComponent';
 import Pagination from '@/components/UI/pagination';
 import configSelectFillter from '@/configs/configSelectFillter';
 import { IMAGES } from '@/constants/images';
-import {
+import { 
   ArrowRight2, Box, ClipboardText, Clock, DocumentText, Eye, TickCircle, Truck, Wallet2
 } from 'iconsax-react';
 import Image from 'next/image';
