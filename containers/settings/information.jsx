@@ -415,6 +415,9 @@ const ListBtn_Setting = React.memo(props => {
         <Btn_Setting url='/settings/general' isActive='/settings/general'>
           Thiết lập chung
         </Btn_Setting>
+        <Btn_Setting url='/settings/cost-account' isActive='/settings/cost-account'>
+          {props.dataLang?.list_btn_seting_cost_account || 'Tài khoản chi phí'}
+        </Btn_Setting>
       </div>
     </React.Fragment>
   );

@@ -1,0 +1,292 @@
+import { BtnAction } from '@/components/UI/BtnAction';
+import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination';
+import TitlePagination from '@/components/UI/common/ContainerPagination/TitlePagination';
+import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
+import { EmptyExprired } from '@/components/UI/common/EmptyExprired';
+import { ColumnTable, HeaderTable, RowItemTable, RowTable } from '@/components/UI/common/Table';
+import { Container, ContainerBody } from '@/components/UI/common/layout';
+import DropdowLimit from '@/components/UI/dropdowLimit/dropdowLimit';
+import SearchComponent from '@/components/UI/filterComponents/searchComponent';
+import Loading from '@/components/UI/loading/loading';
+import NoData from '@/components/UI/noData/nodata';
+import Pagination from '@/components/UI/pagination';
+import { useBranchList } from '@/hooks/common/useBranch';
+import { useLimitAndTotalItems } from '@/hooks/useLimitAndTotalItems';
+import usePagination from '@/hooks/usePagination';
+import useStatusExprired from '@/hooks/useStatusExprired';
+import { ArrowDown2 as IconDown, Minus as IconMinus } from 'iconsax-react';
+import { debounce } from 'lodash';
+import Head from 'next/head';
+import { useRouter } from 'next/router';
+import React, { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import PopupCategory from './components/popupCategory';
+import { useCategoryList } from './hooks/useCategory';
+import { ListBtn_Setting } from './information';
+
+const CostAccount = props => {
+  const dataLang = props.dataLang;
+
+  const router = useRouter();
+
+  const statusExprired = useStatusExprired();
+
+  const { paginate } = usePagination();
+
+  const [keySearch, sKeySearch] = useState('');
+
+  const { refetch: refetchBranch } = useBranchList();
+
+  const { limit, updateLimit: sLimit } = useLimitAndTotalItems();
+
+  const url = '/api_web/Api_cost/cost/?csrf_protection=true';
+
+  const { data, isFetching, refetch } = useCategoryList(url, { search: keySearch, limit: limit, page: router.query?.page || 1 });
+
+  const _HandleOnChangeKeySearch = debounce(({ target: { value } }) => {
+    sKeySearch(value);
+    router.replace({
+      pathname: '/settings/cost-account',
+      query: { tab: router.query?.tab },
+    });
+  }, 500);
+
+  const dataSetting = useSelector(state => state.setings);
+
+  return (
+    <React.Fragment>
+      <Head>
+        <title>{dataLang?.expense_costs || 'Tài khoản chi phí'}</title>
+      </Head>
+      <Container>
+        {statusExprired ? (
+          <EmptyExprired />
+        ) : (
+          <div className='flex space-x-1 mt-4 3xl:text-sm 2xl:text-[11px] xl:text-[10px] lg:text-[10px]'>
+            <h6 className='text-[#141522]/40'>{dataLang?.branch_seting || 'branch_seting'}</h6>
+            <span className='text-[#141522]/40'>/</span>
+            <h6>{dataLang?.expense_costs || 'Tài khoản chi phí'}</h6>
+          </div>
+        )}
+        <div className='grid grid-cols-9 gap-5 h-[99%]'>
+          <div className='col-span-2 sticky '>
+            <div className='h-fit p-5 rounded bg-[#E2F0FE] space-y-3 mb-3'>
+              <ListBtn_Setting dataLang={dataLang} />
+            </div>
+            <p className='w-full text-center text-[#667085] font-normal text-sm'>Phiên bản V{dataSetting?.versions}</p>
+          </div>
+          <ContainerBody>
+            <div className='space-y-3 h-[96%] overflow-hidden'>
+              <div className='flex items-center justify-between  mt-1 mr-2'>
+                <h2 className=' 2xl:text-lg text-base text-[#52575E] capitalize'>{dataLang?.expense_costs || 'Tài khoản chi phí'}</h2>
+                <div className='flex justify-end items-center gap-2'>
+                  <PopupCategory
+                    onRefresh={refetch.bind(this)}
+                    dataLang={dataLang}
+                    className='responsive-text-sm xl:px-5 px-3 xl:py-2.5 py-1.5 bg-blue-fmrp text-white rounded-lg btn-animation hover:scale-105'
+                  />
+                </div>
+              </div>
+              <div className='h-[93%] flex flex-col gap-2'>
+                <div className='bg-slate-100 w-full rounded flex items-center justify-between xl:p-3 p-2'>
+                  <SearchComponent alwaysOpen dataLang={dataLang} onChange={_HandleOnChangeKeySearch.bind(this)} />
+                  <div className=''>
+                    <DropdowLimit sLimit={sLimit} limit={limit} dataLang={dataLang} />
+                  </div>
+                </div>
+                <Customscrollbar className='flex-1 min-h-0 pb-10'>
+                  <div className={`w-full`}>
+                    <HeaderTable gridCols={11}>
+                      <ColumnTable colSpan={1} textAlign={'center'}>
+                        {'#'}
+                      </ColumnTable>
+                      <ColumnTable colSpan={3} textAlign={'left'}>
+                        {dataLang?.expense_code || 'expense_code'}
+                      </ColumnTable>
+                      <ColumnTable colSpan={2} textAlign={'left'}>
+                        {dataLang?.expense_name || 'expense_name'}
+                      </ColumnTable>
+                      <ColumnTable colSpan={2} textAlign={'center'}>
+                        {dataLang?.expense_grant || 'expense_grant'}
+                      </ColumnTable>
+                      {/* <ColumnTable colSpan={2} textAlign={'left'}>
+                        {dataLang?.expense_branch || 'expense_branch'}
+                      </ColumnTable> */}
+                      <ColumnTable colSpan={2} textAlign={'left'}>
+                        {dataLang?.note || 'Ghi chú'}
+                      </ColumnTable>
+                      <ColumnTable colSpan={1} textAlign={'center'}>
+                        {dataLang?.branch_popup_properties}
+                      </ColumnTable>
+                    </HeaderTable>
+                    {isFetching ? (
+                      <Loading className='h-80' color='#0f4f9e' />
+                    ) : (
+                      <React.Fragment>
+                        {data?.rResult?.length == 0 && <NoData />}
+                        <div className='divide-y divide-slate-200 min:h-[400px] h-[100%] max:h-[600px]'>
+                          {data?.rResult?.map(e => (
+                            <Items
+                              onRefresh={refetch.bind(this)}
+                              onRefreshOpt={refetchBranch.bind(this)}
+                              dataLang={dataLang}
+                              key={e.id}
+                              data={e}
+                            />
+                          ))}
+                        </div>
+                      </React.Fragment>
+                    )}
+                  </div>
+                </Customscrollbar>
+              </div>
+            </div>
+            {data?.rResult?.length != 0 && (
+              <ContainerPagination>
+                <TitlePagination dataLang={dataLang} totalItems={data?.output?.iTotalDisplayRecords} />
+                <Pagination postsPerPage={limit} totalPosts={Number(data?.output?.iTotalDisplayRecords)} paginate={paginate} currentPage={router.query?.page || 1} />
+              </ContainerPagination>
+            )}
+          </ContainerBody>
+        </div>
+      </Container>
+    </React.Fragment>
+  );
+};
+
+const Items = React.memo(props => {
+  const [hasChild, sHasChild] = useState(false);
+
+  const _ToggleHasChild = () => sHasChild(!hasChild);
+
+  useEffect(() => {
+    sHasChild(false);
+  }, [props.data?.children?.length]);
+
+  return (
+    <div key={props.data?.id}>
+      <RowTable gridCols={11}>
+        <RowItemTable colSpan={1} className='flex justify-center'>
+          <button
+            disabled={props.data?.children?.length > 0 ? false : true}
+            onClick={_ToggleHasChild.bind(this)}
+            className={`${hasChild ? 'bg-red-600' : 'bg-green-600 disabled:bg-slate-300'
+              } hover:opacity-80 hover:disabled:opacity-100 transition relative flex flex-col justify-center items-center h-5 w-5 rounded-full text-white outline-none`}
+          >
+            <IconMinus size={16} />
+            <IconMinus size={16} className={`${hasChild ? '' : 'rotate-90'} transition absolute`} />
+          </button>
+        </RowItemTable>
+        <RowItemTable colSpan={3}>{props.data?.code}</RowItemTable>
+        <RowItemTable colSpan={2}>{props.data?.name}</RowItemTable>
+        <RowItemTable colSpan={2} textAlign={'center'}>
+          {props.data?.level}
+        </RowItemTable>
+        {/* <RowItemTable colSpan={2} className='flex flex-wrap gap-1 items-center content-center'>
+          {props.data?.branch?.map(e => (
+            <TagBranch key={e?.id.toString()} className='w-fit h-fit'>
+              {e?.name}
+            </TagBranch>
+          ))}
+        </RowItemTable> */}
+        <RowItemTable colSpan={2} className='flex flex-wrap gap-1 items-center content-center'>
+          {props?.data?.note}
+        </RowItemTable>
+        <RowItemTable colSpan={1} className='flex justify-center items-center gap-1 mx-auto'>
+          <PopupCategory onRefresh={props.onRefresh} onRefreshOpt={props.onRefreshOpt} dataLang={props.dataLang} data={props.data} dataOption={props.dataOption} />
+          <BtnAction onRefresh={props.onRefresh} onRefreshGroup={props.onRefreshOpt} dataLang={props.dataLang} id={props.data?.id} type={'costs'} />
+        </RowItemTable>
+      </RowTable>
+      {hasChild && (
+        <div className='bg-slate-50/50'>
+          {props.data?.children?.map(e => (
+            <ItemsChild
+              onRefresh={props.onRefresh}
+              onRefreshOpt={props.onRefreshOpt}
+              dataLang={props.dataLang}
+              key={e.id}
+              data={e}
+              grandchild='0'
+              children={e?.children?.map(e => (
+                <ItemsChild
+                  onRefresh={props.onRefresh}
+                  onRefreshOpt={props.onRefreshOpt}
+                  dataLang={props.dataLang}
+                  key={e.id}
+                  data={e}
+                  grandchild='1'
+                  children={e?.children?.map(e => (
+                    <ItemsChild onRefresh={props.onRefresh} onRefreshOpt={props.onRefreshOpt} dataLang={props.dataLang} key={e.id} data={e} grandchild='2' />
+                  ))}
+                />
+              ))}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});
+
+const ItemsChild = React.memo(props => {
+  // Chuẩn hóa level từ DB (1,2,3,4) về UI (0,1,2,3)
+  const uiLevel = Math.max(0, Number(props.data?.level ?? 1) - 1);
+
+  return (
+    <React.Fragment key={props.data?.id}>
+      <RowTable gridCols={11}>
+        {uiLevel === 3 && (
+          <RowItemTable colSpan={1} className='h-full flex justify-center items-center pl-24'>
+            <IconDown className='rotate-45' />
+          </RowItemTable>
+        )}
+        {uiLevel === 2 && (
+          <RowItemTable colSpan={1} className=' h-full flex justify-center items-center pl-12'>
+            <IconDown className='rotate-45' />
+            <IconMinus className='mt-1.5' />
+            <IconMinus className='mt-1.5' />
+          </RowItemTable>
+        )}
+        {uiLevel === 1 && (
+          <RowItemTable colSpan={1} className='h-full flex justify-center items-center '>
+            <IconDown className='rotate-45' />
+            <IconMinus className='mt-1.5' />
+            <IconMinus className='mt-1.5' />
+            <IconMinus className='mt-1.5' />
+            <IconMinus className='mt-1.5' />
+          </RowItemTable>
+        )}
+        <RowItemTable colSpan={3}>{props.data?.code}</RowItemTable>
+        <RowItemTable colSpan={2} className={'truncate'} textAlign={'left'}>
+          {props.data?.name}
+        </RowItemTable>
+        <RowItemTable
+          colSpan={2}
+          className='truncate'
+          textAlign='center'
+        >
+          <span className='text-neutral-02 font-semibold'>
+            {props.data?.level}
+          </span>
+        </RowItemTable>
+        {/* <RowItemTable colSpan={2} className='flex flex-wrap gap-1 items-center content-center'>
+          {props.data?.branch?.map(e => (
+            <TagBranch key={e?.id.toString()} className='w-fit h-fit'>
+              {e?.name}
+            </TagBranch>
+          ))}
+        </RowItemTable> */}
+        <RowItemTable colSpan={2} className='flex flex-wrap gap-1 items-center content-center'>
+          {props?.data?.note}
+        </RowItemTable>
+        <RowItemTable colSpan={1} className='flex justify-center gap-1 items-center mx-auto'>
+          <PopupCategory onRefresh={props.onRefresh} dataLang={props.dataLang} data={props.data} />
+          <BtnAction onRefresh={props.onRefresh} onRefreshGroup={props.onRefreshOpt} dataLang={props.dataLang} id={props.data?.id} type={'costs'} />
+        </RowItemTable>
+      </RowTable>
+      {props.children}
+    </React.Fragment>
+  );
+});
+
+export default CostAccount;
