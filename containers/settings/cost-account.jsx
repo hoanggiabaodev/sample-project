@@ -96,14 +96,14 @@ const CostAccount = props => {
                 </div>
                 <Customscrollbar className='flex-1 min-h-0 pb-10'>
                   <div className={`w-full`}>
-                    <HeaderTable gridCols={11}>
+                    <HeaderTable gridCols={13}>
                       <ColumnTable colSpan={1} textAlign={'center'}>
                         {'#'}
                       </ColumnTable>
                       <ColumnTable colSpan={3} textAlign={'left'}>
                         {dataLang?.expense_code || 'expense_code'}
                       </ColumnTable>
-                      <ColumnTable colSpan={2} textAlign={'left'}>
+                      <ColumnTable colSpan={4} textAlign={'left'}>
                         {dataLang?.expense_name || 'expense_name'}
                       </ColumnTable>
                       <ColumnTable colSpan={2} textAlign={'center'}>
@@ -165,7 +165,7 @@ const Items = React.memo(props => {
 
   return (
     <div key={props.data?.id}>
-      <RowTable gridCols={11}>
+      <RowTable gridCols={13}>
         <RowItemTable colSpan={1} className='flex justify-center'>
           <button
             disabled={props.data?.children?.length > 0 ? false : true}
@@ -178,7 +178,7 @@ const Items = React.memo(props => {
           </button>
         </RowItemTable>
         <RowItemTable colSpan={3}>{props.data?.code}</RowItemTable>
-        <RowItemTable colSpan={2}>{props.data?.name}</RowItemTable>
+        <RowItemTable colSpan={4}>{props.data?.name}</RowItemTable>
         <RowItemTable colSpan={2} textAlign={'center'}>
           {props.data?.level}
         </RowItemTable>
@@ -234,7 +234,7 @@ const ItemsChild = React.memo(props => {
 
   return (
     <React.Fragment key={props.data?.id}>
-      <RowTable gridCols={11}>
+      <RowTable gridCols={13}>
         {uiLevel === 3 && (
           <RowItemTable colSpan={1} className='h-full flex justify-center items-center pl-24'>
             <IconDown className='rotate-45' />
@@ -257,7 +257,7 @@ const ItemsChild = React.memo(props => {
           </RowItemTable>
         )}
         <RowItemTable colSpan={3}>{props.data?.code}</RowItemTable>
-        <RowItemTable colSpan={2} className={'truncate'} textAlign={'left'}>
+        <RowItemTable colSpan={4} className={'truncate'} textAlign={'left'}>
           {props.data?.name}
         </RowItemTable>
         <RowItemTable

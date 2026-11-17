@@ -33,8 +33,9 @@ export const Dropdown = props => {
     if (!path || path === '#') return '';
     const pathWithoutQuery = path.split('?')[0];
     const segments = pathWithoutQuery.split('/').filter(s => s.length > 0);
-    // Lấy tất cả segments trừ segment cuối cùng
-    if (segments.length <= 1) return pathWithoutQuery;
+    // Chỉ gộp nhóm khi có ít nhất 3 segments (vd: /report-statistical/sales-report/dashboard)
+    // Các trang cấp 2 như /report-statistical/business-results phải giữ nguyên path
+    if (segments.length <= 2) return pathWithoutQuery;
     return '/' + segments.slice(0, -1).join('/');
   };
 

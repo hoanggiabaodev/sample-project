@@ -1,14 +1,14 @@
 import apiDashboard from '@/Api/apiDashboard/apiDashboard';
+import { IMAGES } from '@/constants/images';
 import { WARNING_STATUS_ROLE_ADMIN } from '@/constants/warningStatus/warningStatus';
 import { useGetUpgradePackage } from '@/hooks/useAuth';
 import useSetingServer from '@/hooks/useConfigNumber';
 import { useGetCheckNotiRead } from '@/hooks/useNotifications';
-import useToast from '@/hooks/useToast';
 import useSettingExpiration from '@/hooks/useSettingExpiration';
+import useToast from '@/hooks/useToast';
 import { getColorByParam } from '@/utils/helpers/radomcolor';
 import { CookieCore } from '@/utils/lib/cookie';
 import { Lexend_Deca } from '@next/font/google';
-import { motion } from 'framer-motion';
 import { ArrowUp } from 'iconsax-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -18,14 +18,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Tooltip } from 'react-tippy';
 import 'react-tippy/dist/tippy.css';
 import Popup from 'reactjs-popup';
-import PopupFeelsCustomer from '../common/popup/PopupFeelsCustomer';
-import PopupQRCodeHeader from '../common/popup/PopupQRCodeHeader';
-import { ChatIcon, PasswordIcon, SignOutIcon, SparkleIcon, SparkleOutlineIcon, UserCircleIcon } from '../icons';
+import { PasswordIcon, SignOutIcon, SparkleIcon, SparkleOutlineIcon, UserCircleIcon } from '../icons';
 import AvatarText from '../UI/common/user/AvatarText';
 import { Dropdown } from '../UI/dropdown';
-import DropdownThongBao from '../UI/notificationDropdown';
 import PopupUpgradeProfessional from '../UI/popup/PopupUpgradeProfessional';
-import { IMAGES } from '@/constants/images';
 
 const IMAGE_APPLICATION = '/application/application.gif';
 
@@ -218,7 +214,6 @@ const Header = () => {
           // title: "Mua hàng",
           // img: "/icon/header/muanhap/mua.png",
           items: [
-            
             {
               viewOwn: auth?.purchase_order?.is_view_own,
               view: auth?.purchase_order?.is_view,
@@ -310,7 +305,6 @@ const Header = () => {
         },
       ],
     },
-   
     {
       // title: "Sản xuất & QC",
       sub: [
@@ -526,6 +520,18 @@ const Header = () => {
               view: !!Number(auth?.diary_of_revenue_and_expenditure?.is_view) || !!Number(auth?.aggregate_fund_balance?.is_view) || !!Number(auth?.report_financial?.is_view),
               name: 'Báo cáo quỹ',
               link: fundBalanceDefaultLink,
+            },
+            {
+              viewOwn: 1,
+              view: 1,
+              name: 'Báo cáo kết quả hoạt động kinh doanh',
+              link: '/report-statistical/business-results',
+            },
+            {
+              viewOwn: 1,
+              view: 1,
+              name: 'Bảng cân đối kế toán',
+              link: '/report-statistical/balance-sheet',
             },
           ],
         },

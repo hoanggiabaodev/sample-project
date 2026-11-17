@@ -187,6 +187,22 @@ export const getNavbarDataByPath = (path, auth) => {
     ];
   }
 
+  // Báo cáo tài chính
+  if (path.startsWith('/report-statistical/business-results') || path.startsWith('/report-statistical/balance-sheet')) {
+    return [
+      {
+        name: 'Báo cáo kết quả hoạt động kinh doanh',
+        path: '/report-statistical/business-results',
+        disabled: false,
+      },
+      {
+        name: 'Bảng cân đối kế toán',
+        path: '/report-statistical/balance-sheet',
+        disabled: false,
+      },
+    ];
+  }
+
   return null;
 };
 
