@@ -23,8 +23,14 @@ const BalanceSheet = () => {
   const [selectedQuarter, setSelectedQuarter] = useState(CURRENT_QUARTER); // '1'..'4'
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH); // '1'..'12'
 
-  // Tiêu đề phụ hiển thị kỳ báo cáo
+  // Tiêu đề phụ hiển thị kỳ báo cáo:
+  // - Theo tháng: Năm 2026, tháng 11
+  // - Theo quý: Năm 2026, quý III
+  // - Theo năm: Năm 2026
   const periodLabel = useMemo(() => {
+    if (periodType === 'year') {
+      return `Năm ${selectedYear}`;
+    }
     if (periodType === 'quarter') {
       const quarterRomanMap = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV' };
       const roman = quarterRomanMap[selectedQuarter] || selectedQuarter;

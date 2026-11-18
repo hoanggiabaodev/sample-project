@@ -60,8 +60,9 @@ export const BusinessResultsTable = ({
           {/* Radio Theo quý */}
           <label className='flex items-center gap-2 cursor-pointer select-none'>
             <div
-              className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${periodType === 'quarter' ? 'border-blue-fmrp' : 'border-[#D0D5DD] bg-white'
-                }`}
+              className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
+                periodType === 'quarter' ? 'border-blue-fmrp' : 'border-[#D0D5DD] bg-white'
+              }`}
             >
               {periodType === 'quarter' && <div className='w-2 h-2 rounded-full bg-blue-fmrp' />}
             </div>
@@ -74,6 +75,28 @@ export const BusinessResultsTable = ({
               value='quarter'
               checked={periodType === 'quarter'}
               onChange={() => setPeriodType('quarter')}
+              className='hidden'
+            />
+          </label>
+
+          {/* Radio Theo năm */}
+          <label className='flex items-center gap-2 cursor-pointer select-none'>
+            <div
+              className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
+                periodType === 'year' ? 'border-blue-fmrp' : 'border-[#D0D5DD] bg-white'
+              }`}
+            >
+              {periodType === 'year' && <div className='w-2 h-2 rounded-full bg-blue-fmrp' />}
+            </div>
+            <span className='text-[13px] 2xl:text-[14px] font-medium text-[#171717] whitespace-nowrap'>
+              Theo năm
+            </span>
+            <input
+              type='radio'
+              name='periodType'
+              value='year'
+              checked={periodType === 'year'}
+              onChange={() => setPeriodType('year')}
               className='hidden'
             />
           </label>
@@ -95,22 +118,27 @@ export const BusinessResultsTable = ({
             className='w-[105px]'
           />
 
-          {/* Divider */}
-          <div className='h-4 w-[1px] bg-[#D9DFE7]' />
+          {/* Chỉ hiển thị dropdown Tháng hoặc Quý khi không chọn Theo năm */}
+          {periodType !== 'year' && (
+            <>
+              {/* Divider */}
+              <div className='h-4 w-[1px] bg-[#D9DFE7]' />
 
-          {/* Label Tháng / Quý */}
-          <span className='text-[13px] 2xl:text-[14px] font-medium text-[#171717] whitespace-nowrap'>
-            {periodType === 'month' ? 'Tháng' : 'Quý'}
-          </span>
+              {/* Label Tháng / Quý */}
+              <span className='text-[13px] 2xl:text-[14px] font-medium text-[#171717] whitespace-nowrap'>
+                {periodType === 'month' ? 'Tháng' : 'Quý'}
+              </span>
 
-          {/* Dropdown Tháng hoặc Quý */}
-          <CustomFilterDropdown
-            options={periodType === 'month' ? MONTH_OPTIONS : QUARTER_OPTIONS}
-            value={periodType === 'month' ? selectedMonth : selectedQuarter}
-            onChange={periodType === 'month' ? setSelectedMonth : setSelectedQuarter}
-            icon={<CalendarIcon className='size-3.5 text-[#667085]' />}
-            className={periodType === 'month' ? 'w-[130px]' : 'w-[115px]'}
-          />
+              {/* Dropdown Tháng hoặc Quý */}
+              <CustomFilterDropdown
+                options={periodType === 'month' ? MONTH_OPTIONS : QUARTER_OPTIONS}
+                value={periodType === 'month' ? selectedMonth : selectedQuarter}
+                onChange={periodType === 'month' ? setSelectedMonth : setSelectedQuarter}
+                icon={<CalendarIcon className='size-3.5 text-[#667085]' />}
+                className={periodType === 'month' ? 'w-[130px]' : 'w-[115px]'}
+              />
+            </>
+          )}
         </div>
 
         {/* NỘI DUNG: LOGO LOADING VIỆT HƯNG KHI TẢI / BẢNG DỮ LIỆU */}

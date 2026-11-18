@@ -39,7 +39,7 @@ export const calculatePeriodDates = (
   compareMode = 'consecutive'
 ) => {
   const y = parseInt(year, 10) || new Date().getFullYear();
-  const filterType = periodType === 'quarter' ? 'quarter' : 'month';
+  const filterType = periodType === 'year' ? 'year' : periodType === 'quarter' ? 'quarter' : 'month';
   const m = parseInt(monthStr, 10) || 1;
   const q = parseInt(quarterStr, 10) || 1;
 
@@ -48,7 +48,15 @@ export const calculatePeriodDates = (
   let prevFromDate = '';
   let prevToDate = '';
 
-  if (filterType === 'month') {
+  if (filterType === 'year') {
+    // Kỳ này: từ đầu năm đến cuối năm
+    fromDate = `${y}-01-01`;
+    toDate = `${y}-12-31`;
+
+    // Kỳ trước: năm trước
+    prevFromDate = `${y - 1}-01-01`;
+    prevToDate = `${y - 1}-12-31`;
+  } else if (filterType === 'month') {
     // Kỳ này: ngày 01 đến ngày cuối tháng
     fromDate = `${y}-${pad(m)}-01`;
     const lastDay = new Date(y, m, 0).getDate();
