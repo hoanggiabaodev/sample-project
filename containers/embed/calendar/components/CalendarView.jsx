@@ -7,7 +7,7 @@ const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const pad = value => String(value).padStart(2, '0');
 const toDateKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-export const CalendarView = ({
+export const CalendarView = ({ 
   selectedDate,
   setSelectedDate,
   selectedDateKey,
