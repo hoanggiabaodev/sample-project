@@ -273,9 +273,9 @@ export const CalendarView = ({
                     </div>
 
                     {/* Hàng 3: Ghi chú (None) & Thời gian kết thúc */}
-                    <div className='mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[#6B7280] leading-tight min-w-0'>
+                    <div className='mt-0.5 flex items-center justify-between gap-2 text-[12px] text-[#6B7280] leading-tight min-w-0'>
                       <span className='truncate min-w-0 flex-1'>{task.note || '(None)'}</span>
-                      <div className='flex items-center gap-1 text-[#4B5563] text-[10.5px] sm:text-[11px] shrink-0 whitespace-nowrap'>
+                      <div className='flex items-center gap-1 text-[#4B5563] shrink-0 whitespace-nowrap'>
                         <svg
                           className='size-3.5 text-[#4B5563]'
                           viewBox='0 0 24 24'
