@@ -527,12 +527,12 @@ const Header = () => {
               name: 'Báo cáo KQKD',
               link: '/report-statistical/business-results',
             },
-            // {
-            //   viewOwn: 1,
-            //   view: 1,
-            //   name: 'Bảng cân đối kế toán',
-            //   link: '/report-statistical/balance-sheet',
-            // },
+            {
+              viewOwn: 1,
+              view: 1,
+              name: 'Bảng cân đối kế toán',
+              link: '/report-statistical/balance-sheet',
+            },
           ],
         },
       ],
