@@ -125,6 +125,10 @@ function CustomerPortal({ Component, pageProps }) {
 function MainPage({ Component, pageProps }) {
     const router = useRouter();
 
+    if (router.pathname === '/embed' || router.pathname.startsWith('/embed/')) {
+        return <Component {...pageProps} />;
+    }
+
     if (router.pathname === '/customer/login' || router.pathname.startsWith('/customer/')) {
         return <CustomerPortal Component={Component} pageProps={pageProps} />;
     }
