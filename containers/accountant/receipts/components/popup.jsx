@@ -46,6 +46,12 @@ const inistialError = {
     errSotien: false,
 };
 
+export const RECEIPT_TYPE_OPTIONS = [
+    { label: "Thu đơn hàng", value: "order" },
+    { label: "Thu nhập khác", value: "other" },
+    { label: "Thu tài chính", value: "finance" },
+];
+
 const inistialValue = {
     date: new Date(),
     code: null,
@@ -58,7 +64,8 @@ const inistialValue = {
     price: null,
     method: null,
     note: null,
-    searchListTypeofDoc: ""
+    searchListTypeofDoc: "",
+    receiptType: RECEIPT_TYPE_OPTIONS[0],
 };
 
 const Popup_dspt = (props) => {
@@ -208,6 +215,12 @@ const Popup_dspt = (props) => {
                 price: +result?.total,
                 method: { label: result?.payment_mode_name, value: result?.payment_mode_id },
                 note: result?.note,
+                receiptType: RECEIPT_TYPE_OPTIONS.find(opt => 
+                    opt.value === (result?.receipt_order ?? result?.receipt_type ?? result?.receipt_type_id ?? result?.type_receipt) ||
+                    (result?.receipt_type == 1 && opt.value === "order") ||
+                    (result?.receipt_type == 2 && opt.value === "other") ||
+                    (result?.receipt_type == 3 && opt.value === "finance")
+                ) || RECEIPT_TYPE_OPTIONS[0],
             });
 
             // Đồng bộ giá trị float hiện tại để khi chưa chỉnh sửa vẫn gửi đúng tổng tiền
@@ -253,6 +266,9 @@ const Popup_dspt = (props) => {
         };
 
         switch (type) {
+            case "receiptType":
+                updateListValue({ receiptType: value });
+                break;
             case "date":
                 updateListValue({ date: value });
                 break;
@@ -494,6 +510,8 @@ console.log(currentFloatValue)
         // Gửi tổng tiền theo giá trị hiển thị (price)
         formData.append("total", listValue.price);
         formData.append("payment_modes", listValue.method?.value);
+        formData.append("receipt_order", listValue.receiptType?.value ? listValue.receiptType.value : "order");
+        formData.append("receipt_type", listValue.receiptType?.value ? listValue.receiptType.value : "order");
 
         if (listValue.object?.value == "other") {
             formData.append("objects_text", listValue.listObject?.value);
@@ -931,6 +949,23 @@ console.log(currentFloatValue)
                                         {props.dataLang?.payment_errAmount || "payment_errAmount"}
                                     </label>
                                 )}
+                            </div>
+
+                            <div className="col-span-4">
+                                <label className="block text-[#344054] font-medium text-sm mb-1.5">
+                                    {props.dataLang?.receipt_type || "Loại phiếu thu"}
+                                </label>
+                                <SelectCore
+                                    placeholder={props.dataLang?.receipt_type || "Loại phiếu thu"}
+                                    options={RECEIPT_TYPE_OPTIONS}
+                                    onChange={_HandleChangeInput.bind(this, "receiptType")}
+                                    value={listValue.receiptType}
+                                    closeMenuOnSelect={true}
+                                    {...configSelectPopup}
+                                    menuPortalTarget={document.body}
+                                    onMenuOpen={handleMenuOpen}
+                                    className="border-transparent placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] 2xl:text-[12px] xl:text-[13px] text-[12px] font-normal outline-none border"
+                                />
                             </div>
 
                             <div className="col-span-12">
