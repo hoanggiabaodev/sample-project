@@ -7,7 +7,7 @@ const apiAccounting = {
     const response = await axiosCustom('GET', `/api_web/Api_accounting/business_results?csrf_protection=true`, {
       params: queryParams,
     });
-    return response.data;
+    return response.data; 
   },
 
   // 2. Tổng quan KPI Kế toán
