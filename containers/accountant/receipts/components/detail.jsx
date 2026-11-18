@@ -119,6 +119,20 @@ const PopupDetail = (props) => {
                                             </TagBranch>
                                         </div>
                                     </div>
+                                    <div className="flex flex-col">
+                                        <span className="text-[12px] text-gray-500">
+                                            {props.dataLang?.receipt_type || "Loại phiếu thu"}
+                                        </span>
+                                        <span className="text-[14px] font-medium text-[#003DA0]">
+                                            {
+                                                (data?.receipt_order === "other" || data?.receipt_type == 2 || data?.receipt_type_id == 2 || data?.type_receipt == 2)
+                                                    ? "Thu nhập khác"
+                                                    : (data?.receipt_order === "finance" || data?.receipt_type == 3 || data?.receipt_type_id == 3 || data?.type_receipt == 3)
+                                                    ? "Thu tài chính"
+                                                    : "Thu đơn hàng"
+                                            }
+                                        </span>
+                                    </div>
                                 </div>
                                 <div className="border-t border-gray-100 mt-3 pt-3">
                                     <span className="text-[12px] text-gray-500 block mb-1">
