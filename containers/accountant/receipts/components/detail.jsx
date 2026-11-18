@@ -10,7 +10,7 @@ import { FORMAT_MOMENT } from "@/constants/formatDate/formatDate";
 import useSetingServer from "@/hooks/useConfigNumber";
 import { formatMoment } from "@/utils/helpers/formatMoment";
 import formatMoneyConfig from "@/utils/helpers/formatMoney";
-import { useState } from "react";
+import { useState } from "react"; 
 import { useReceiptsDetail } from "../hooks/useReceiptsDetail";
 
 const PopupDetail = (props) => {
