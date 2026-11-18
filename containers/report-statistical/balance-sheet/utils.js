@@ -2,12 +2,13 @@ import { DEFAULT_NUMBER_SETTINGS } from './constants.js';
 
 const pad = val => String(val).padStart(2, '0');
 
-// Format số theo cấu hình dấu phân cách của hệ thống, giữ dấu ngoặc cho số âm
+// Format số theo cấu hình dấu phân cách của hệ thống, giữ dấu ngoặc cho số âm, giá trị bằng 0 hiển thị là '-'
 export const formatNumber = (value, dataSeting = DEFAULT_NUMBER_SETTINGS, _d) => {
-  if (value === undefined || value === null || value === '') return '';
+  if (value === undefined || value === null || value === '') return '-';
 
   const number = Number(value);
-  if (!Number.isFinite(number)) return '0';
+  if (!Number.isFinite(number)) return '-';
+  if (number === 0) return '-';
 
   const decimals = _d ?? dataSeting?.decimals_number ?? 0;
   const fractionDigits = dataSeting?.remove_decimals_on_zero == 1 && Number.isInteger(number) ? 0 : decimals;
