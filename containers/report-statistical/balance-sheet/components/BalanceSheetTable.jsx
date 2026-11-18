@@ -153,9 +153,9 @@ export const BalanceSheetTable = ({
               <table className='w-full border-separate border-spacing-0 text-[13px] 2xl:text-[14px] text-[#171717]'>
                 {/* Tỷ lệ độ rộng cột */}
                 <colgroup>
-                  <col style={{ width: '45%' }} />
+                  <col style={{ width: '44%' }} />
                   <col style={{ width: '8%' }} />
-                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '12%' }} />
                   <col style={{ width: '18%' }} />
                   <col style={{ width: '18%' }} />
                 </colgroup>
