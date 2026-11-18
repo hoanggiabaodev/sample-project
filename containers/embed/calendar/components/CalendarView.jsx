@@ -21,11 +21,13 @@ export const CalendarView = ({
   currentDayTasks,
   onSelectTask,
   listScrollRef,
+  isLoading = false,
+  selectedStage = '',
 }) => {
   return (
     <div className='flex-1 flex flex-col min-h-0 overflow-hidden'>
       {/* PHẦN LỊCH VÀ CHÚ THÍCH CỐ ĐỊNH Ở TRÊN (STICKY AT TOP) */}
-      <div className='shrink-0 px-3 pt-3 pb-1 bg-white z-10'>
+      <div className='shrink-0 px-3 pt-1 pb-1 bg-white z-10'>
         {/* THẺ LỊCH TUẦN / THÁNG (CALENDAR CARD) */}
         <div className='bg-white rounded-[26px] pt-4 px-4 pb-3 shadow-[0_4px_22px_rgba(0,0,0,0.06)] border border-[#F1F5F9]/80 relative'>
           {/* Header của lịch: < Tháng M, YYYY > */}
@@ -198,7 +200,14 @@ export const CalendarView = ({
             {formattedHeaderDate}
           </h3>
 
-          {currentDayTasks.length > 0 ? (
+          {isLoading ? (
+            <div className='flex flex-col items-center justify-center py-14 gap-3'>
+              <div className='size-8 border-[3px] border-[#3BACEE] border-t-transparent rounded-full animate-spin' />
+              <span className='text-[13px] font-medium text-[#64748B] animate-pulse'>
+                Đang tải dữ liệu công đoạn {selectedStage}...
+              </span>
+            </div>
+          ) : currentDayTasks.length > 0 ? (
             currentDayTasks.map(task => {
               const isCompleted = task.status === 'completed';
               const isInProgress = task.status === 'in_progress';
