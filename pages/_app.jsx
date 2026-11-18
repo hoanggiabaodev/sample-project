@@ -47,6 +47,12 @@ const queryClient = new QueryClient({
 const Index = props => {
     const router = useRouter();
     const isCustomerRoute = router.pathname === '/customer/login' || router.pathname.startsWith('/customer/');
+    const isEmbedRoute =
+        router.pathname === '/embed' ||
+        router.pathname.startsWith('/embed/') ||
+        router.asPath === '/embed' ||
+        router.asPath.startsWith('/embed/') ||
+        router.asPath.startsWith('/embed?');
 
     return (
         <React.Fragment>
@@ -57,8 +63,8 @@ const Index = props => {
                 </Head>
                 <Suspense fallback={<LoadingPage />}>
                     <Provider store={store}>
-                        {isCustomerRoute ? (
-                            // Cổng khách hàng: không mount các provider/admin context của hệ thống MRP
+                        {isEmbedRoute || isCustomerRoute ? (
+                            // Trang embed / Khách hàng: không mount các provider/admin context của hệ thống MRP
                             <main className={` border-gradient ${deca.className}`}>
                                 <MainPage {...props} />
                             </main>
@@ -125,7 +131,13 @@ function CustomerPortal({ Component, pageProps }) {
 function MainPage({ Component, pageProps }) {
     const router = useRouter();
 
-    if (router.pathname === '/embed' || router.pathname.startsWith('/embed/')) {
+    if (
+        router.pathname === '/embed' ||
+        router.pathname.startsWith('/embed/') ||
+        router.asPath === '/embed' ||
+        router.asPath.startsWith('/embed/') ||
+        router.asPath.startsWith('/embed?')
+    ) {
         return <Component {...pageProps} />;
     }
 
@@ -138,6 +150,15 @@ function MainPage({ Component, pageProps }) {
 
 function AdminPage({ Component, pageProps }) {
     const router = useRouter();
+
+    if (
+        router.pathname === '/embed' ||
+        router.pathname.startsWith('/embed/') ||
+        router.asPath === '/embed' ||
+        router.asPath.startsWith('/embed/')
+    ) {
+        return <Component {...pageProps} />;
+    }
 
     const dispatch = useDispatch();
 
