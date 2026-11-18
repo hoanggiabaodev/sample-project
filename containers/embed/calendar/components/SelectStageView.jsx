@@ -46,8 +46,8 @@ export const SelectStageView = ({
 
   return (
     <div className='flex-1 flex flex-col min-h-0 bg-[#F5F8FC]'>
-      {/* 1. HEADER CHỌN CÔNG ĐOẠN */}
-      <div className='w-full h-[54px] bg-[#41B2EE] px-4 flex items-center justify-between shrink-0 shadow-xs relative'>
+      {/* 1. HEADER CHỌN CÔNG ĐOẠN (CAO 70PX) */}
+      <div className='w-full h-[70px] bg-[#41B2EE] px-4 flex items-center justify-between shrink-0 shadow-xs relative'>
         <button
           type='button'
           onClick={onBack}
@@ -67,7 +67,7 @@ export const SelectStageView = ({
           </svg>
         </button>
 
-        <h1 className='text-white text-[18px] 2xl:text-[19px] font-bold tracking-tight absolute inset-x-0 text-center pointer-events-none'>
+        <h1 className='text-white text-[19px] 2xl:text-[21px] font-bold tracking-tight absolute inset-x-0 text-center pointer-events-none'>
           Chọn Công Đoạn
         </h1>
 
@@ -153,7 +153,7 @@ export const SelectStageView = ({
 
                   {/* Tên công đoạn */}
                   <span
-                    className={`text-[13.5px] 2xl:text-[14px] text-center leading-snug ${
+                    className={`text-[14.5px] 2xl:text-[15.5px] text-center leading-snug ${
                       selected
                         ? 'font-bold text-[#3BACEE]'
                         : 'font-medium text-[#334155]'

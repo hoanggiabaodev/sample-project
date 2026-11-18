@@ -267,6 +267,7 @@ const createDefaultTasksForDate = (dateStr, stageName = 'Dập nắp lõ giữa'
       note: '(None)',
       endTime: `${dateFormatted} ${slot.end}`,
       status,
+      assignee: 'HỒ CÔNG TÚ UYÊN',
     };
   });
 };
@@ -442,61 +443,65 @@ const EmbeddedCalendar = () => {
       <div className='h-dvh w-full bg-[#F5F8FC] flex flex-col items-center text-[#1F2937] antialiased overflow-hidden'>
         <div className='w-full max-w-md bg-white h-full flex flex-col shadow-sm overflow-hidden relative'>
 
-          {/* 1. HEADER CỐ ĐỊNH PHÍA TRÊN */}
+          {/* 1. HEADER CỐ ĐỊNH PHÍA TRÊN (HEADER CAO 70PX, CHỮ TO RÕ) */}
           {!isSelectingStage && (
             activeTask ? (
               /* MÀN HÌNH CHI TIẾT (DETAIL): ĐỂ NGUYÊN NHƯ CŨ THEO ẢNH MẪU */
-              <div className='w-full bg-[#41B2EE] px-4 py-4 flex items-center justify-between shrink-0 shadow-xs z-20'>
-                <div className='flex items-center gap-2 min-w-0'>
+              <div className='w-full h-[70px] bg-[#41B2EE] px-4 flex items-center justify-between shrink-0 shadow-xs z-20'>
+                <div className='flex items-center gap-2.5 min-w-0'>
                   <button
                     type='button'
                     onClick={() => setActiveTask(null)}
                     className='text-white p-1 hover:bg-white/20 rounded-full transition-colors cursor-pointer shrink-0 -ml-1'
                     title='Quay lại lịch'
                   >
-                    <svg className='size-5' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round'>
+                    <svg className='size-6' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round'>
                       <path d='m15 18-6-6 6-6' />
                     </svg>
                   </button>
-                  <h1 className='text-white text-[19px] 2xl:text-[21px] font-bold tracking-tight truncate'>
+                  <h1 className='text-white text-[20px] 2xl:text-[22px] font-bold tracking-tight truncate'>
                     {selectedStage}
                   </h1>
                 </div>
                 <button
                   type='button'
                   onClick={() => setIsSelectingStage(true)}
-                  className='bg-white text-[#41B2EE] font-bold text-[13px] px-3.5 py-1.5 rounded-2xl shadow-sm hover:bg-white/95 active:scale-95 transition-all cursor-pointer shrink-0'
+                  className='bg-white text-[#41B2EE] font-bold text-[13.5px] px-4 py-2 rounded-2xl shadow-sm hover:bg-white/95 active:scale-95 transition-all cursor-pointer shrink-0'
                 >
                   Chọn công đoạn
                 </button>
               </div>
             ) : (
-              /* MÀN HÌNH LỊCH BÊN NGOÀI: THEO HEADER MỚI */
+              /* MÀN HÌNH LỊCH BÊN NGOÀI: THEO HEADER MỚI (CAO 70PX, CHỮ TO, MŨI TÊN ĐƠN TIÊU CHUẨN) */
               <div className='w-full shrink-0 z-20 shadow-xs'>
-                {/* Thanh màu xanh: Lịch sản xuất */}
-                <div className='w-full h-[54px] bg-[#41B2EE] px-4 flex items-center justify-center relative'>
-                  <h1 className='text-white text-[18px] 2xl:text-[19px] font-bold tracking-tight text-center'>
+                {/* Thanh màu xanh: Lịch sản xuất (cao 70px) */}
+                <div className='w-full h-[70px] bg-[#41B2EE] px-4 flex items-center justify-center relative'>
+                  <h1 className='text-white text-[22px] font-bold tracking-tight text-center'>
                     Lịch sản xuất
                   </h1>
                 </div>
 
-                {/* Thanh chọn công đoạn: Dập nắp lõ giữa ︾ */}
-                <div className='w-full bg-white px-4 pt-2.5 pb-2 flex items-center justify-between'>
+                {/* Thanh chọn công đoạn: chữ công đoạn to hơn, dùng mũi tên đơn bình thường */}
+                <div className='w-full bg-white px-4 pt-3 pb-2.5 flex items-center justify-between'>
                   <button
                     type='button'
                     onClick={() => setIsSelectingStage(true)}
-                    className='flex items-center gap-1.5 group cursor-pointer text-[#0066FF] hover:text-[#0052CC] transition-colors py-0.5'
+                    className='flex items-center gap-2 group cursor-pointer text-[#0066FF] hover:text-[#0052CC] transition-colors py-0.5'
                   >
-                    <span className='font-bold text-[16px] tracking-tight'>
+                    <span className='font-bold text-[22px] tracking-tight'>
                       {selectedStage || 'Dập nắp lõ giữa'}
                     </span>
+                    {/* Mũi tên đơn tiêu chuẩn */}
                     <svg
-                      className='size-3.5 stroke-[2.8] text-[#0066FF] group-hover:translate-y-0.5 transition-transform'
+                      className='size-4 text-[#0066FF] group-hover:translate-y-0.5 transition-transform'
                       viewBox='0 0 24 24'
                       fill='none'
                       stroke='currentColor'
+                      strokeWidth='2.6'
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
                     >
-                      <path strokeLinecap='round' strokeLinejoin='round' d='m19.5 5.25-7.5 7.5-7.5-7.5m15 6-7.5 7.5-7.5-7.5' />
+                      <polyline points='6 9 12 15 18 9' />
                     </svg>
                   </button>
                 </div>
