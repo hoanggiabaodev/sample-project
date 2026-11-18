@@ -4,6 +4,11 @@ import { CookieCore } from './utils/lib/cookie';
 export async function middleware(request, event) {
     const { pathname, origin, searchParams } = request.nextUrl;
 
+    // Bỏ qua kiểm tra đăng nhập cho các trang embed
+    if (pathname === '/embed' || pathname.startsWith('/embed/') || pathname.startsWith('/embed')) {
+        return NextResponse.next();
+    }
+
     // Nhận token từ mobile qua query param và lưu vào cookie để các request sau dùng được
     // Ví dụ: /manufacture/productions-orders-mobile?token=...&x_api_key=...
     const tokenFromUrl = searchParams?.get('token');
