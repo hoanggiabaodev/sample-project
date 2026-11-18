@@ -250,14 +250,26 @@ export const CalendarView = ({
                       <span className='truncate'>{task.orderCode}</span>
                     </div>
 
-                    {/* Hàng 2: Tên sản phẩm & Số lượng / ĐVT */}
-                    <div className='mt-1 flex items-start justify-between gap-2 min-w-0'>
+                    {/* Hàng 2: Tên sản phẩm & Số lượng / ĐVT (căn thẳng hàng ngang chuẩn baseline) */}
+                    <div className='mt-1 flex items-baseline justify-between gap-2 min-w-0'>
                       <h4 className='flex-1 min-w-0 text-[13px] sm:text-[14px] font-bold text-[#111827] uppercase tracking-tight leading-snug break-words whitespace-normal'>
                         {task.title}
                       </h4>
-                      <span className='text-[13px] sm:text-[14px] font-bold text-[#10B981] whitespace-nowrap shrink-0 pt-0.5'>
+                      <span className='text-[13px] sm:text-[14px] font-bold text-[#10B981] whitespace-nowrap shrink-0 leading-snug'>
                         {Number(task.quantity).toLocaleString('vi-VN')}/{task.unit || 'Cái'}
                       </span>
+                    </div>
+
+                    {/* Hàng 2.5: Avatar + Tên người phụ trách (theo ảnh mẫu) */}
+                    <div className='my-1.5 flex items-center'>
+                      <div className='inline-flex items-center gap-2 pl-1 pr-3 py-0.5 rounded-full bg-[#D0E9FD]'>
+                        <div className='size-[22px] rounded-full bg-[#0EBAAE] text-white flex items-center justify-center font-bold text-[11px] shrink-0 shadow-xs'>
+                          {(task.assignee || 'HỒ CÔNG TÚ UYÊN').trim().charAt(0).toUpperCase()}
+                        </div>
+                        <span className='text-[12px] font-bold text-[#1E293B] tracking-tight uppercase leading-none'>
+                          {task.assignee || 'HỒ CÔNG TÚ UYÊN'}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Hàng 3: Ghi chú (None) & Thời gian kết thúc */}

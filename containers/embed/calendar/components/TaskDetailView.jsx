@@ -51,10 +51,10 @@ export const TaskDetailView = ({
           {/* 1. Thẻ thông tin công việc trên cùng: chỉ có thẻ này theo màu của card bên ngoài */}
           <div
             className={`w-full rounded-2xl px-3.5 py-3 transition-all shadow-xs ${activeTask.status === 'completed'
-                ? 'border border-[#BBF7D0] border-l-[4px] border-l-[#22C55E] bg-[#F0FDF4]'
-                : activeTask.status === 'in_progress'
-                  ? 'border border-[#BAE6FD] border-l-[4px] border-l-[#0284C7] bg-[#F0F9FF]'
-                  : 'border border-[#FECACA] border-l-[4px] border-l-[#EF4444] bg-[#FEF2F2]'
+              ? 'border border-[#BBF7D0] border-l-[4px] border-l-[#22C55E] bg-[#F0FDF4]'
+              : activeTask.status === 'in_progress'
+                ? 'border border-[#BAE6FD] border-l-[4px] border-l-[#0284C7] bg-[#F0F9FF]'
+                : 'border border-[#FECACA] border-l-[4px] border-l-[#EF4444] bg-[#FEF2F2]'
               }`}
           >
             <div className='flex items-center gap-1.5 text-[11px] 2xl:text-[12px] font-semibold text-[#1877F2] leading-tight min-w-0'>
@@ -63,13 +63,25 @@ export const TaskDetailView = ({
               <span className='truncate'>{activeTask.orderCode}</span>
             </div>
 
-            <div className='mt-1 flex items-start justify-between gap-2 min-w-0'>
+            <div className='mt-1 flex items-baseline justify-between gap-2 min-w-0'>
               <h4 className='flex-1 min-w-0 text-[13.5px] sm:text-[14.5px] font-bold text-[#111827] uppercase tracking-tight leading-snug break-words whitespace-normal'>
                 {activeTask.title}
               </h4>
-              <span className='text-[13.5px] sm:text-[14.5px] font-bold text-[#10B981] whitespace-nowrap shrink-0 pt-0.5'>
+              <span className='text-[13.5px] sm:text-[14.5px] font-bold text-[#10B981] whitespace-nowrap shrink-0 leading-snug'>
                 {Number(activeTask.quantity).toLocaleString('vi-VN')}/{activeTask.unit || 'Cái'}
               </span>
+            </div>
+
+            {/* Avatar + Tên người phụ trách (theo ảnh mẫu) */}
+            <div className='my-2 flex items-center'>
+              <div className='inline-flex items-center gap-2 pl-1 pr-3 py-0.5 rounded-full bg-[#D0E9FD]'>
+                <div className='size-[22px] rounded-full bg-[#0EBAAE] text-white flex items-center justify-center font-bold text-[11px] shrink-0 shadow-xs'>
+                  {(activeTask.assignee || 'HỒ CÔNG TÚ UYÊN').trim().charAt(0).toUpperCase()}
+                </div>
+                <span className='text-[12px] font-bold text-[#1E293B] tracking-tight uppercase leading-none'>
+                  {activeTask.assignee || 'HỒ CÔNG TÚ UYÊN'}
+                </span>
+              </div>
             </div>
 
             <div className='mt-1 flex items-center justify-between gap-2 text-[11px] text-[#6B7280] leading-tight min-w-0'>
