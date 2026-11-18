@@ -10,7 +10,7 @@ import { getColorByParam } from '@/utils/helpers/radomcolor';
 import { CookieCore } from '@/utils/lib/cookie';
 import { Lexend_Deca } from '@next/font/google';
 import { ArrowUp } from 'iconsax-react';
-import Image from 'next/image'; 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
