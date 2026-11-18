@@ -4,4 +4,4 @@ const Page = props => {
   return <EmbeddedCalendar {...props} />;
 };
 
-export default Page;
+export default Page; 
