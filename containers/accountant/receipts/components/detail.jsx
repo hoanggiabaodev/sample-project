@@ -119,7 +119,7 @@ const PopupDetail = (props) => {
                                             </TagBranch>
                                         </div>
                                     </div>
-                                    <div className="flex flex-col">
+                                    {/* <div className="flex flex-col">
                                         <span className="text-[12px] text-gray-500">
                                             {props.dataLang?.receipt_type || "Loại phiếu thu"}
                                         </span>
@@ -132,7 +132,7 @@ const PopupDetail = (props) => {
                                                     : "Thu đơn hàng"
                                             }
                                         </span>
-                                    </div>
+                                    </div> */}
                                 </div>
                                 <div className="border-t border-gray-100 mt-3 pt-3">
                                     <span className="text-[12px] text-gray-500 block mb-1">
