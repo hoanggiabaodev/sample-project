@@ -1,5 +1,5 @@
 import apiPayments from "@/Api/apiAccountant/apiPayments";
-import { PlusIcon } from "@/components/icons";
+import { PlusIcon } from "@/components/icons"; 
 import EditIcon from "@/components/icons/common/EditIcon";
 import { Customscrollbar } from "@/components/UI/common/Customscrollbar";
 import InPutMoneyFormat from "@/components/UI/inputNumericFormat/inputMoneyFormat";
