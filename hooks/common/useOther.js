@@ -77,15 +77,31 @@ export const useCostComboboxByBranch = (params) => {
         queryFn: async () => {
             const { rResult } = await apiComons.apiCostComboboxByBranch({ params });
 
-            if (!params["filter[branch_id]"]) return []
+            if (!params["filter[branch_id]"] || !Array.isArray(rResult)) return []
 
-            return rResult.map((x) => ({
-                label: `${x.name}`,
-                value: x.id,
-                level: x.level,
-                code: x.code,
-                parent_id: x.parent_id,
-            }))
+            return rResult.map((x, idx) => {
+                const level = parseInt(x.level, 10) || 0;
+                const nextItem = rResult[idx + 1];
+                const nextLevel = nextItem ? (parseInt(nextItem.level, 10) || 0) : -1;
+
+                // Với mỗi cấp từ 1 đến level: đường kẻ dọc có tiếp tục đi xuống item phía dưới hay không
+                // Đường kẻ cấp l tiếp tục nếu item kế tiếp có level >= l
+                const lineContinues = [];
+                for (let l = 1; l <= level; l++) {
+                    lineContinues.push(nextLevel >= l);
+                }
+
+                return {
+                    label: x.code ? `${x.name} (${x.code})` : `${x.name}`,
+                    name: x.name,
+                    value: x.id,
+                    level: x.level,
+                    code: x.code,
+                    parent_id: x.parent_id,
+                    lineContinues,
+                    isLastChild: lineContinues.length > 0 ? !lineContinues[lineContinues.length - 1] : true,
+                };
+            })
         },
         // enabled: !!params["filter[branch_id]"],
         ...optionsQuery
