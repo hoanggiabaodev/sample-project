@@ -63,7 +63,7 @@ const Index = props => {
                 </Head>
                 <Suspense fallback={<LoadingPage />}>
                     <Provider store={store}>
-                        {isEmbedRoute || isCustomerRoute ? (
+                        {isCustomerRoute ? (
                             // Trang embed / Khách hàng: không mount các provider/admin context của hệ thống MRP
                             <main className={` border-gradient ${deca.className}`}>
                                 <MainPage {...props} />
@@ -131,15 +131,15 @@ function CustomerPortal({ Component, pageProps }) {
 function MainPage({ Component, pageProps }) {
     const router = useRouter();
 
-    if (
-        router.pathname === '/embed' ||
-        router.pathname.startsWith('/embed/') ||
-        router.asPath === '/embed' ||
-        router.asPath.startsWith('/embed/') ||
-        router.asPath.startsWith('/embed?')
-    ) {
-        return <Component {...pageProps} />;
-    }
+    // if (
+    //     router.pathname === '/embed' ||
+    //     router.pathname.startsWith('/embed/') ||
+    //     router.asPath === '/embed' ||
+    //     router.asPath.startsWith('/embed/') ||
+    //     router.asPath.startsWith('/embed?')
+    // ) {
+    //     return <Component {...pageProps} />;
+    // }
 
     if (router.pathname === '/customer/login' || router.pathname.startsWith('/customer/')) {
         return <CustomerPortal Component={Component} pageProps={pageProps} />;
@@ -151,14 +151,14 @@ function MainPage({ Component, pageProps }) {
 function AdminPage({ Component, pageProps }) {
     const router = useRouter();
 
-    if (
-        router.pathname === '/embed' ||
-        router.pathname.startsWith('/embed/') ||
-        router.asPath === '/embed' ||
-        router.asPath.startsWith('/embed/')
-    ) {
-        return <Component {...pageProps} />;
-    }
+    // if (
+    //     router.pathname === '/embed' ||
+    //     router.pathname.startsWith('/embed/') ||
+    //     router.asPath === '/embed' ||
+    //     router.asPath.startsWith('/embed/')
+    // ) {
+    //     return <Component {...pageProps} />;
+    // }
 
     const dispatch = useDispatch();
 
@@ -238,7 +238,11 @@ function AdminPage({ Component, pageProps }) {
     }
 
     // 3 page này code cho moblie
-    if (router.pathname == '/manufacture/productions-orders-mobile' || router.pathname == '/manufacture/production-plan-mobile' || router.pathname == '/piecework-wage/import-output-mobile') {
+    if (router.pathname == '/manufacture/productions-orders-mobile'
+        || router.pathname == '/manufacture/production-plan-mobile'
+        || router.pathname == '/piecework-wage/import-output-mobile'
+        || router.pathname == '/embed/calendar'
+    ) {
         return <Component dataLang={data} {...pageProps} />;
     }
 

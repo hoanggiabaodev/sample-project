@@ -190,11 +190,11 @@ const Index = ({ children, ...props }) => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {router.pathname == '/manufacture/productions-orders-mobile' || router.pathname == '/manufacture/production-plan-mobile' || router.pathname == '/piecework-wage/import-output-mobile' ? (
+      {router.pathname == '/manufacture/productions-orders-mobile' || router.pathname == '/manufacture/production-plan-mobile' || router.pathname == '/piecework-wage/import-output-mobile' || router.pathname == '/embed/calendar' ? (
         children
       ) : (
         <React.Fragment>
-          {router.pathname !== '/piecework-wage/import-output' && router.pathname !== '/piecework-wage/import-output-mobile' && router.pathname !== '/manufacture/production-scanning' && <Header />}
+          {router.pathname !== '/piecework-wage/import-output' && router.pathname !== '/piecework-wage/import-output-mobile' && router.pathname !== '/manufacture/production-scanning' && router.pathname !== '/embed/calendar' && <Header />}
           {children}
           {stateBoxChatAi.isShowAi && !isExpired && <ChatBubbleAI {...props} />}
           {/* {stateBoxChatAi.isShowAi} */}

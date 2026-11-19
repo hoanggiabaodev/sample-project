@@ -14,7 +14,7 @@ export async function middleware(request, event) {
     const tokenFromUrl = searchParams?.get('token');
     const apiKeyFromUrl = searchParams?.get('x_api_key') || searchParams?.get('databaseappFMRP') || searchParams?.get('api_key');
 
-    const isMobileRoute = pathname.startsWith('/manufacture/productions-orders-mobile') || pathname.startsWith('/manufacture/production-plan-mobile') || pathname.startsWith('/piecework-wage/import-output-mobile');
+    const isMobileRoute = pathname.startsWith('/manufacture/productions-orders-mobile') || pathname.startsWith('/manufacture/production-plan-mobile') || pathname.startsWith('/piecework-wage/import-output-mobile') || pathname.startsWith('/embed/calendar');
 
     // Nếu là mobile route và có token/x-api-key từ URL:
     // - Nếu cookie còn thiếu thì set cookie
@@ -74,7 +74,8 @@ export async function middleware(request, event) {
                 if (
                     pathname.startsWith('/manufacture/productions-orders-mobile') ||
                     pathname.startsWith('/manufacture/production-plan-mobile') ||
-                    pathname.startsWith('/piecework-wage/import-output-mobile')
+                    pathname.startsWith('/piecework-wage/import-output-mobile') ||
+                    pathname.startsWith('/embed/calendar')
                 ) {
                     return NextResponse.next();
                 }
@@ -83,7 +84,8 @@ export async function middleware(request, event) {
                 if (
                     pathname.startsWith('/manufacture/productions-orders-mobile') ||
                     pathname.startsWith('/manufacture/production-plan-mobile') ||
-                    pathname.startsWith('/piecework-wage/import-output-mobile')
+                    pathname.startsWith('/piecework-wage/import-output-mobile') ||
+                    pathname.startsWith('/embed/calendar')
                 ) {
                     return NextResponse.next();
                 }
@@ -94,10 +96,11 @@ export async function middleware(request, event) {
             }
         } else {
             if (
-                    pathname.startsWith('/manufacture/productions-orders-mobile') ||
-                    pathname.startsWith('/manufacture/production-plan-mobile') ||
-                    pathname.startsWith('/piecework-wage/import-output-mobile')
-                ) {
+                pathname.startsWith('/manufacture/productions-orders-mobile') ||
+                pathname.startsWith('/manufacture/production-plan-mobile') ||
+                pathname.startsWith('/piecework-wage/import-output-mobile') ||
+                pathname.startsWith('/embed/calendar')
+            ) {
                 return NextResponse.next();
             }
             CookieCore.remove("tokenFMRP");
