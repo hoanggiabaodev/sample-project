@@ -2,7 +2,7 @@ import React from "react";
 
 const SelectOptionLever = (props, meta) => {
     const { label, level = 0, code, lineContinues, isLastChild } = props || {};
-    const lvl = parseInt(level, 10) || 0;
+    const lvl = parseInt(level, 10) || 0; 
 
     // Hiển thị thêm mã chi phí trong ngoặc nếu có: ví dụ "Tài Chính Kế toán (345)"
     const displayLabel =
