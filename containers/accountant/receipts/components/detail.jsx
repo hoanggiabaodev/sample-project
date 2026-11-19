@@ -1,6 +1,5 @@
 import { Customscrollbar } from "@/components/UI/common/Customscrollbar";
 import { ColumnTablePopup, HeaderTablePopup } from "@/components/UI/common/TablePopup";
-import TagBranch from "@/components/UI/common/Tag/TagBranch";
 import { TagColorMore, TagColorOrange, TagColorRed, TagColorSky } from "@/components/UI/common/Tag/TagStatus";
 import CustomAvatar from "@/components/UI/common/user/CustomAvatar";
 import Loading from "@/components/UI/loading/loading";
@@ -21,6 +20,29 @@ const PopupDetail = (props) => {
         return formatMoneyConfig(+number, dataSeting);
     };
     const { data, isFetching } = useReceiptsDetail(open, props?.id)
+
+    const renderReceiptTypeTag = (item) => {
+        const type = item?.receipt_order ?? item?.receipt_type ?? item?.receipt_type_id ?? item?.type_receipt;
+        if (type === "other" || type == 2) {
+            return (
+                <span className="font-normal text-[13px] text-[#B45309] bg-[#FEF3C7] rounded-md py-0.5 px-2 w-fit whitespace-nowrap">
+                    {item?.receipt_order_name || item?.receipt_type_name || "Thu nhập khác"}
+                </span>
+            );
+        }
+        if (type === "finance" || type == 3) {
+            return (
+                <span className="font-normal text-[13px] text-[#7E22CE] bg-[#F3E8FF] rounded-md py-0.5 px-2 w-fit whitespace-nowrap">
+                    {item?.receipt_order_name || item?.receipt_type_name || "Thu tài chính"}
+                </span>
+            );
+        }
+        return (
+            <span className="font-normal text-[13px] text-[#1D4ED8] bg-[#DBEAFE] rounded-md py-0.5 px-2 w-fit whitespace-nowrap">
+                {item?.receipt_order_name || item?.receipt_type_name || "Thu đơn hàng"}
+            </span>
+        );
+    };
 
     return (
         <PopupCustom
@@ -112,27 +134,13 @@ const PopupDetail = (props) => {
                                         <span className="text-[14px] font-medium">{data?.object_text}</span>
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="text-[12px] text-gray-500">{"Chi nhánh"}</span>
-                                        <div className="mt-1">
-                                            <TagBranch className="w-fit">
-                                                {data?.branch_name}
-                                            </TagBranch>
-                                        </div>
-                                    </div>
-                                    {/* <div className="flex flex-col">
                                         <span className="text-[12px] text-gray-500">
                                             {props.dataLang?.receipt_type || "Loại phiếu thu"}
                                         </span>
-                                        <span className="text-[14px] font-medium text-[#003DA0]">
-                                            {
-                                                (data?.receipt_order === "other" || data?.receipt_type == 2 || data?.receipt_type_id == 2 || data?.type_receipt == 2)
-                                                    ? "Thu nhập khác"
-                                                    : (data?.receipt_order === "finance" || data?.receipt_type == 3 || data?.receipt_type_id == 3 || data?.type_receipt == 3)
-                                                    ? "Thu tài chính"
-                                                    : "Thu đơn hàng"
-                                            }
-                                        </span>
-                                    </div> */}
+                                        <div className="flex items-center mt-1">
+                                            {renderReceiptTypeTag(data)}
+                                        </div>
+                                    </div>
                                 </div>
                                 <div className="border-t border-gray-100 mt-3 pt-3">
                                     <span className="text-[12px] text-gray-500 block mb-1">

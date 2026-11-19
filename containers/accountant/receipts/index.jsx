@@ -106,7 +106,39 @@ const Receipts = (props) => {
         return Number(value) === 0
             ? "-"
             : <>{formatMoney(value)} <span className="underline">đ</span></>;
-    };  
+    };
+
+    const getReceiptTypeText = (e) => {
+        if (e?.receipt_order_name) return e.receipt_order_name;
+        if (e?.receipt_type_name) return e.receipt_type_name;
+        const type = e?.receipt_order ?? e?.receipt_type ?? e?.receipt_type_id ?? e?.type_receipt;
+        if (type === "other" || type == 2) return "Thu nhập khác";
+        if (type === "finance" || type == 3) return "Thu tài chính";
+        return "Thu đơn hàng";
+    };
+
+    const renderReceiptTypeTag = (e) => {
+        const type = e?.receipt_order ?? e?.receipt_type ?? e?.receipt_type_id ?? e?.type_receipt;
+        if (type === "other" || type == 2) {
+            return (
+                <span className="font-normal responsive-text-sm text-[#B45309] bg-[#FEF3C7] rounded-md py-0.5 px-1.5 2xl:py-1 2xl:px-2 w-fit whitespace-nowrap">
+                    {e?.receipt_order_name || e?.receipt_type_name || "Thu nhập khác"}
+                </span>
+            );
+        }
+        if (type === "finance" || type == 3) {
+            return (
+                <span className="font-normal responsive-text-sm text-[#7E22CE] bg-[#F3E8FF] rounded-md py-0.5 px-1.5 2xl:py-1 2xl:px-2 w-fit whitespace-nowrap">
+                    {e?.receipt_order_name || e?.receipt_type_name || "Thu tài chính"}
+                </span>
+            );
+        }
+        return (
+            <span className="font-normal responsive-text-sm text-[#003DA0] bg-[#EBF5FF] rounded-md py-0.5 px-1.5 2xl:py-1 2xl:px-2 w-fit whitespace-nowrap">
+                {e?.receipt_order_name || e?.receipt_type_name || "Thu đơn hàng"}
+            </span>
+        );
+    };
 
     const multiDataSet = [
         {
@@ -129,6 +161,14 @@ const Receipts = (props) => {
                 },
                 {
                     title: `${dataLang?.payment_code || "payment_code"}`,
+                    width: { wch: 40 },
+                    style: {
+                        fill: { fgColor: { rgb: "C7DFFB" } },
+                        font: { bold: true },
+                    },
+                },
+                {
+                    title: `${dataLang?.receipt_type || "Loại phiếu thu"}`,
                     width: { wch: 40 },
                     style: {
                         fill: { fgColor: { rgb: "C7DFFB" } },
@@ -192,14 +232,6 @@ const Receipts = (props) => {
                     },
                 },
                 {
-                    title: `${dataLang?.payment_branch || "payment_branch"}`,
-                    width: { wch: 40 },
-                    style: {
-                        fill: { fgColor: { rgb: "C7DFFB" } },
-                        font: { bold: true },
-                    },
-                },
-                {
                     title: `${dataLang?.payment_note || "payment_note"}`,
                     width: { wch: 40 },
                     style: {
@@ -213,6 +245,7 @@ const Receipts = (props) => {
                 { value: `${e?.id ? e.id : ""}`, style: { numFmt: "0" } },
                 { value: `${e?.date ? e?.date : ""}` },
                 { value: `${e?.code ? e?.code : ""}` },
+                { value: getReceiptTypeText(e) },
                 { value: `${e?.objects ? (dataLang[e.objects] !== undefined ? dataLang[e.objects] : "") : ""}` },
                 { value: `${e?.object_text ? e?.object_text : ""}` },
                 { value: `${e?.type_vouchers ? dataLang[e?.type_vouchers] || e?.type_vouchers : ""}` },
@@ -220,7 +253,6 @@ const Receipts = (props) => {
                 { value: `${e?.payment_mode_name ? e?.payment_mode_name : ""}` },
                 { value: `${e?.total ? formatMoney(e?.total) : ""}` },
                 { value: `${e?.staff_name ? e?.staff_name : ""}` },
-                { value: `${e?.branch_name ? e?.branch_name : ""}` },
                 { value: `${e?.note ? e?.note : ""}` },
             ]),
         },
@@ -295,61 +327,61 @@ const Receipts = (props) => {
                         <div className="w-full items-center flex justify-between gap-2">
                             <div className="flex gap-3 items-center w-full">
                                 {/* <div className="grid grid-cols-10 gap-2"> */}
-                                    <SearchComponent
-                                        dataLang={dataLang}
-                                        onChange={_HandleOnChangeKeySearch.bind(this)}
-                                        colSpan={2}
-                                    />
-                                    <DateToDateComponent
-                                        colSpan={2}
-                                        value={value.valueDate}
-                                        onChange={onChangeValue("valueDate")}
-                                    />
-                                    <SelectComponent
-                                        options={[
-                                            {
-                                                value: "",
-                                                label: dataLang?.price_quote_branch || "price_quote_branch",
-                                                isDisabled: true,
-                                            },
-                                            ...listBr,
-                                        ]}
-                                        isClearable={true}
-                                        value={value.idBranch}
-                                        onChange={onChangeValue("idBranch")}
-                                        placeholder={dataLang?.price_quote_branch || "price_quote_branch"}
-                                        colSpan={2}
-                                    />
-                                    <SelectComponent
-                                        options={[
-                                            {
-                                                value: "",
-                                                label: dataLang?.payment_TT_method || "payment_TT_method",
-                                                isDisabled: true,
-                                            },
-                                            ...listPayment,
-                                        ]}
-                                        isClearable={true}
-                                        onChange={onChangeValue("idMethod")}
-                                        value={value.idMethod}
-                                        placeholder={dataLang?.payment_TT_method || "payment_TT_method"}
-                                        colSpan={2}
-                                    />
-                                    <SelectComponent
-                                        options={[
-                                            {
-                                                value: "",
-                                                label: dataLang?.payment_ob || "payment_ob",
-                                                isDisabled: true,
-                                            },
-                                            ...dataObject,
-                                        ]}
-                                        isClearable={true}
-                                        onChange={onChangeValue("idObject")}
-                                        value={value.idObject}
-                                        placeholder={dataLang?.payment_ob || "payment_ob"}
-                                        colSpan={2}
-                                    />
+                                <SearchComponent
+                                    dataLang={dataLang}
+                                    onChange={_HandleOnChangeKeySearch.bind(this)}
+                                    colSpan={2}
+                                />
+                                <DateToDateComponent
+                                    colSpan={2}
+                                    value={value.valueDate}
+                                    onChange={onChangeValue("valueDate")}
+                                />
+                                <SelectComponent
+                                    options={[
+                                        {
+                                            value: "",
+                                            label: dataLang?.price_quote_branch || "price_quote_branch",
+                                            isDisabled: true,
+                                        },
+                                        ...listBr,
+                                    ]}
+                                    isClearable={true}
+                                    value={value.idBranch}
+                                    onChange={onChangeValue("idBranch")}
+                                    placeholder={dataLang?.price_quote_branch || "price_quote_branch"}
+                                    colSpan={2}
+                                />
+                                <SelectComponent
+                                    options={[
+                                        {
+                                            value: "",
+                                            label: dataLang?.payment_TT_method || "payment_TT_method",
+                                            isDisabled: true,
+                                        },
+                                        ...listPayment,
+                                    ]}
+                                    isClearable={true}
+                                    onChange={onChangeValue("idMethod")}
+                                    value={value.idMethod}
+                                    placeholder={dataLang?.payment_TT_method || "payment_TT_method"}
+                                    colSpan={2}
+                                />
+                                <SelectComponent
+                                    options={[
+                                        {
+                                            value: "",
+                                            label: dataLang?.payment_ob || "payment_ob",
+                                            isDisabled: true,
+                                        },
+                                        ...dataObject,
+                                    ]}
+                                    isClearable={true}
+                                    onChange={onChangeValue("idObject")}
+                                    value={value.idObject}
+                                    placeholder={dataLang?.payment_ob || "payment_ob"}
+                                    colSpan={2}
+                                />
                                 {/* </div> */}
                             </div>
                             <div className="col-span-2">
@@ -392,6 +424,9 @@ const Receipts = (props) => {
                                         {dataLang?.payment_code || "payment_code"}
                                     </ColumnTable>
                                     <ColumnTable colSpan={1} textAlign={"left"}>
+                                        {dataLang?.receipt_type || "Loại phiếu thu"}
+                                    </ColumnTable>
+                                    <ColumnTable colSpan={1} textAlign={"left"}>
                                         {dataLang?.payment_obType || "payment_obType"}
                                     </ColumnTable>
                                     <ColumnTable colSpan={1.5} textAlign={"left"}>
@@ -411,9 +446,6 @@ const Receipts = (props) => {
                                     </ColumnTable>
                                     <ColumnTable colSpan={1} textAlign={"center"}>
                                         {dataLang?.payment_creator || "payment_creator"}
-                                    </ColumnTable>
-                                    <ColumnTable colSpan={1} textAlign={"left"}>
-                                        {dataLang?.payment_branch || "payment_branch"}
                                     </ColumnTable>
                                     <ColumnTable colSpan={1.5} textAlign={"left"}>
                                         {dataLang?.payment_note || "payment_note"}
@@ -442,10 +474,13 @@ const Receipts = (props) => {
                                                         id={e?.id}
                                                     />
                                                 </RowItemTable>
+                                                <RowItemTable colSpan={1} textAlign={"left"}>
+                                                    {renderReceiptTypeTag(e)}
+                                                </RowItemTable>
                                                 <RowItemTable
                                                     colSpan={1}
                                                     textAlign={"left"}
-                                                    // className={"flex items-center justify-center"}
+                                                // className={"flex items-center justify-center"}
                                                 >
                                                     {
                                                         (e?.objects === "client" && <TagColorSky name={dataLang[e?.objects] || e?.objects} />)
@@ -459,7 +494,7 @@ const Receipts = (props) => {
                                                     {e?.object_text}
                                                 </RowItemTable>
                                                 <RowItemTable colSpan={1}>
-                                                    { dataLang[e?.type_vouchers] || e?.type_vouchers}
+                                                    {dataLang[e?.type_vouchers] || e?.type_vouchers}
                                                 </RowItemTable>
                                                 <RowItemTable colSpan={1} className="" textAlign={"left"}>
                                                     {e?.voucher?.map((code, index) => (
@@ -486,11 +521,6 @@ const Receipts = (props) => {
                                                         fullName={e?.staff_name}
                                                         profileImage={e?.profile_image}
                                                     />
-                                                </RowItemTable>
-                                                <RowItemTable colSpan={1}>
-                                                    {/* <TagBranch className="w-fit"> */}
-                                                        {e?.branch_name}
-                                                        {/* </TagBranch> */}
                                                 </RowItemTable>
                                                 <RowItemTable
                                                     colSpan={1.5}
@@ -538,7 +568,7 @@ const Receipts = (props) => {
                 total={
                     <>
                         <ContainerTotal className={"!grid-cols-26"}>
-                            <RowItemTable colSpan={7.5} className="p-2" textAlign={"right"}>
+                            <RowItemTable colSpan={8.5} className="p-2" textAlign={"right"}>
                                 {dataLang?.purchase_order_table_total_outside || "purchase_order_table_total_outside"}
                             </RowItemTable>
                             <RowItemTable colSpan={1} textAlign={"right"} className="p-2 gap-0.5 flex items-center justify-end">

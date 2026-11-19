@@ -481,77 +481,65 @@ const Popup_dspc = (props) => {
         } else if (type === "price") {
             let totalMoney = listTypeOfDocument.reduce((total, item) => total + parseFloat(item.money || 0), 0);
             const priceChange = parseFloat(value?.target.value.replace(/,/g, ""));
-            let isExceedTotal = false; // Biến flag để kiểm tra trạng thái vượt quá giá trị
+            let isExceedTotal = false;
 
             if (!isNaN(priceChange)) {
                 if (listTypeOfDocument?.length > 0 && object?.value != "other") {
                     if (priceChange > totalMoney) {
-                        // Giá nhập vượt quá tổng số tiền, trả về tổng ban đầu
                         showToat("error", `${dataLang?.payment_err_aler || "payment_err_aler"}`);
-                        isExceedTotal = true; // Đánh dấu trạng thái vượt quá giá trị
+                        isExceedTotal = true;
                     }
                 }
 
-                // Cập nhật giá trị price - đảm bảo luôn cập nhật giá trị mới
                 const newPriceValue = isExceedTotal ? totalMoney : priceChange;
-
-                // Kiểm tra xem tổng tiền mới có nhỏ hơn tổng tiền hiện tại không
-                const isTotalDecreased = currentFloatValue > 0 && newPriceValue < currentFloatValue;
-
-                // Cập nhật cả price và currentFloatValue để đảm bảo nhất quán
                 sPrice(newPriceValue);
                 setCurrentFloatValue(newPriceValue);
 
-                // Tính tổng chi phí hiện tại (trước khi cập nhật)
-                const currentTotalExpenses = option.reduce((total, item) => {
-                    return total + parseFloat(item.price || 0);
-                }, 0);
+                // Tự động đồng bộ số tiền vào dòng chi phí đầu tiên nếu chưa phân bổ nhiều chi phí
+                sOption((prevOptions) => {
+                    if (!prevOptions || prevOptions.length === 0) return prevOptions;
 
-                // Nếu đang giảm tổng tiền và tổng tiền mới nhỏ hơn tổng chi phí hiện tại
-                if (isTotalDecreased && newPriceValue < currentTotalExpenses) {
-                    showToat("error", `Tổng tiền giảm từ ${currentFloatValue.toLocaleString('en')} xuống ${newPriceValue.toLocaleString('en')}. Chi phí đầu tiên sẽ được giữ lại và các chi phí khác sẽ được đặt về 0.`, 4000);
+                    // Tổng tiền của các dòng từ dòng thứ 2 trở đi
+                    const otherExpensesTotal = prevOptions.slice(1).reduce((sum, item) => sum + parseFloat(item.price || 0), 0);
 
-                    // Cập nhật chi phí - giữ chi phí đầu tiên với tổng tiền mới
-                    // và đặt tất cả chi phí khác về 0 (không xóa chúng)
-                    sOption(prevOptions => {
-                        if (prevOptions.length <= 1) {
-                            return [{
-                                id: prevOptions[0].id,
-                                expense: prevOptions[0].expense,
-                                price: newPriceValue
-                            }];
-                        }
-
-                        // Cập nhật chi phí đầu tiên với tổng tiền mới
-                        // và đặt tất cả chi phí khác về 0
+                    // Nếu chỉ có 1 dòng HOẶC các dòng sau đều chưa nhập tiền (= 0)
+                    if (otherExpensesTotal === 0) {
                         return prevOptions.map((item, index) => {
                             if (index === 0) {
                                 return {
                                     ...item,
-                                    price: newPriceValue
-                                };
-                            } else {
-                                return {
-                                    ...item,
-                                    price: 0
+                                    price: newPriceValue,
                                 };
                             }
+                            return item;
                         });
-                    });
-                } else if (option.length > 0 && (currentTotalExpenses === 0 || option[0].price === 0)) {
-                    // Nếu chưa có chi phí nào hoặc chi phí đầu tiên là 0, cập nhật chi phí đầu tiên với giá trị mới
-                    const firstOptionId = option[0].id;
-                    const firstOptionExpense = option[0].expense;
-
-                    sOption(prevOptions => {
-                        return [{
-                            id: firstOptionId,
-                            expense: firstOptionExpense,
-                            price: newPriceValue
-                        }];
-                    });
-                }
-                // Nếu không thuộc các trường hợp trên, giữ nguyên chi phí hiện tại
+                    } else {
+                        // Nếu các dòng sau đã có tiền, dòng đầu tiên nhận phần còn lại nếu đủ
+                        if (newPriceValue >= otherExpensesTotal) {
+                            return prevOptions.map((item, index) => {
+                                if (index === 0) {
+                                    return {
+                                        ...item,
+                                        price: newPriceValue - otherExpensesTotal,
+                                    };
+                                }
+                                return item;
+                            });
+                        }
+                        return prevOptions;
+                    }
+                });
+            } else {
+                sPrice(0);
+                setCurrentFloatValue(0);
+                sOption((prevOptions) => {
+                    if (!prevOptions || prevOptions.length === 0) return prevOptions;
+                    const otherExpensesTotal = prevOptions.slice(1).reduce((sum, item) => sum + parseFloat(item.price || 0), 0);
+                    if (otherExpensesTotal === 0) {
+                        return prevOptions.map((item, index) => (index === 0 ? { ...item, price: 0 } : item));
+                    }
+                    return prevOptions;
+                });
             }
         } else if (type == "method") {
             sMethod(value);
@@ -644,8 +632,23 @@ const Popup_dspc = (props) => {
 
     const _HandleChangeInputOption = (id, type, value) => {
         var index = option.findIndex((x) => x.id === id);
+        if (index === -1) return;
+
         if (type === "expense") {
-            const hasSelectedOption = option.some((o) => o.expense === value);
+            // Khi người dùng bấm nút xóa (x) để xóa chọn loại chi phí
+            if (!value) {
+                option[index].expense = null;
+                sOption([...option]);
+                return;
+            }
+
+            const targetVal = value?.value ?? value;
+            const hasSelectedOption = option.some((o) => {
+                if (o.id === id || !o.expense) return false;
+                const optVal = o.expense?.value ?? o.expense;
+                return optVal === targetVal;
+            });
+
             if (hasSelectedOption) {
                 isShow("error", `${props?.dataLang?.payment_err_alerselected || "payment_err_alerselected"}`);
                 return; // Dừng xử lý tiếp theo nếu đã hiển thị thông báo lỗi
@@ -888,6 +891,14 @@ const Popup_dspc = (props) => {
                 )}
                 {props.children}
             </components.MenuList>
+        );
+    };
+
+    const MenuListObject = (props) => {
+        return (
+            <Customscrollbar className="max-h-[240px] rounded-lg overflow-hidden">
+                {props.children}
+            </Customscrollbar>
         );
     };
 
@@ -1311,121 +1322,6 @@ const Popup_dspc = (props) => {
                                             )}
                                         </div>
 
-                                        {/* Danh sách đối tượng * (Full width cột trái) */}
-                                        <div className="col-span-2">
-                                            <label className="block text-[#344054] font-medium text-sm mb-1.5">
-                                                {props.dataLang?.payment_listOb || "Danh sách đối tượng"}{" "}
-                                                <span className="text-red-500">*</span>
-                                            </label>
-                                            {object?.value == "other" ? (
-                                                <CreatableSelectCore
-                                                    options={listObjectCombobox}
-                                                    placeholder={props.dataLang?.payment_listOb || "Danh sách đối tượng"}
-                                                    onChange={_HandleChangeInput.bind(this, "listObject")}
-                                                    isClearable={true}
-                                                    value={listObject}
-                                                    classNamePrefix="Select"
-                                                    className="Select__custom removeDivide text-sm"
-                                                    isSearchable={true}
-                                                    noOptionsMessage={() => `Chưa có gợi ý`}
-                                                    formatCreateLabel={(value) => `Tạo "${value}"`}
-                                                    menuPortalTarget={document.body}
-                                                    onMenuOpen={handleMenuOpen}
-                                                    theme={(theme) => ({
-                                                        ...theme,
-                                                        colors: {
-                                                            ...theme.colors,
-                                                            primary25: "#EBF5FF",
-                                                            primary50: "#92BFF7",
-                                                            primary: "#003DA0",
-                                                        },
-                                                    })}
-                                                    styles={{
-                                                        control: (base, state) => ({
-                                                            ...base,
-                                                            minHeight: '42px',
-                                                            boxShadow: state.isFocused ? '0 0 0 1px #003DA0' : 'none',
-                                                            borderColor: error.errListObject ? '#f43f5e' : state.isFocused ? '#003DA0' : '#d0d5dd',
-                                                            '&:hover': {
-                                                                borderColor: state.isFocused ? '#003DA0' : '#64748b',
-                                                            },
-                                                        }),
-                                                        placeholder: (base) => ({
-                                                            ...base,
-                                                            color: '#94a3b8',
-                                                        }),
-                                                        menuPortal: (base) => ({
-                                                            ...base,
-                                                            zIndex: 9999,
-                                                        }),
-                                                        dropdownIndicator: (base) => ({
-                                                            ...base,
-                                                            display: "none",
-                                                        }),
-                                                        indicatorSeparator: () => null,
-                                                        clearIndicator: (base) => ({
-                                                            ...base,
-                                                            marginRight: '-6px',
-                                                        }),
-                                                    }}
-                                                />
-                                            ) : (
-                                                <SelectCore
-                                                    closeMenuOnSelect={true}
-                                                    placeholder={props.dataLang?.payment_listOb || "Danh sách đối tượng"}
-                                                    options={listObjectCombobox}
-                                                    isSearchable={true}
-                                                    onChange={_HandleChangeInput.bind(this, "listObject")}
-                                                    value={listObject}
-                                                    LoadingIndicator
-                                                    noOptionsMessage={() => "Không có dữ liệu"}
-                                                    maxMenuHeight="200px"
-                                                    isClearable={true}
-                                                    menuPortalTarget={document.body}
-                                                    onMenuOpen={handleMenuOpen}
-                                                    theme={(theme) => ({
-                                                        ...theme,
-                                                        colors: {
-                                                            ...theme.colors,
-                                                            primary25: "#EBF5FF",
-                                                            primary50: "#92BFF7",
-                                                            primary: "#003DA0",
-                                                        },
-                                                    })}
-                                                    styles={{
-                                                        control: (base, state) => ({
-                                                            ...base,
-                                                            minHeight: '42px',
-                                                            boxShadow: state.isFocused ? '0 0 0 1px #003DA0' : 'none',
-                                                            borderColor: error.errListObject ? '#f43f5e' : state.isFocused ? '#003DA0' : '#d0d5dd',
-                                                            '&:hover': {
-                                                                borderColor: state.isFocused ? '#003DA0' : '#64748b',
-                                                            },
-                                                        }),
-                                                        placeholder: (base) => ({
-                                                            ...base,
-                                                            color: '#94a3b8',
-                                                        }),
-                                                        menuPortal: (base) => ({
-                                                            ...base,
-                                                            zIndex: 9999,
-                                                        }),
-                                                        indicatorSeparator: () => null,
-                                                        clearIndicator: (base) => ({
-                                                            ...base,
-                                                            marginRight: '-6px',
-                                                        }),
-                                                    }}
-                                                    className="text-sm"
-                                                />
-                                            )}
-                                            {error.errListObject && (
-                                                <p className="mt-1 text-xs text-red-500">
-                                                    {props.dataLang?.payment_errListOb || "Vui lòng chọn danh sách đối tượng"}
-                                                </p>
-                                            )}
-                                        </div>
-
                                         {/* Đối tượng * (Radio buttons) */}
                                         <div className="col-span-2">
                                             <label className="block text-[#344054] font-medium text-sm mb-1.5">
@@ -1463,6 +1359,175 @@ const Popup_dspc = (props) => {
                                             {error.errObject && (
                                                 <p className="mt-1 text-xs text-red-500">
                                                     {props.dataLang?.payment_errOb || "Vui lòng chọn đối tượng"}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {/* Danh sách đối tượng * (Full width cột trái) */}
+                                        <div className="col-span-2">
+                                            <label className="block text-[#344054] font-medium text-sm mb-1.5">
+                                                {props.dataLang?.payment_listOb || "Danh sách đối tượng"}{" "}
+                                                <span className="text-red-500">*</span>
+                                            </label>
+                                            {object?.value == "other" ? (
+                                                <CreatableSelectCore
+                                                    options={listObjectCombobox}
+                                                    placeholder={props.dataLang?.payment_listOb || "Danh sách đối tượng"}
+                                                    onChange={_HandleChangeInput.bind(this, "listObject")}
+                                                    isClearable={true}
+                                                    value={listObject}
+                                                    classNamePrefix="Select"
+                                                    className="Select__custom removeDivide text-sm"
+                                                    isSearchable={true}
+                                                    noOptionsMessage={() => `Chưa có gợi ý`}
+                                                    formatCreateLabel={(value) => `Tạo "${value}"`}
+                                                    menuPortalTarget={document.body}
+                                                    onMenuOpen={handleMenuOpen}
+                                                    components={{ MenuList: MenuListObject }}
+                                                    theme={(theme) => ({
+                                                        ...theme,
+                                                        colors: {
+                                                            ...theme.colors,
+                                                            primary25: "#EBF5FF",
+                                                            primary50: "#92BFF7",
+                                                            primary: "#003DA0",
+                                                        },
+                                                    })}
+                                                    styles={{
+                                                        control: (base, state) => ({
+                                                            ...base,
+                                                            minHeight: '42px',
+                                                            boxShadow: state.isFocused ? '0 0 0 1px #003DA0' : 'none',
+                                                            borderColor: error.errListObject ? '#f43f5e' : state.isFocused ? '#003DA0' : '#d0d5dd',
+                                                            '&:hover': {
+                                                                borderColor: state.isFocused ? '#003DA0' : '#64748b',
+                                                            },
+                                                        }),
+                                                        menu: (base) => ({
+                                                            ...base,
+                                                            zIndex: 9999,
+                                                            borderRadius: '8px',
+                                                            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                                                            border: '1px solid #E2E8F0',
+                                                            overflow: 'hidden',
+                                                        }),
+                                                        menuList: (base) => ({
+                                                            ...base,
+                                                            padding: 0,
+                                                        }),
+                                                        option: (base, state) => ({
+                                                            ...base,
+                                                            backgroundColor: state.isSelected
+                                                                ? '#EBF5FF'
+                                                                : state.isFocused
+                                                                    ? '#F8FAFC'
+                                                                    : 'transparent',
+                                                            color: state.isSelected ? '#003DA0' : '#1E293B',
+                                                            cursor: 'pointer',
+                                                            fontSize: '14px',
+                                                            '&:active': {
+                                                                backgroundColor: '#EBF5FF',
+                                                            },
+                                                        }),
+                                                        placeholder: (base) => ({
+                                                            ...base,
+                                                            color: '#94a3b8',
+                                                        }),
+                                                        menuPortal: (base) => ({
+                                                            ...base,
+                                                            zIndex: 9999,
+                                                        }),
+                                                        dropdownIndicator: (base) => ({
+                                                            ...base,
+                                                            display: "none",
+                                                        }),
+                                                        indicatorSeparator: () => null,
+                                                        clearIndicator: (base) => ({
+                                                            ...base,
+                                                            marginRight: '-6px',
+                                                        }),
+                                                    }}
+                                                />
+                                            ) : (
+                                                <SelectCore
+                                                    closeMenuOnSelect={true}
+                                                    placeholder={props.dataLang?.payment_listOb || "Danh sách đối tượng"}
+                                                    options={listObjectCombobox}
+                                                    isSearchable={true}
+                                                    onChange={_HandleChangeInput.bind(this, "listObject")}
+                                                    value={listObject}
+                                                    LoadingIndicator
+                                                    noOptionsMessage={() => "Không có dữ liệu"}
+                                                    maxMenuHeight="240px"
+                                                    isClearable={true}
+                                                    menuPortalTarget={document.body}
+                                                    onMenuOpen={handleMenuOpen}
+                                                    components={{ MenuList: MenuListObject }}
+                                                    theme={(theme) => ({
+                                                        ...theme,
+                                                        colors: {
+                                                            ...theme.colors,
+                                                            primary25: "#EBF5FF",
+                                                            primary50: "#92BFF7",
+                                                            primary: "#003DA0",
+                                                        },
+                                                    })}
+                                                    styles={{
+                                                        control: (base, state) => ({
+                                                            ...base,
+                                                            minHeight: '42px',
+                                                            boxShadow: state.isFocused ? '0 0 0 1px #003DA0' : 'none',
+                                                            borderColor: error.errListObject ? '#f43f5e' : state.isFocused ? '#003DA0' : '#d0d5dd',
+                                                            '&:hover': {
+                                                                borderColor: state.isFocused ? '#003DA0' : '#64748b',
+                                                            },
+                                                        }),
+                                                        menu: (base) => ({
+                                                            ...base,
+                                                            zIndex: 9999,
+                                                            borderRadius: '8px',
+                                                            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                                                            border: '1px solid #E2E8F0',
+                                                            overflow: 'hidden',
+                                                        }),
+                                                        menuList: (base) => ({
+                                                            ...base,
+                                                            padding: 0,
+                                                        }),
+                                                        option: (base, state) => ({
+                                                            ...base,
+                                                            backgroundColor: state.isSelected
+                                                                ? '#EBF5FF'
+                                                                : state.isFocused
+                                                                    ? '#F8FAFC'
+                                                                    : 'transparent',
+                                                            color: state.isSelected ? '#003DA0' : '#1E293B',
+                                                            cursor: 'pointer',
+                                                            fontSize: '14px',
+                                                            '&:active': {
+                                                                backgroundColor: '#EBF5FF',
+                                                            },
+                                                        }),
+                                                        placeholder: (base) => ({
+                                                            ...base,
+                                                            color: '#94a3b8',
+                                                        }),
+                                                        menuPortal: (base) => ({
+                                                            ...base,
+                                                            zIndex: 9999,
+                                                        }),
+                                                        indicatorSeparator: () => null,
+                                                        clearIndicator: (base) => ({
+                                                            ...base,
+                                                            marginRight: '-6px',
+                                                        }),
+                                                    }}
+                                                    className="text-sm"
+                                                />
+                                            )}
+                                            {error.errListObject && (
+                                                <p className="mt-1 text-xs text-red-500">
+                                                    {props.dataLang?.payment_errListOb || "Vui lòng chọn danh sách đối tượng"}
                                                 </p>
                                             )}
                                         </div>
