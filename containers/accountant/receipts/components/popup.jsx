@@ -386,8 +386,13 @@ const Popup_dspt = (props) => {
 
     const _HandleSubmit = (e) => {
         e.preventDefault();
+        const currentBranch = listValue.branch || (authState.branch?.length > 0 ? {
+            value: authState.branch[0].id,
+            label: authState.branch[0].name,
+        } : null);
+
         if (
-            !listValue.branch ||
+            !currentBranch ||
             !listValue.object ||
             !listValue.listObject ||
             !listValue.price ||
@@ -395,7 +400,7 @@ const Popup_dspt = (props) => {
             (listValue.typeOfDocument != null && listValue.listTypeOfDocument?.length == 0)
         ) {
             updateError({
-                errBranch: !listValue.branch,
+                errBranch: !currentBranch,
                 errObject: !listValue.object,
                 errMethod: !listValue.method,
                 errListObject: !listValue.listObject,
@@ -406,8 +411,9 @@ const Popup_dspt = (props) => {
             });
             showToat("error", `${props.dataLang?.required_field_null || "required_field_null"}`);
         } else {
-            // Không cập nhật lại price từ currentFloatValue vì có thể gây reset
-            // updateListValue({ price: currentFloatValue });
+            if (!listValue.branch && currentBranch) {
+                updateListValue({ branch: currentBranch });
+            }
             updateFetch({ onSending: true });
         }
     };
@@ -504,7 +510,7 @@ console.log(currentFloatValue)
 
         formData.append("code", listValue.code ? listValue.code : "");
         formData.append("date", formatMoment(listValue.date, FORMAT_MOMENT.DATE_TIME_LONG));
-        formData.append("branch_id", listValue.branch?.value);
+        formData.append("branch_id", listValue.branch?.value || (authState.branch?.length > 0 ? authState.branch[0].id : ""));
         formData.append("objects", listValue.object?.value);
         formData.append("type_vouchers", listValue.typeOfDocument ? listValue.typeOfDocument?.value : "");
         // Gửi tổng tiền theo giá trị hiển thị (price)
@@ -648,20 +654,15 @@ console.log(currentFloatValue)
 
                             <div className="col-span-4">
                                 <label className="block text-[#344054] font-medium text-sm mb-1.5">
-                                    {props.dataLang?.payment_branch || "Chi nhánh"}{" "}
-                                    <span className="text-red-500">*</span>
+                                    {props.dataLang?.receipt_type || "Loại phiếu thu"}
                                 </label>
                                 <SelectCore
                                     closeMenuOnSelect={true}
-                                    placeholder={props.dataLang?.payment_branch || "Chi nhánh"}
-                                    options={dataBranch}
-                                    isSearchable={true}
-                                    onChange={_HandleChangeInput.bind(this, "branch")}
-                                    value={listValue.branch}
-                                    LoadingIndicator
-                                    noOptionsMessage={() => "Không có dữ liệu"}
-                                    maxMenuHeight="200px"
-                                    isClearable={true}
+                                    placeholder={props.dataLang?.receipt_type || "Loại phiếu thu"}
+                                    options={RECEIPT_TYPE_OPTIONS}
+                                    isSearchable={false}
+                                    onChange={_HandleChangeInput.bind(this, "receiptType")}
+                                    value={listValue.receiptType}
                                     menuPortalTarget={document.body}
                                     onMenuOpen={handleMenuOpen}
                                     theme={(theme) => ({
@@ -678,7 +679,7 @@ console.log(currentFloatValue)
                                             ...base,
                                             minHeight: '42px',
                                             boxShadow: state.isFocused ? '0 0 0 1px #003DA0' : 'none',
-                                            borderColor: error.errBranch ? '#f43f5e' : state.isFocused ? '#003DA0' : '#d0d5dd',
+                                            borderColor: state.isFocused ? '#003DA0' : '#d0d5dd',
                                             '&:hover': {
                                                 borderColor: state.isFocused ? '#003DA0' : '#64748b',
                                             },
@@ -692,18 +693,9 @@ console.log(currentFloatValue)
                                             zIndex: 9999,
                                         }),
                                         indicatorSeparator: () => null,
-                                        clearIndicator: (base) => ({
-                                            ...base,
-                                            marginRight: '-6px',
-                                        }),
                                     }}
                                     className="text-sm"
                                 />
-                                {error.errBranch && (
-                                    <p className="mt-1 text-xs text-red-500">
-                                        {props.dataLang?.payment_errBranch || "Vui lòng chọn chi nhánh"}
-                                    </p>
-                                )}
                             </div>
 
                             <div className="col-span-4">
@@ -951,22 +943,7 @@ console.log(currentFloatValue)
                                 )}
                             </div>
 
-                            <div className="col-span-4">
-                                <label className="block text-[#344054] font-medium text-sm mb-1.5">
-                                    {props.dataLang?.receipt_type || "Loại phiếu thu"}
-                                </label>
-                                <SelectCore
-                                    placeholder={props.dataLang?.receipt_type || "Loại phiếu thu"}
-                                    options={RECEIPT_TYPE_OPTIONS}
-                                    onChange={_HandleChangeInput.bind(this, "receiptType")}
-                                    value={listValue.receiptType}
-                                    closeMenuOnSelect={true}
-                                    {...configSelectPopup}
-                                    menuPortalTarget={document.body}
-                                    onMenuOpen={handleMenuOpen}
-                                    className="border-transparent placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] 2xl:text-[12px] xl:text-[13px] text-[12px] font-normal outline-none border"
-                                />
-                            </div>
+
 
                             <div className="col-span-12">
                                 <label className="block text-[#344054] font-medium text-sm mb-1.5">
