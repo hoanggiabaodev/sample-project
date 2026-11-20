@@ -365,7 +365,6 @@ const PopupAssignStageStaff = ({ open, onClose, poId, poCode, productCount = 0, 
                           onClose={() => setOpenComboRowId(null)}
                           onConfirm={newSelected => {
                             handleUpdateRow(row.id, 'selectedStaff', newSelected || []);
-                            setOpenComboRowId(null);
                           }}
                           selected={row.selectedStaff}
                           data={staffOptions}
@@ -431,6 +430,7 @@ const PopupAssignStageStaff = ({ open, onClose, poId, poCode, productCount = 0, 
                             open={row.isCompleted ? false : undefined}
                             inputReadOnly={row.isCompleted}
                             format='DD/MM/YYYY HH:mm'
+                            needConfirm={false}
                             showTime={{
                               defaultValue: dayjs('08:00', 'HH:mm'),
                               format: 'HH:mm',
@@ -470,6 +470,7 @@ const PopupAssignStageStaff = ({ open, onClose, poId, poCode, productCount = 0, 
                               row.startDate && current && current < dayjs(row.startDate).startOf('day')
                             }
                             format='DD/MM/YYYY HH:mm'
+                            needConfirm={false}
                             showTime={{
                               defaultValue: dayjs('17:00', 'HH:mm'),
                               format: 'HH:mm',

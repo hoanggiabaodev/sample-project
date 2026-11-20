@@ -1,6 +1,7 @@
 import ButtonAnimationNew from '@/components/common/button/ButtonAnimationNew';
 import FilterDropdown from '@/components/common/dropdown/FilterDropdown';
 import {
+  CalendarIcon,
   CaretDownIcon,
   CaretDropDownThinIcon,
   CheckThinIcon,
@@ -292,6 +293,7 @@ const DetailProductionOrderList = memo(
     const totalOrders = list.length;
 
     const headerStages = isStateProvider?.productionsOrders?.dataProductionOrderDetail?.headers || [];
+    const assignedStages = isStateProvider?.productionsOrders?.dataProductionOrderDetail?.assigned_stages || [];
 
     const minTableWidth = Math.max(
       900,
@@ -605,14 +607,14 @@ const DetailProductionOrderList = memo(
                   <thead>
                     <tr className='bg-[#EEF6FF]'>
                       <th
-                        rowSpan={2}
+                        rowSpan={3}
                         className='sticky left-0 z-30 w-[120px] px-3 py-4 border-b border-[#D7E6FA] bg-[#EEF6FF] text-center text-[#141522] font-semibold text-xs'
                       >
                         Số đơn hàng
                       </th>
 
                       <th
-                        rowSpan={2}
+                        rowSpan={3}
                         className='sticky left-[120px] z-30 w-[230px] px-3 py-4 border-b border-[#D7E6FA] bg-[#EEF6FF] text-left text-[#141522] font-semibold text-xs shadow-[inset_-1px_0_0_#D7E6FA,4px_0_8px_rgba(15,79,158,0.08)]'
                       >
                         Thành phẩm
@@ -646,6 +648,61 @@ const DetailProductionOrderList = memo(
                             >
                               <TrashIcon className='w-4 h-4 text-[#EE1E1E]' />
                             </button>
+                          </th>
+                        );
+                      })}
+                    </tr>
+
+                    <tr>
+                      {headerStages.map((headerStage, stageIndex) => {
+                        const isProduct = headerStage?.is_product === 1;
+                        const colSpanValue = isProduct ? 2 : 3;
+                        const assignedStage = assignedStages.find(
+                          item => String(item?.stage_id) === String(headerStage?.id)
+                        );
+                        const assignedStaffs = assignedStage?.staffs || [];
+                        const assignedPeople = assignedStaffs.map((staff, idx) => ({
+                          id: staff?.staff_id ?? staff?.staffid ?? idx,
+                          name: staff?.full_name || staff?.group_name || 'Không tên',
+                          avatarUrl: staff?.profile_image || '',
+                        }));
+                        const startDateText = assignedStaffs[0]?.formatted_start_date;
+                        const endDateText = assignedStaffs[0]?.formatted_end_date;
+
+                        return (
+                          <th
+                            key={`stage-staff-head-${headerStage?.id || stageIndex}`}
+                            colSpan={colSpanValue}
+                            className={`px-3 py-1.5 border-r border-b border-[#D7E6FA] text-center font-normal text-[11px] ${
+                              isProduct
+                                ? 'bg-[#FFFDF0] text-[#8A6500]'
+                                : 'bg-[#F8FBFF] text-[#344054]'
+                            }`}
+                          >
+                            {assignedPeople.length > 0 ? (
+                              <div className='flex flex-col items-center justify-center gap-1 min-w-0'>
+                                <div className='flex items-center justify-center gap-2 min-w-0'>
+                                  <AvatarStack
+                                    people={assignedPeople}
+                                    size={26}
+                                    className='!p-0 shrink-0'
+                                  />
+                                  <span className='text-xs text-[#344054] font-medium truncate'>
+                                    {`${assignedPeople.length} nhân viên`}
+                                  </span>
+                                </div>
+                                {(startDateText || endDateText) && (
+                                  <div className='flex items-center justify-center gap-1 text-[10px] text-[#667085] whitespace-nowrap'>
+                                    <CalendarIcon className='size-3 shrink-0' />
+                                    <span>
+                                      {startDateText || '-'} - {endDateText || '-'}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <span className='text-[#98A2B3]'>Chưa phân công</span>
+                            )}
                           </th>
                         );
                       })}

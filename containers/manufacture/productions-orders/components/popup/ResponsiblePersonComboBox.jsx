@@ -2,7 +2,6 @@ import { CheckThinIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { Lexend_Deca } from '@next/font/google';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import PopupConfim from '@/components/UI/popupConfim/popupConfim';
 import ResponsibleAvatar from './ResponsibleAvatar';
 
 const deca = Lexend_Deca({
@@ -37,7 +36,6 @@ const ResponsiblePersonComboBox = ({ open, onClose, onConfirm, selected = [], da
   const [placement, setPlacement] = useState('below'); // below | above
   const [isReady, setIsReady] = useState(false);
   const [errorMap, setErrorMap] = useState({});
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   // Reset localSelected về selected mới nhất khi mở popup hoặc khi selected thay đổi
   useEffect(() => {
@@ -123,35 +121,18 @@ const ResponsiblePersonComboBox = ({ open, onClose, onConfirm, selected = [], da
     });
   }, [open, placement, dropdownHeights.container, dropdownHeights.list, style]);
 
-  // Handle click outside to close với xác nhận nếu có thay đổi
+  // Handle click outside to close
   useEffect(() => {
     if (!open) return;
 
     const handler = e => {
-      // Nếu đang mở popup confirm thì bỏ qua click outside
-      if (isConfirmOpen) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-        return;
-      }
-
       if (dropdownRef.current && !dropdownRef.current.contains(e.target) && triggerRef.current && !triggerRef.current.contains(e.target)) {
-        const hasChanges = !areArraysEqual(localSelected, selected);
-        if (hasChanges) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-          setIsConfirmOpen(true);
-          return;
-        } else {
-          onClose?.();
-        }
+        onClose?.();
       }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [open, onClose, localSelected, selected, isConfirmOpen]);
+  }, [open, onClose]);
 
   useEffect(() => {
     if (!open) {
@@ -262,17 +243,15 @@ const ResponsiblePersonComboBox = ({ open, onClose, onConfirm, selected = [], da
   const isSelected = id => localSelected?.some(item => item.id === id);
 
   const toggleLocal = person => {
-    setLocalSelected(prev => {
-      const exists = prev.find(item => item.id === person.id);
-      if (exists) {
-        lastActionRef.current = 'deselect';
-        lastSelectedIdRef.current = null;
-        return prev.filter(item => item.id !== person.id);
-      }
-      lastActionRef.current = 'select';
-      lastSelectedIdRef.current = person.id;
-      return [...prev, person];
-    });
+    const exists = localSelected.find(item => item.id === person.id);
+    const nextSelected = exists
+      ? localSelected.filter(item => item.id !== person.id)
+      : [...localSelected, person];
+
+    lastActionRef.current = exists ? 'deselect' : 'select';
+    lastSelectedIdRef.current = exists ? null : person.id;
+    setLocalSelected(nextSelected);
+    onConfirm?.(nextSelected);
   };
 
   useEffect(() => {
@@ -327,17 +306,6 @@ const ResponsiblePersonComboBox = ({ open, onClose, onConfirm, selected = [], da
                       <MagnifyingGlassIcon className='size-5 text-white' />
                     </div>
                   </div>
-                  <div className='flex items-center justify-center'>
-                    <button
-                      className='bg-[#0375F3] text-white px-4 py-2.5 text-sm rounded-[8px] font-medium hover:bg-[#0375F3]/90 transition-colors truncate'
-                      onClick={() => {
-                        onConfirm?.(localSelected);
-                        onClose?.();
-                      }}
-                    >
-                      Xác nhận
-                    </button>
-                  </div>
                 </div>
               </div>
 
@@ -388,20 +356,6 @@ const ResponsiblePersonComboBox = ({ open, onClose, onConfirm, selected = [], da
           </div>,
           document.body
         )}
-      <PopupConfim
-        type='warning'
-        title='Bạn có muốn huỷ thao tác này không?'
-        subtitle='Các thay đổi chọn người phụ trách sẽ không được lưu.'
-        isOpen={isConfirmOpen}
-        forceConfirm
-        save={() => {
-          setIsConfirmOpen(false);
-          onClose?.();
-        }}
-        cancel={() => {
-          setIsConfirmOpen(false);
-        }}
-      />
     </>
   );
 };

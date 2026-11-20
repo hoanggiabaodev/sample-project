@@ -93,7 +93,7 @@ export const listDropdownCompleteStage = [
   },
   {
     id: 6,
-    label: 'Phân công nhân viên theo công đoạn',
+    label: 'Phân công sản xuất',
     icon: <UserPlusIcon className="size-full" />,
     isPremium: false,
     type: 'assign_stage_staff',
