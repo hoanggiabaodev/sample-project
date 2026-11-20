@@ -1,6 +1,6 @@
 import { _ServerInstance as axiosCustom } from '@/services/axios';
 
-const apiStages = {
+const apiStages = { 
   /**
    * Fetch stages lookup by type_product
    * @param {number|string} typeProduct - 0: Finished Products (TP), 1: Semi-Finished Products (BTP)
