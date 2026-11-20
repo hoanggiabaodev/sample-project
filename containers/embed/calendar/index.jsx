@@ -1,5 +1,7 @@
 import Head from 'next/head';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCheckTasksByDate, useInfiniteStaffStageCalendar } from '@/hooks/common/useStages';
 import { CalendarView } from './components/CalendarView';
 import { CompleteOrderModal } from './components/CompleteOrderModal';
 import { SelectStageView } from './components/SelectStageView';
@@ -7,280 +9,50 @@ import { TaskDetailView } from './components/TaskDetailView';
 
 const FULL_WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
-const STORAGE_KEY = 'embed_calendar_tasks_v6';
-const STAGE_KEY = 'embed_calendar_stage';
-
-// Danh sách các ngày có dữ liệu công việc mẫu cho demo (chỉ một vài ngày trong tháng)
-const DEMO_TASK_DATES = [
-  '2026-11-06',
-  '2026-11-11',
-  '2026-11-16',
-  '2026-11-17',
-  '2026-11-18',
-  '2026-11-20',
-  '2026-11-24',
-];
-
 const pad = value => String(value).padStart(2, '0');
 const toDateKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-// Danh mục sản phẩm & chi tiết MRP mẫu
-const MRP_PRODUCTS = [
-  { productCode: 'NAPDAUF5253LL', title: 'NẮP DẦU F5253 LỔ LỚN EF1114', unit: 'Cái', qty: 120 },
-  { productCode: 'BC-PT001', title: 'BỘ CHÂN ĐẾ PT001', unit: 'Cái', qty: 60 },
-  { productCode: 'GH-TR002', title: 'GIÁ ĐỠ TR002', unit: 'Cái', qty: 30 },
-  { productCode: 'NP-LK004', title: 'NẮP LÕI KHÓA LK004', unit: 'Cái', qty: 200 },
-  { productCode: 'BT-KE005', title: 'BÁT KẸP KE005', unit: 'Cái', qty: 80 },
-  { productCode: 'VT-ĐT006', title: 'VÍT ĐẶT ĐT006', unit: 'Cái', qty: 500 },
-  { productCode: 'PK-MT007', title: 'PHỤ KIỆN MẶT MT007', unit: 'Cái', qty: 150 },
-  { productCode: 'TN-CD008', title: 'TAY NẮM CỬA NHÔM CD008', unit: 'Cái', qty: 90 },
-  { productCode: 'BL-GC009', title: 'BẢN LỀ GIẢM CHẤN GC009', unit: 'Cái', qty: 240 },
-  { productCode: 'KN-VF010', title: 'KHUNG NHÔM VIỀN ĐỊNH HÌNH VF010', unit: 'Bộ', qty: 45 },
-  { productCode: 'VH-DC011', title: 'VỎ HỘP ĐỘNG CƠ DC011', unit: 'Cái', qty: 75 },
-  { productCode: 'OD-GH012', title: 'ỐNG DẪN HƯỚNG TRỤC GH012', unit: 'Cái', qty: 320 },
-  { productCode: 'ND-TR013', title: 'NẮP ĐÁY TRÒN F45 TR013', unit: 'Cái', qty: 180 },
-  { productCode: 'TH-CK014', title: 'THANH TRƯỢT CƠ KHÍ CK014', unit: 'Thanh', qty: 110 },
-  { productCode: 'VP-CT015', title: 'VÒNG PHỚT CHẮN DẦU CT015', unit: 'Cái', qty: 400 },
-];
-
-const TIME_SLOTS = [
-  { time: '18:30', end: '18:55', defaultStatus: 'completed' },
-  { time: '17:00', end: '17:15', defaultStatus: 'completed' },
-  { time: '15:30', end: '15:45', defaultStatus: 'pending' },
-  { time: '14:00', end: '14:30', defaultStatus: 'completed' },
-  { time: '13:00', end: '13:20', defaultStatus: 'in_progress' },
-  { time: '11:30', end: '11:55', defaultStatus: 'pending' },
-  { time: '10:00', end: '10:30', defaultStatus: 'completed' },
-  { time: '08:30', end: '09:05', defaultStatus: 'completed' },
-  { time: '07:15', end: '07:50', defaultStatus: 'completed' },
-];
-
-// Danh mục dữ liệu nhiệm vụ mẫu theo từng công đoạn cụ thể
-const STAGE_SPECIFIC_ITEMS = {
-  'Đóng gói thành phẩm': [
-    { productCode: 'DG-VH011', orderCode: 'LSXCT-161026401', title: 'ĐÓNG THÙNG CARTON VỎ ĐỘNG CƠ DC011', quantity: 75, unit: 'Thùng', time: '17:00', endTime: '17/11/2026 17:30', status: 'completed' },
-    { productCode: 'DG-BL009', orderCode: 'LSXCT-161026402', title: 'ĐÓNG HỘP BẢN LỀ GIẢM CHẤN GC009', quantity: 240, unit: 'Hộp', time: '15:30', endTime: '17/11/2026 16:00', status: 'in_progress' },
-    { productCode: 'DG-TN008', orderCode: 'LSXCT-161026403', title: 'ĐÓNG KIỆN TAY NẮM CỬA NHÔM CD008', quantity: 90, unit: 'Kiện', time: '14:00', endTime: '17/11/2026 14:30', status: 'pending' },
-    { productCode: 'DG-PT001', orderCode: 'LSXCT-161026404', title: 'ĐÓNG GÓI BỘ CHÂN ĐẾ PT001', quantity: 60, unit: 'Bộ', time: '10:30', endTime: '17/11/2026 11:00', status: 'completed' },
-  ],
-  'Quấn chỉ': [
-    { productCode: 'QC-DC011', orderCode: 'LSXCT-161026411', title: 'QUẤN CHỈ ĐỘNG CƠ DC011', quantity: 150, unit: 'Cuộn', time: '16:30', endTime: '17/11/2026 17:00', status: 'completed' },
-    { productCode: 'QC-TR002', orderCode: 'LSXCT-161026412', title: 'QUẤN CHỈ CUỘN CẢM BIẾN TR002', quantity: 90, unit: 'Cuộn', time: '15:00', endTime: '17/11/2026 15:30', status: 'in_progress' },
-    { productCode: 'QC-CK014', orderCode: 'LSXCT-161026413', title: 'QUẤN CHỈ THANH TRƯỢT CK014', quantity: 110, unit: 'Cuộn', time: '13:30', endTime: '17/11/2026 14:00', status: 'completed' },
-    { productCode: 'QC-LK004', orderCode: 'LSXCT-161026414', title: 'QUẤN CHỈ CUỘN KHÓA LK004', quantity: 200, unit: 'Cuộn', time: '10:00', endTime: '17/11/2026 10:30', status: 'completed' },
-  ],
-  'Xả tôn, xả lưới, xả giấy': [
-    { productCode: 'XT-CU001', orderCode: 'LSXCT-161026421', title: 'XẢ TÔN MẠ KẼM CUỘN 1.2MM', quantity: 500, unit: 'Mét', time: '17:00', endTime: '17/11/2026 17:45', status: 'completed' },
-    { productCode: 'XL-IN002', orderCode: 'LSXCT-161026422', title: 'XẢ LƯỚI THÉP CHỐNG GỈ INOX 304', quantity: 80, unit: 'Tấm', time: '14:30', endTime: '17/11/2026 15:15', status: 'in_progress' },
-    { productCode: 'XG-A3242', orderCode: 'LSXCT-161026423', title: 'XẢ GIẤY CÁCH ĐIỆN A3242', quantity: 250, unit: 'Cuộn', time: '11:00', endTime: '17/11/2026 11:45', status: 'completed' },
-  ],
-  'Dập dằn': [
-    { productCode: 'DD-KE005', orderCode: 'LSXCT-161026431', title: 'DẬP DẰN BÁT KẸP KE005', quantity: 160, unit: 'Cái', time: '16:00', endTime: '17/11/2026 16:30', status: 'completed' },
-    { productCode: 'DD-TR013', orderCode: 'LSXCT-161026432', title: 'DẬP DẰN NẮP ĐÁY TRÒN TR013', quantity: 180, unit: 'Cái', time: '13:30', endTime: '17/11/2026 14:00', status: 'in_progress' },
-    { productCode: 'DD-PT001', orderCode: 'LSXCT-161026433', title: 'DẬP DẰN KHUNG CHÂN ĐẾ PT001', quantity: 60, unit: 'Cái', time: '09:30', endTime: '17/11/2026 10:00', status: 'completed' },
-  ],
-  'Cắt , dán nỉ': [
-    { productCode: 'CD-VF010', orderCode: 'LSXCT-161026441', title: 'CẮT NỈ TIÊU ÂM KHUNG NHÔM VF010', quantity: 90, unit: 'Tấm', time: '15:30', endTime: '17/11/2026 16:15', status: 'completed' },
-    { productCode: 'DN-CD008', orderCode: 'LSXCT-161026442', title: 'DÁN NỈ GIẢM CHẤN TAY NẮM CD008', quantity: 180, unit: 'Cái', time: '13:00', endTime: '17/11/2026 13:45', status: 'in_progress' },
-  ],
-  'Sấy giấy': [
-    { productCode: 'SG-A3242', orderCode: 'LSXCT-161026451', title: 'SẤY KHÔ GIẤY CÁCH ĐIỆN A3242', quantity: 45, unit: 'Lô', time: '16:00', endTime: '17/11/2026 17:00', status: 'completed' },
-    { productCode: 'SG-LK004', orderCode: 'LSXCT-161026452', title: 'SẤY GIẤY ĐỆM LÕI KHÓA LK004', quantity: 60, unit: 'Lô', time: '11:00', endTime: '17/11/2026 12:00', status: 'in_progress' },
-  ],
-  'Dập nắp': [
-    { productCode: 'DN-EF111', orderCode: 'LSXCT-161026461', title: 'DẬP NẮP ĐỊNH HÌNH TIÊU CHUẨN', quantity: 250, unit: 'Cái', time: '17:00', endTime: '17/11/2026 17:30', status: 'completed' },
-    { productCode: 'DN-TR013', orderCode: 'LSXCT-161026462', title: 'DẬP NẮP ĐÁY TRÒN F45 TR013', quantity: 180, unit: 'Cái', time: '14:00', endTime: '17/11/2026 14:30', status: 'in_progress' },
-  ],
-  'Dập nắp lỗ lớn': [
-    { productCode: 'NAPDAUF5253LL', orderCode: 'LSXCT-161026471', title: 'NẮP DẦU F5253 LỔ LỚN EF1114', quantity: 220, unit: 'Cái', time: '17:00', endTime: '17/11/2026 17:30', status: 'completed' },
-    { productCode: 'NL-GH012', orderCode: 'LSXCT-161026472', title: 'NẮP LỚN ỐNG DẪN TRỤC GH012', quantity: 140, unit: 'Cái', time: '13:30', endTime: '17/11/2026 14:00', status: 'in_progress' },
-  ],
-  'In nắp lỗ nhỏ': [
-    { productCode: 'IN-EF110', orderCode: 'LSXCT-161026481', title: 'IN MÃ KỸ THUẬT NẮP LỖ NHỎ EF11', quantity: 350, unit: 'Cái', time: '15:30', endTime: '17/11/2026 16:00', status: 'completed' },
-    { productCode: 'IN-DC011', orderCode: 'LSXCT-161026482', title: 'IN LOGO VỎ HỘP ĐỘNG CƠ DC011', quantity: 120, unit: 'Cái', time: '10:30', endTime: '17/11/2026 11:00', status: 'in_progress' },
-  ],
-  'dán ron lỗ lớn': [
-    { productCode: 'DR-F5253', orderCode: 'LSXCT-161026491', title: 'DÁN RON CAO SU NẮP LỖ LỚN EF1114', quantity: 190, unit: 'Cái', time: '16:00', endTime: '17/11/2026 16:30', status: 'completed' },
-    { productCode: 'DR-CT015', orderCode: 'LSXCT-161026492', title: 'DÁN VÒNG PHỚT CHẮN DẦU CT015', quantity: 400, unit: 'Cái', time: '14:00', endTime: '17/11/2026 14:30', status: 'in_progress' },
-  ],
-  'Xả lưới ngoài': [
-    { productCode: 'XL-NG001', orderCode: 'LSXCT-161026501', title: 'XẢ LƯỚI THÉP NGOÀI BẢO VỆ F45', quantity: 70, unit: 'Cuộn', time: '15:00', endTime: '17/11/2026 15:45', status: 'completed' },
-    { productCode: 'XL-VF010', orderCode: 'LSXCT-161026502', title: 'XẢ LƯỚI NHÔM KHUNG VIỀN VF010', quantity: 95, unit: 'Cuộn', time: '11:30', endTime: '17/11/2026 12:15', status: 'in_progress' },
-  ],
+// Chuẩn hóa ngày từ API về dạng YYYY-MM-DD
+const normalizeDateKey = value => {
+  if (!value) return '';
+  const text = String(value);
+  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const dmy = text.match(/^(\d{2})[/-](\d{2})[/-](\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  return '';
 };
 
-// Hàm sinh danh sách các lệnh sản xuất cho các ngày demo theo công đoạn
-const createDefaultTasksForDate = (dateStr, stageName = 'Dập nắp lõ giữa') => {
-  if (!DEMO_TASK_DATES.includes(dateStr)) {
-    return [];
+// Trích xuất danh sách ngày có nhiệm vụ từ API checkTasksByDate
+const extractMarkedDates = res => {
+  const set = new Set();
+  const payload = res?.data ?? res;
+  const raw =
+    payload?.dates ??
+    payload?.data?.dates ??
+    payload?.data ??
+    payload?.items ??
+    payload;
+
+  const addDate = item => {
+    if (!item) return;
+    const key =
+      typeof item === 'string'
+        ? normalizeDateKey(item)
+        : normalizeDateKey(item.date || item.task_date || item.date_format || item.day);
+    if (key) set.add(key);
+  };
+
+  if (Array.isArray(raw)) {
+    raw.forEach(addDate);
+  } else if (raw && typeof raw === 'object') {
+    Object.entries(raw).forEach(([key, value]) => {
+      const hasTask = Array.isArray(value) ? value.length > 0 : Boolean(value);
+      if (hasTask) addDate(key);
+    });
   }
 
-  const [year, month, day] = dateStr.split('-');
-  const dateFormatted = `${day}/${month}/${year}`;
-  const dayNum = parseInt(day, 10) || 17;
-  const isDefaultStage = stageName.includes('lỗ giữa') || stageName.includes('lõ giữa');
-
-  // Đối với ngày 17/11/2026
-  if (dateStr === '2026-11-17') {
-    if (!isDefaultStage && STAGE_SPECIFIC_ITEMS[stageName]) {
-      return STAGE_SPECIFIC_ITEMS[stageName].map((item, idx) => ({
-        id: `task-17-${idx}`,
-        ...item,
-        note: '(None)',
-      }));
-    }
-    return [
-      {
-        id: 'task-17-0',
-        time: '18:30',
-        productCode: 'TN-CD008',
-        orderCode: 'LSXCT-161026305',
-        title: 'TAY NẮM CỬA NHÔM CD008',
-        quantity: 90,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 18:55',
-        status: 'completed',
-      },
-      {
-        id: 'task-17-1',
-        time: '17:00',
-        productCode: 'NAPDAUF5253LL',
-        orderCode: 'LSXCT-161026306',
-        title: 'NẮP DẦU F5253 LỔ LỚN EF1114',
-        quantity: 120,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 17:15',
-        status: 'completed',
-      },
-      {
-        id: 'task-17-2',
-        time: '15:30',
-        productCode: 'BC-PT001',
-        orderCode: 'LSXCT-161026307',
-        title: 'BỘ CHÂN ĐẾ PT001',
-        quantity: 60,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 15:45',
-        status: 'pending',
-      },
-      {
-        id: 'task-17-3',
-        time: '14:00',
-        productCode: 'GH-TR002',
-        orderCode: 'LSXCT-161026308',
-        title: 'GIÁ ĐỠ TR002',
-        quantity: 30,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 14:30',
-        status: 'completed',
-      },
-      {
-        id: 'task-17-4',
-        time: '13:00',
-        productCode: 'NP-LK004',
-        orderCode: 'LSXCT-161026309',
-        title: 'NẮP LÕI KHÓA LK004',
-        quantity: 200,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 13:20',
-        status: 'in_progress',
-      },
-      {
-        id: 'task-17-5',
-        time: '11:30',
-        productCode: 'BT-KE005',
-        orderCode: 'LSXCT-161026310',
-        title: 'BÁT KẸP KE005',
-        quantity: 80,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 11:55',
-        status: 'pending',
-      },
-      {
-        id: 'task-17-6',
-        time: '10:00',
-        productCode: 'VT-ĐT006',
-        orderCode: 'LSXCT-161026311',
-        title: 'VÍT ĐẶT ĐT006',
-        quantity: 500,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 10:30',
-        status: 'completed',
-      },
-      {
-        id: 'task-17-7',
-        time: '08:30',
-        productCode: 'PK-MT007',
-        orderCode: 'LSXCT-161026312',
-        title: 'PHỤ KIỆN MẶT MT007',
-        quantity: 150,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 09:05',
-        status: 'completed',
-      },
-      {
-        id: 'task-17-8',
-        time: '07:15',
-        productCode: 'BL-GC009',
-        orderCode: 'LSXCT-161026314',
-        title: 'BẢN LỀ GIẢM CHẤN GC009',
-        quantity: 240,
-        unit: 'Cái',
-        note: '(None)',
-        endTime: '17/11/2026 07:50',
-        status: 'completed',
-      },
-    ];
-  }
-
-  // Sinh danh sách từ 5 đến 8 lệnh sản xuất phong phú cho các ngày demo khác
-  const taskCount = 5 + (dayNum % 4);
-  const slots = TIME_SLOTS.slice(0, taskCount);
-
-  return slots.map((slot, idx) => {
-    const prodIdx = (dayNum + idx * 3) % MRP_PRODUCTS.length;
-    const prod = MRP_PRODUCTS[prodIdx];
-    const orderNum = 161026300 + (dayNum * 10) + idx;
-
-    const statusCycle = ['completed', 'pending', 'completed', 'in_progress', 'completed', 'pending'];
-    const status = statusCycle[(dayNum + idx) % statusCycle.length];
-
-    const qtyFactor = ((dayNum * 7 + idx * 11) % 5) + 1;
-    const quantity = prod.qty * (qtyFactor > 3 ? 2 : 1);
-
-    return {
-      id: `task-${dateStr}-${idx}`,
-      time: slot.time,
-      productCode: prod.productCode,
-      orderCode: `LSXCT-${orderNum}`,
-      title: prod.title,
-      quantity,
-      unit: prod.unit,
-      note: '(None)',
-      endTime: `${dateFormatted} ${slot.end}`,
-      status,
-      assignee: 'HỒ CÔNG TÚ UYÊN',
-    };
-  });
-};
-
-// Khởi tạo bộ dữ liệu demo cho một số ngày trong tháng theo công đoạn
-const buildInitialTasks = (stageName = 'Dập nắp lõ giữa') => {
-  const result = {};
-
-  DEMO_TASK_DATES.forEach(key => {
-    result[key] = createDefaultTasksForDate(key, stageName);
-  });
-
-  return result;
+  return set;
 };
 
 // Lấy danh sách các ngày của tháng (35 hoặc 42 ngày tùy tháng)
@@ -299,16 +71,204 @@ const getMonthGridDays = (year, month) => {
   });
 };
 
+// Chuẩn hóa dữ liệu nhiệm vụ từ API staff-stage-calendar theo đúng các biến trả về từ backend
+const mapApiTaskToCalendarTask = (item, idx = 0) => {
+  if (!item) return null;
+
+  // Trạng thái theo API: status (0: Chưa hoàn thành, 1: Đang thực hiện, 2: Đã hoàn thành, ...)
+  let status = 'pending';
+  const rawStatus = item.status;
+  if (
+    rawStatus === 2 ||
+    rawStatus === '2' ||
+    rawStatus === 'completed' ||
+    rawStatus === 'finished' ||
+    item.status_text === 'Đã hoàn thành'
+  ) {
+    status = 'completed';
+  } else if (
+    rawStatus === 1 ||
+    rawStatus === '1' ||
+    rawStatus === 'in_progress' ||
+    item.status_text === 'Đang thực hiện'
+  ) {
+    status = 'in_progress';
+  } else {
+    // 0: Chưa hoàn thành
+    status = 'pending';
+  }
+
+  // time_col: "08:00"
+  const timeCol = item.time_col || item.time || (item.start_date ? item.start_date.split(' ')[1]?.slice(0, 5) : '') || '08:00';
+  const timeEndText = item.time_end_text || (item.end_date ? `Kết thúc: ${item.date_format || ''} ${item.end_date.split(' ')[1]?.slice(0, 5)}` : (item.endTime ? `Kết thúc: ${item.endTime}` : ''));
+
+  return {
+    // 1. CÁC BIẾN NGUYÊN BẢN TỪ API BACKEND ĐỂ DỄ ĐỐI CHIẾU
+    id: item.id ?? `api-task-${idx}`,
+    pomds_id: item.pomds_id,
+    po_id: item.po_id,
+    poi_id: item.poi_id,
+    stage_id: item.stage_id,
+    task_date: item.task_date || item.date || null,
+    date_format: item.date_format,
+    time_col: timeCol,
+    start_date: item.start_date,
+    end_date: item.end_date,
+    time_end_text: timeEndText,
+    item_code: item.item_code || item.productCode || '',
+    reference_no_detail: item.reference_no_detail || item.orderCode || '',
+    header_text: item.header_text || `${item.item_code || item.productCode || ''} | ${item.reference_no_detail || item.orderCode || ''}`,
+    item_name: item.item_name || item.title || '',
+    quantity: item.quantity ?? 0,
+    unit_name: item.unit_name || item.unit || 'Bộ',
+    quantity_text: item.quantity_text || `${Number(item.quantity ?? 0).toLocaleString('vi-VN')}/${item.unit_name || item.unit || 'Bộ'}`,
+    staff_name: item.staff_name || item.assignee || '',
+    staff_first_char: item.staff_first_char || (item.staff_name || item.assignee || 'H').trim().charAt(0).toUpperCase(),
+    staff_text: item.staff_text || `[${item.staff_first_char || 'H'}] ${item.staff_name || ''}`,
+    ava: item.ava || item.avatar || '',
+    variation_text: item.variation_text || item.note || '(None)',
+    status,
+    raw_status: item.status,
+    status_text: item.status_text || (status === 'completed' ? 'Đã hoàn thành' : status === 'in_progress' ? 'Đang thực hiện' : 'Chưa hoàn thành'),
+    status_color: item.status_color || (status === 'completed' ? '#22C55E' : status === 'in_progress' ? '#0284C7' : '#f87171'),
+    is_semi_product: item.is_semi_product,
+
+    // 2. CÁC BIẾN TƯƠNG THÍCH VỚI COMPONENT CŨ
+    time: timeCol,
+    productCode: item.item_code || item.productCode || '',
+    orderCode: item.reference_no_detail || item.orderCode || '',
+    title: item.item_name || item.title || '',
+    unit: item.unit_name || item.unit || 'Bộ',
+    note: item.variation_text || item.note || '(None)',
+    endTime: timeEndText.replace('Kết thúc: ', ''),
+    assignee: item.staff_name || item.assignee || '',
+    raw: item,
+  };
+};
+
+// Trích xuất danh sách tasks từ data.groups và pagination từ payload API
+const extractApiData = (res, currentP, pageLimit) => {
+  let list = [];
+  let nextMore = false;
+  let groups = [];
+  let pagination = null;
+
+  const dataPayload = res?.data ?? res;
+
+  // Lấy pagination từ API
+  pagination = dataPayload?.pagination ?? res?.pagination ?? null;
+
+  // Data của danh sách nhiệm vụ nằm trong data.groups
+  if (Array.isArray(dataPayload?.groups)) {
+    groups = dataPayload.groups;
+    list = dataPayload.groups.flatMap(g => (Array.isArray(g?.tasks) ? g.tasks : []));
+  } else if (Array.isArray(dataPayload?.data)) {
+    list = dataPayload.data;
+  } else if (Array.isArray(dataPayload?.items)) {
+    list = dataPayload.items;
+  } else if (Array.isArray(dataPayload?.tasks)) {
+    list = dataPayload.tasks;
+  } else if (Array.isArray(dataPayload)) {
+    list = dataPayload;
+  }
+
+  // Xác định còn trang tiếp theo hay không dựa vào pagination
+  if (pagination) {
+    const p = Number(pagination.page ?? currentP);
+    const totalPages = Number(pagination.total_pages ?? Math.ceil((pagination.total || 0) / pageLimit));
+    nextMore = p < totalPages;
+  } else {
+    nextMore = list.length >= pageLimit;
+  }
+
+  return { list, nextMore, groups, pagination };
+};
+
 const EmbeddedCalendar = () => {
-  // Mặc định ngày 17/11/2026 theo ảnh mẫu
-  const defaultDate = new Date(2026, 10, 17);
+  const router = useRouter();
+
+  // Mặc định ngày hiện tại (hôm nay)
+  const defaultDate = new Date();
 
   const [selectedDate, setSelectedDate] = useState(defaultDate);
+  const selectedDateKey = toDateKey(selectedDate);
   const [selectedStage, setSelectedStage] = useState('Dập nắp lõ giữa');
+  const [selectedStageId, setSelectedStageId] = useState(2); // Mặc định stage_id=2 theo mô tả API
   const [isMonthExpanded, setIsMonthExpanded] = useState(false);
   const [tasks, setTasks] = useState({});
-  const [hydrated, setHydrated] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const limit = 10;
+
+  // Sử dụng hook useInfiniteStaffStageCalendar đồng bộ chuẩn React Query của web
+  const {
+    data: calendarData,
+    isLoading,
+    isFetchingNextPage: isLoadingMore,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteStaffStageCalendar(
+    {
+      stage_id: selectedStageId,
+      date: selectedDateKey,
+      limit,
+    },
+    {
+      enabled: !!selectedStageId,
+    }
+  );
+
+  // Khoảng ngày của tháng đang hiển thị (ngày đầu và ngày cuối tháng)
+  const monthRange = useMemo(() => {
+    const year = selectedDate.getFullYear();
+    const month = selectedDate.getMonth();
+    return {
+      from_date: toDateKey(new Date(year, month, 1)),
+      to_date: toDateKey(new Date(year, month + 1, 0)),
+    };
+  }, [selectedDate]);
+
+  // API check các ngày có nhiệm vụ để hiển thị dấu chấm trên lịch
+  const { data: checkTasksData } = useCheckTasksByDate(
+    { stage_id: selectedStageId, ...monthRange },
+    { enabled: !!selectedStageId }
+  );
+
+  const markedDates = useMemo(() => extractMarkedDates(checkTasksData), [checkTasksData]);
+
+  // Trích xuất danh sách tasks từ các trang phân trang đã tải về
+  const apiTasks = useMemo(() => {
+    if (!calendarData?.pages || calendarData.pages.length === 0) return [];
+    return calendarData.pages.flatMap((pageData, pageIdx) => {
+      const { list } = extractApiData(pageData, pageIdx + 1, limit);
+      return list.map((item, idx) => mapApiTaskToCalendarTask(item, pageIdx * limit + idx)).filter(Boolean);
+    });
+  }, [calendarData?.pages, limit]);
+
+  // Cập nhật tasks theo ngày để hiển thị các chấm đỏ trên lịch
+  useEffect(() => {
+    if (!calendarData?.pages) return;
+    setTasks(prev => {
+      const next = { ...prev };
+      calendarData.pages.forEach((pageData, pageIdx) => {
+        const { groups } = extractApiData(pageData, pageIdx + 1, limit);
+        if (Array.isArray(groups)) {
+          groups.forEach(g => {
+            if (g.date && Array.isArray(g.tasks)) {
+              next[g.date] = g.tasks.map((t, i) => mapApiTaskToCalendarTask(t, i)).filter(Boolean);
+            }
+          });
+        }
+      });
+      return next;
+    });
+  }, [calendarData?.pages, limit]);
+
+  // Cập nhật tên công đoạn hiện tại nếu backend trả về current_stage
+  useEffect(() => {
+    const firstPage = calendarData?.pages?.[0];
+    if (firstPage?.data?.current_stage?.name) {
+      setSelectedStage(firstPage.data.current_stage.name);
+    }
+  }, [calendarData?.pages]);
 
   // State điều khiển luồng chi tiết lệnh sản xuất & popup hoàn thành & chọn công đoạn
   const [activeTask, setActiveTask] = useState(null);
@@ -317,50 +277,47 @@ const EmbeddedCalendar = () => {
 
   const listScrollRef = useRef(null);
 
-  // Xử lý khi chọn công đoạn mới: giả lập hiệu ứng tải lại dữ liệu (loading)
-  const handleSelectStage = newStage => {
-    setSelectedStage(newStage);
-    setIsSelectingStage(false);
-    setIsLoading(true);
-
-    setTimeout(() => {
-      const refreshedTasks = buildInitialTasks(newStage);
-      setTasks(refreshedTasks);
-      setIsLoading(false);
-    }, 600);
-  };
-
-  // Đọc dữ liệu từ localStorage
+  // Nhận stage_id từ URL query nếu có (ví dụ: ?stage_id=2)
   useEffect(() => {
-    try {
-      const storedTasks = window.localStorage.getItem(STORAGE_KEY);
-      const storedStage = window.localStorage.getItem(STAGE_KEY);
-
-      if (storedTasks) {
-        setTasks(JSON.parse(storedTasks));
-      } else {
-        setTasks(buildInitialTasks(storedStage || 'Dập nắp lõ giữa'));
+    if (router.isReady && router.query.stage_id) {
+      const sId = Number(router.query.stage_id);
+      if (sId && sId !== selectedStageId) {
+        setSelectedStageId(sId);
       }
-
-      if (storedStage) {
-        setSelectedStage(storedStage);
-      }
-    } catch {
-      setTasks(buildInitialTasks('Dập nắp lõ giữa'));
     }
-    setHydrated(true);
-  }, []);
+  }, [router.isReady, router.query.stage_id]);
 
-  // Lưu dữ liệu vào localStorage
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-      window.localStorage.setItem(STAGE_KEY, selectedStage);
-    } catch { }
-  }, [tasks, selectedStage, hydrated]);
+  // Xử lý scroll để gọi phân trang khi cuộn xuống gần cuối danh sách
+  const handleScroll = useCallback(
+    e => {
+      const target = e.target;
+      if (!target) return;
+      const { scrollTop, scrollHeight, clientHeight } = target;
+      const scrollBottom = scrollHeight - scrollTop - clientHeight;
 
-  const selectedDateKey = toDateKey(selectedDate);
+      if (scrollBottom < 100 && hasNextPage && !isLoadingMore && !isLoading) {
+        fetchNextPage();
+      }
+    },
+    [hasNextPage, isLoadingMore, isLoading, fetchNextPage]
+  );
+
+  // Xử lý khi chọn công đoạn mới
+  const handleSelectStage = newStage => {
+    let stageName = newStage;
+    let stageId = null;
+
+    if (typeof newStage === 'object' && newStage !== null) {
+      stageName = newStage.name || 'Dập nắp lõ giữa';
+      stageId = newStage.id ?? 2;
+    }
+
+    setSelectedStage(stageName);
+    if (stageId) {
+      setSelectedStageId(stageId);
+    }
+    setIsSelectingStage(false);
+  };
 
   // Dòng hiển thị thứ, ngày/tháng/năm trên đầu danh sách (VD: Thứ Ba, 17/11/2026)
   const formattedHeaderDate = useMemo(() => {
@@ -371,10 +328,13 @@ const EmbeddedCalendar = () => {
     return `${dayOfWeek}, ${day}/${month}/${year}`;
   }, [selectedDate]);
 
-  // Danh sách công việc của ngày đang chọn
+  // Danh sách công việc của ngày đang chọn: ưu tiên apiTasks từ API staff-stage-calendar nếu có
   const currentDayTasks = useMemo(() => {
+    if (apiTasks && apiTasks.length > 0) {
+      return apiTasks;
+    }
     return tasks[selectedDateKey] || [];
-  }, [tasks, selectedDateKey]);
+  }, [apiTasks, tasks, selectedDateKey]);
 
   // Các ngày trong tháng chia theo từng tuần (mỗi tuần 7 ngày)
   const monthWeeks = useMemo(() => {
@@ -423,7 +383,7 @@ const EmbeddedCalendar = () => {
   const handleConfirmComplete = () => {
     if (activeTask) {
       setTasks(prev => {
-        const dayTasks = prev[selectedDateKey] || createDefaultTasksForDate(selectedDateKey);
+        const dayTasks = prev[selectedDateKey] || [];
         const updated = dayTasks.map(t => (t.id === activeTask.id ? { ...t, status: 'completed' } : t));
         return { ...prev, [selectedDateKey]: updated };
       });
@@ -475,11 +435,11 @@ const EmbeddedCalendar = () => {
               /* MÀN HÌNH LỊCH BÊN NGOÀI: THEO HEADER MỚI (CAO 70PX, CHỮ TO, MŨI TÊN ĐƠN TIÊU CHUẨN) */
               <div className='w-full shrink-0 z-20 shadow-xs'>
                 {/* Thanh màu xanh: Lịch sản xuất (cao 70px) */}
-                <div className='w-full h-[70px] bg-[#41B2EE] px-4 flex items-center justify-center relative'>
+                {/* <div className='w-full h-[70px] bg-[#41B2EE] px-4 flex items-center justify-center relative'>
                   <h1 className='text-white text-[22px] font-bold tracking-tight text-center'>
                     Lịch sản xuất
                   </h1>
-                </div>
+                </div> */}
 
                 {/* Thanh chọn công đoạn: chữ công đoạn to hơn, dùng mũi tên đơn bình thường */}
                 <div className='w-full bg-white px-4 pt-3 pb-2.5 flex items-center justify-between'>
@@ -528,10 +488,13 @@ const EmbeddedCalendar = () => {
               monthWeeks={monthWeeks}
               selectedWeekIndex={selectedWeekIndex}
               tasks={tasks}
+              markedDates={markedDates}
               currentDayTasks={currentDayTasks}
               onSelectTask={task => setActiveTask(task)}
               listScrollRef={listScrollRef}
               isLoading={isLoading}
+              isLoadingMore={isLoadingMore}
+              onScroll={handleScroll}
               selectedStage={selectedStage}
             />
           ) : (
