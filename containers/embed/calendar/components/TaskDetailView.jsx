@@ -50,42 +50,53 @@ export const TaskDetailView = ({
         <div className='flex flex-col gap-3 pb-4'>
           {/* 1. Thẻ thông tin công việc trên cùng: chỉ có thẻ này theo màu của card bên ngoài */}
           <div
-            className={`w-full rounded-2xl px-3.5 py-3 transition-all shadow-xs ${activeTask.status === 'completed'
+            className={`w-full rounded-2xl px-3.5 py-3 transition-all shadow-xs ${activeTask.status === 'completed' || activeTask.status === 2 || activeTask.status_text === 'Đã hoàn thành'
               ? 'border border-[#BBF7D0] border-l-[4px] border-l-[#22C55E] bg-[#F0FDF4]'
-              : activeTask.status === 'in_progress'
+              : activeTask.status === 'in_progress' || activeTask.status === 1 || activeTask.status_text === 'Đang thực hiện'
                 ? 'border border-[#BAE6FD] border-l-[4px] border-l-[#0284C7] bg-[#F0F9FF]'
                 : 'border border-[#FECACA] border-l-[4px] border-l-[#EF4444] bg-[#FEF2F2]'
               }`}
           >
+            {/* MÃ SẢN PHẨM | MÃ LSXCT (header_text / item_code | reference_no_detail) */}
             <div className='flex items-center gap-1.5 text-[11px] 2xl:text-[12px] font-semibold text-[#1877F2] leading-tight min-w-0'>
-              <span className='truncate'>{activeTask.productCode}</span>
-              <span className='text-[#94A3B8] font-normal shrink-0'>|</span>
-              <span className='truncate'>{activeTask.orderCode}</span>
-            </div>
-
-            <div className='mt-1 flex items-baseline justify-between gap-2 min-w-0'>
-              <h4 className='flex-1 min-w-0 text-[13.5px] sm:text-[14.5px] font-bold text-[#111827] uppercase tracking-tight leading-snug break-words whitespace-normal'>
-                {activeTask.title}
-              </h4>
-              <span className='text-[13.5px] sm:text-[14.5px] font-bold text-[#10B981] whitespace-nowrap shrink-0 leading-snug'>
-                {Number(activeTask.quantity).toLocaleString('vi-VN')}/{activeTask.unit || 'Cái'}
+              <span className='truncate'>
+                {activeTask.header_text || `${activeTask.item_code || activeTask.productCode} | ${activeTask.reference_no_detail || activeTask.orderCode}`}
               </span>
             </div>
 
-            {/* Avatar + Tên người phụ trách (theo ảnh mẫu) */}
+            {/* TÊN SẢN PHẨM VÀ SỐ LƯỢNG (item_name & quantity_text) */}
+            <div className='mt-1 flex items-baseline justify-between gap-2 min-w-0'>
+              <h4 className='flex-1 min-w-0 text-[13.5px] sm:text-[14.5px] font-bold text-[#111827] uppercase tracking-tight leading-snug break-words whitespace-normal'>
+                {activeTask.item_name || activeTask.title}
+              </h4>
+              <span className='text-[13.5px] sm:text-[14.5px] font-bold text-[#10B981] whitespace-nowrap shrink-0 leading-snug'>
+                {activeTask.quantity_text || `${Number(activeTask.quantity).toLocaleString('vi-VN')}/${activeTask.unit_name || activeTask.unit || 'Cái'}`}
+              </span>
+            </div>
+
+            {/* Avatar + Tên người phụ trách (ava / staff_first_char & staff_name) */}
             <div className='my-2 flex items-center'>
               <div className='inline-flex items-center gap-2 pl-1 pr-3 py-0.5 rounded-full bg-[#D0E9FD]'>
-                <div className='size-[22px] rounded-full bg-[#0EBAAE] text-white flex items-center justify-center font-bold text-[11px] shrink-0 shadow-xs'>
-                  {(activeTask.assignee || 'HỒ CÔNG TÚ UYÊN').trim().charAt(0).toUpperCase()}
-                </div>
+                {activeTask.ava ? (
+                  <img
+                    src={activeTask.ava}
+                    alt={activeTask.staff_name || ''}
+                    className='size-[22px] rounded-full object-cover shrink-0 shadow-xs'
+                  />
+                ) : (
+                  <div className='size-[22px] rounded-full bg-[#0EBAAE] text-white flex items-center justify-center font-bold text-[11px] shrink-0 shadow-xs'>
+                    {activeTask.staff_first_char || (activeTask.staff_name || activeTask.assignee || 'H').trim().charAt(0).toUpperCase()}
+                  </div>
+                )}
                 <span className='text-[12px] font-bold text-[#1E293B] tracking-tight uppercase leading-none'>
-                  {activeTask.assignee || 'HỒ CÔNG TÚ UYÊN'}
+                  {activeTask.staff_name || activeTask.assignee || 'HỒ CÔNG TÚ UYÊN'}
                 </span>
               </div>
             </div>
 
+            {/* Ghi chú và thời gian kết thúc (variation_text & time_end_text) */}
             <div className='mt-1 flex items-center justify-between gap-2 text-[12px] text-[#6B7280] leading-tight min-w-0'>
-              <span className='truncate min-w-0'>{activeTask.note || '(None)'}</span>
+              <span className='truncate min-w-0'>{activeTask.variation_text || activeTask.note || '(None)'}</span>
               <span className='text-[#94A3B8] shrink-0'>|</span>
               <div className='flex items-center gap-1 text-[#4B5563] shrink-0 whitespace-nowrap'>
                 <svg
@@ -100,7 +111,7 @@ export const TaskDetailView = ({
                   <circle cx='12' cy='12' r='10' />
                   <path d='m9 12 2 2 4-4' />
                 </svg>
-                <span>Kết thúc: {activeTask.endTime}</span>
+                <span>{activeTask.time_end_text || `Kết thúc: ${activeTask.endTime}`}</span>
               </div>
             </div>
           </div>

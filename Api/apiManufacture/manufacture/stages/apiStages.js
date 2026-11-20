@@ -28,6 +28,44 @@ const apiStages = {
     });
     return response.data;
   },
+
+  /**
+   * Fetch stages lookup by status ('products' | 'semi_products')
+   * @param {string} status - 'products' (thành phẩm) | 'semi_products' (bán thành phẩm)
+   * @returns {Promise} - { isSuccess, message, data: { stages: [...] } }
+   */
+  async apiLookupStagesByStatus(status) {
+    const response = await axiosCustom('GET', `/api_web/stages/lookup`, {
+      params: {
+        status,
+      }
+    });
+    return response.data;
+  },
+
+  /**
+   * Fetch staff stage calendar / tasks with pagination
+   * @param {Object} params - { stage_id, page, limit, ... }
+   * @returns {Promise}
+   */
+  async apiGetStaffStageCalendar(params = {}) {
+    const response = await axiosCustom('GET', `/api_web/manufactures/staff-stage-calendar`, {
+      params,
+    });
+    return response.data;
+  },
+
+  /**
+   * Check các ngày có nhiệm vụ trong lịch (dấu chấm trên lịch)
+   * @param {Object} params - { stage_id }
+   * @returns {Promise}
+   */
+  async apiCheckTasksByDate(params = {}) {
+    const response = await axiosCustom('GET', `/api_web/api_manufactures/checkTasksByDate`, {
+      params,
+    });
+    return response.data;
+  },
 };
 
 export default apiStages;
