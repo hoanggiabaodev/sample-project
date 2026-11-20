@@ -26,8 +26,18 @@ const apiImportOutput = {
     return response.data;
   },
 
+  async apiFinishedStages(params) {
+    const response = await axiosCustom('GET', `/api_web/pom-stages/finished_stages`, params);
+    return response.data;
+  },
+
   async apiSavePomStagesDetail(params) {
     const response = await axiosCustom('POST', `/api_web/pom-stages/save-detail`, { data: params });
+    return response.data;
+  },
+
+  async apiSavePomStagesBatchDetail(params) {
+    const response = await axiosCustom('POST', `/api_web/pom-stages/save-batch-detail`, { data: params });
     return response.data;
   },
 

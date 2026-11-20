@@ -457,7 +457,9 @@ const ProductionOrderCard = ({ po, stage_id, stage_name, isSelectMode = false, i
         onClose={() => setShowResponsiblePersonPopup(false)}
         brandId={po?.branch_id}
         po_id={po?.id}
+        po_code={po?.reference_no}
         stage_id={stage_id}
+        stage_name={stage_name}
         filterParams={filterParams}
         onUpdatedPo={onUpdatePo}
       />

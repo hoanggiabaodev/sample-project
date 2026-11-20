@@ -4,20 +4,31 @@ import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import Loading from '@/components/UI/loading/loading';
 import PopupCustom from '@/components/UI/popup';
 import ButtonAnimationNew from '@/components/common/button/ButtonAnimationNew';
-import { CheckThinIcon, UserPlusIcon } from '@/components/icons';
+import { CalendarIcon, CheckThinIcon, UserPlusIcon } from '@/components/icons';
 import CloseXIcon from '@/components/icons/common/CloseXIcon';
 import { IMAGES } from '@/constants/images';
 import ResponsibleAvatar from '@/containers/manufacture/productions-orders/components/popup/ResponsibleAvatar';
 import PersonSelector from '@/containers/piecework-wage/import-output/components/modal/PersonSelector';
 import useToast from '@/hooks/useToast';
 import { useListPomStages, useSavePomStagesDetail } from '@/managers/api/piecework-wage/useImportOutput';
+import { useQueryClient } from '@tanstack/react-query';
+import { ConfigProvider, DatePicker } from 'antd';
+import viVN from 'antd/lib/locale/vi_VN';
+import dayjs from 'dayjs';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams = {}, onUpdatedPo }) => {
+const parseStageDate = value => {
+  if (!value) return null;
+  const parsed = dayjs(value);
+  return parsed.isValid() ? parsed.toDate() : null;
+};
+
+const PopupResponsiblePerson = ({ open, onClose, po_id, po_code, stage_id, stage_name, filterParams = {}, onUpdatedPo }) => {
   const showToast = useToast();
+  const queryClient = useQueryClient();
   const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
 
   // Kiểm tra quyền: có quyền nếu là admin hoặc có quyền is_create
@@ -25,6 +36,9 @@ const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams =
 
   const [openCombo, setOpenCombo] = useState(false);
   const [selectedStaffs, setSelectedStaffs] = useState([]);
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
+  const [dateErrors, setDateErrors] = useState({ startDate: false, endDate: false });
 
   const { data: listPomStages, isLoading } = useListPomStages(
     {
@@ -39,6 +53,7 @@ const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams =
   const { mutate: savePomStagesDetail, isPending: isSaving } = useSavePomStagesDetail({
     onSuccess: async data => {
       if (data?.isSuccess) {
+        queryClient.invalidateQueries({ queryKey: ['api_list_pom_stages'] });
         try {
           const response = await apiImportOutput.apiListImportOutputItems({
             is_data_single: 1,
@@ -144,6 +159,9 @@ const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams =
     });
 
     setSelectedStaffs(transformed);
+    setStartDate(parseStageDate(staffsList[0]?.start_date));
+    setEndDate(parseStageDate(staffsList[0]?.end_date));
+    setDateErrors({ startDate: false, endDate: false });
   }, [listPomStages, open]);
 
   const handleSave = () => {
@@ -152,6 +170,17 @@ const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams =
       showToast('error', 'Bạn không có quyền thực hiện thao tác này');
       return;
     }
+
+    if (selectedStaffs.length > 0 && (!startDate || !endDate)) {
+      setDateErrors({
+        startDate: !startDate,
+        endDate: !endDate,
+      });
+      showToast('error', 'Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc');
+      return;
+    }
+
+    setDateErrors({ startDate: false, endDate: false });
 
     // Tách staff_ids và group_ids
     const staff_ids = [];
@@ -183,6 +212,8 @@ const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams =
       staff_ids,
       ...(filterParams?.branch_ids ? { branch_id: filterParams.branch_ids } : {}),
       ...(group_ids.length > 0 && { group_ids }), // Chỉ thêm group_ids nếu có
+      date_start: startDate ? dayjs(startDate).format('DD/MM/YYYY HH:mm') : null,
+      date_end: endDate ? dayjs(endDate).format('DD/MM/YYYY HH:mm') : null,
     };
 
     // Gọi mutation để save
@@ -193,8 +224,24 @@ const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams =
     <PopupCustom title='' open={open || false} onClose={onClose} lockScroll={true} closeOnDocumentClick={false} className='popup-list-responsible-person' type='PopupResponsiblePerson'>
       <div className='p-4 w-[554px] bg-white rounded-3xl relative flex flex-col gap-4 overflow-hidden'>
         {/* Header */}
-        <div className='flex items-center justify-between'>
-          <h2 className='text-[24px] font-bold leading-[20px] capitalize text-[#101828]'>Danh Sách Người Phụ Trách</h2>
+        <div className='flex items-start justify-between gap-3'>
+          <div className='flex flex-col gap-1.5'>
+            <h2 className='text-[24px] font-bold leading-[24px] capitalize text-[#101828]'>Danh Sách Người Phụ Trách</h2>
+            {(po_code || stage_name) && (
+              <div className='flex flex-wrap items-center gap-2 text-xs text-[#667085]'>
+                {po_code ? (
+                  <span className='px-2 py-0.5 rounded bg-[#EBF5FF] text-[#3276FA] font-medium'>
+                    Lệnh: {po_code}
+                  </span>
+                ) : null}
+                {stage_name ? (
+                  <span className='px-2 py-0.5 rounded bg-[#F2F4F7] text-[#344054] font-medium'>
+                    Công đoạn: {stage_name}
+                  </span>
+                ) : null}
+              </div>
+            )}
+          </div>
           <motion.button
             whileHover={{ scale: 1.1, rotate: 90 }}
             whileTap={{ scale: 0.9 }}
@@ -235,6 +282,85 @@ const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams =
           </div>
         </PersonSelector>
 
+        {/* Ngày bắt đầu & Ngày kết thúc */}
+        <ConfigProvider locale={viVN}>
+          <div className='grid grid-cols-2 gap-3'>
+            <div className='flex flex-col gap-1'>
+              <label className='text-xs font-medium text-[#344054]'>
+                Ngày bắt đầu {selectedStaffs.length > 0 ? <span className='text-[#EF4444]'>*</span> : null}
+              </label>
+              <div className='relative w-full custom-date-picker date-form'>
+                <CalendarIcon className='size-4 text-[#667085] absolute left-2.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none' />
+                <DatePicker
+                  value={startDate ? dayjs(startDate) : null}
+                  onChange={date => {
+                    const nextStart = date ? date.toDate() : null;
+                    setStartDate(nextStart);
+                    if (nextStart && endDate && nextStart > endDate) {
+                      setEndDate(nextStart);
+                      setDateErrors(prev => ({ ...prev, startDate: false, endDate: false }));
+                    } else {
+                      setDateErrors(prev => ({ ...prev, startDate: !nextStart && selectedStaffs.length > 0 }));
+                    }
+                  }}
+                  format='DD/MM/YYYY HH:mm'
+                  showTime={{
+                    defaultValue: dayjs('08:00', 'HH:mm'),
+                    format: 'HH:mm',
+                    minuteStep: 15,
+                  }}
+                  placeholder='Chọn ngày giờ'
+                  suffixIcon={null}
+                  allowClear={true}
+                  getPopupContainer={() => document.body}
+                  popupClassName='!z-[9999]'
+                  className={`w-full h-[38px] !pl-8 !pr-2.5 !rounded-lg !text-[13px] !shadow-none ${
+                    dateErrors.startDate
+                      ? '!border-[#EF4444] hover:!border-[#EF4444] focus:!border-[#EF4444]'
+                      : '!border-[#D0D5DD] hover:!border-[#98A2B3] focus:!border-[#0F4F9E]'
+                  }`}
+                />
+              </div>
+            </div>
+
+            <div className='flex flex-col gap-1'>
+              <label className='text-xs font-medium text-[#344054]'>
+                Ngày kết thúc {selectedStaffs.length > 0 ? <span className='text-[#EF4444]'>*</span> : null}
+              </label>
+              <div className='relative w-full custom-date-picker date-form'>
+                <CalendarIcon className='size-4 text-[#667085] absolute left-2.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none' />
+                <DatePicker
+                  value={endDate ? dayjs(endDate) : null}
+                  onChange={date => {
+                    const nextEnd = date ? date.toDate() : null;
+                    setEndDate(nextEnd);
+                    setDateErrors(prev => ({ ...prev, endDate: !nextEnd && selectedStaffs.length > 0 }));
+                  }}
+                  disabledDate={current =>
+                    startDate && current && current < dayjs(startDate).startOf('day')
+                  }
+                  format='DD/MM/YYYY HH:mm'
+                  showTime={{
+                    defaultValue: dayjs('17:00', 'HH:mm'),
+                    format: 'HH:mm',
+                    minuteStep: 15,
+                  }}
+                  placeholder='Chọn ngày giờ'
+                  suffixIcon={null}
+                  allowClear={true}
+                  getPopupContainer={() => document.body}
+                  popupClassName='!z-[9999]'
+                  className={`w-full h-[38px] !pl-8 !pr-2.5 !rounded-lg !text-[13px] !shadow-none ${
+                    dateErrors.endDate
+                      ? '!border-[#EF4444] hover:!border-[#EF4444] focus:!border-[#EF4444]'
+                      : '!border-[#D0D5DD] hover:!border-[#98A2B3] focus:!border-[#0F4F9E]'
+                  }`}
+                />
+              </div>
+            </div>
+          </div>
+        </ConfigProvider>
+
         {/* Content */}
         <div className='flex-1 flex flex-col gap-1 overflow-hidden h-full'>
           {/* Table Header */}
@@ -272,7 +398,13 @@ const PopupResponsiblePerson = ({ open, onClose, po_id, stage_id, filterParams =
                           return;
                         }
                         // Xoá tạm thời khỏi giao diện; API sẽ được gọi khi nhấn Lưu
-                        setSelectedStaffs(prev => prev.filter(p => String(p.id) !== String(person.id)));
+                        setSelectedStaffs(prev => {
+                          const next = prev.filter(p => String(p.id) !== String(person.id));
+                          if (next.length === 0) {
+                            setDateErrors({ startDate: false, endDate: false });
+                          }
+                          return next;
+                        });
                       }}
                     />
                   </div>

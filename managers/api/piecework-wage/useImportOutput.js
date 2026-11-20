@@ -126,6 +126,19 @@ export const useListPomStages = (params, options = {}) => {
   });
 };
 
+// Danh sách công đoạn thành phẩm theo lệnh sản xuất
+export const useFinishedStages = (params, options = {}) => {
+  const fetchFinishedStages = async () => {
+    const response = await apiImportOutput.apiFinishedStages({ params });
+    return response;
+  };
+  return useQuery({
+    queryKey: ['api_pom_stages_finished_stages', { ...params }],
+    queryFn: fetchFinishedStages,
+    ...options,
+  });
+};
+
 // Lưu nhân viên chi tiết
 export const useSavePomStagesDetail = (options = {}) => {
   const showToast = useToast();
@@ -141,6 +154,28 @@ export const useSavePomStagesDetail = (options = {}) => {
       if (data?.isSuccess) {
         showToast('success', data?.message);
         // queryClient.invalidateQueries({ queryKey: ['api_list_import_output'] });
+      } else {
+        showToast('error', data?.message);
+      }
+      onSuccessFromOptions?.(data, variables);
+    },
+    ...restOptions,
+  });
+};
+
+// Lưu hàng loạt nhân viên chi tiết
+export const useSavePomStagesBatchDetail = (options = {}) => {
+  const showToast = useToast();
+  const { onSuccess: onSuccessFromOptions, ...restOptions } = options;
+
+  return useMutation({
+    mutationFn: async params => {
+      const response = await apiImportOutput.apiSavePomStagesBatchDetail(params);
+      return response;
+    },
+    onSuccess: async (data, variables) => {
+      if (data?.isSuccess) {
+        showToast('success', data?.message);
       } else {
         showToast('error', data?.message);
       }

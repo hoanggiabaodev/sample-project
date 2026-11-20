@@ -20,6 +20,7 @@ import formatNumberConfig from '@/utils/helpers/formatnumber';
 import React, { memo, useCallback, useContext, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { listDropdownCompleteStage } from '../main/constants/listData';
+import PopupAssignStageStaff from '../popup/PopupAssignStageStaff';
 import PopupConfimStage from '../popup/PopupConfimStage';
 
 const FIXED_ORDER_WIDTH = 120;
@@ -227,6 +228,7 @@ const DetailProductionOrderList = memo(
   }) => {
     const dispatch = useDispatch();
     const dataSeting = useSetingServer();
+    const [isOpenAssignStaff, setIsOpenAssignStaff] = useState(false);
 
     const formatNumber = useCallback(
       num => formatNumberConfig(+num, dataSeting),
@@ -437,6 +439,15 @@ const DetailProductionOrderList = memo(
                           dataLang?.no_permission ||
                           'Bạn không có quyền thực hiện thao tác này'
                         );
+                        return;
+                      }
+
+                      if (tab.type === 'assign_stage_staff') {
+                        dispatch({
+                          type: 'stateFilterDropdown',
+                          payload: { openDropdownId: null },
+                        });
+                        setIsOpenAssignStaff(true);
                         return;
                       }
 
@@ -692,7 +703,9 @@ const DetailProductionOrderList = memo(
                             </p>
                           </td>
 
-                          <td className='sticky left-[120px] z-20 w-[230px] px-3 py-1 border-r border-b border-[#E4E7EC] bg-white group-hover:bg-[#F8FBFF] align-top shadow-[4px_0_8px_rgba(15,79,158,0.06)]'>
+                          <td
+                            className='sticky left-[120px] z-20 w-[230px] px-3 py-1 border-r border-b border-[#E4E7EC] bg-white group-hover:bg-[#F8FBFF] align-top shadow-[4px_0_8px_rgba(15,79,158,0.06)] transition-colors'
+                          >
                             <div className='flex flex-col gap-0'>
                               <p className='text-[#141522] group-hover:text-[#0F4F9E] font-semibold text-xs'>
                                 {product?.item_name || '-'}
@@ -826,6 +839,21 @@ const DetailProductionOrderList = memo(
             </Customscrollbar>
           </div>
         </div>
+
+        <PopupAssignStageStaff
+          open={isOpenAssignStaff}
+          onClose={() => setIsOpenAssignStaff(false)}
+          poId={productionOrder?.id}
+          poCode={
+            productionOrder?.reference_no ||
+            productionOrder?.code ||
+            productionOrder?.title ||
+            ''
+          }
+          productCount={allProducts.length}
+          branchId={branchId}
+          onSuccess={refetchProductionOrderDetail}
+        />
       </div>
     );
   }

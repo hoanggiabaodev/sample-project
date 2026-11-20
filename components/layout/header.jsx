@@ -387,18 +387,18 @@ const Header = () => {
               name: 'Danh sách tổ / nhóm',
               link: '/piecework-wage',
             },
-            {
-              viewOwn: auth?.setup_shift?.is_view_own,
-              view: auth?.setup_shift?.is_view,
-              name: 'Thiết lập ca làm việc',
-              link: '/piecework-wage/shift-setting',
-            },
-            {
-              viewOwn: auth?.shift_schedule?.is_view_own,
-              view: auth?.shift_schedule?.is_view,
-              name: 'Bảng xếp ca',
-              link: '/piecework-wage/shift-schedule',
-            },
+            // {
+            //   viewOwn: auth?.setup_shift?.is_view_own,
+            //   view: auth?.setup_shift?.is_view,
+            //   name: 'Thiết lập ca làm việc',
+            //   link: '/piecework-wage/shift-setting',
+            // },
+            // {
+            //   viewOwn: auth?.shift_schedule?.is_view_own,
+            //   view: auth?.shift_schedule?.is_view,
+            //   name: 'Bảng xếp ca',
+            //   link: '/piecework-wage/shift-schedule',
+            // },
             {
               viewOwn: auth?.production_input?.is_view_own,
               view: auth?.production_input?.is_view,

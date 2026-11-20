@@ -1,4 +1,4 @@
-import { ExportMaterialsIcon, KanbanIcon, KeepStockIcon, ListChecksIcon, RecallMaterialsIcon, RecallStockIcon } from '@/components/icons'
+import { ExportMaterialsIcon, KanbanIcon, KeepStockIcon, ListChecksIcon, RecallMaterialsIcon, RecallStockIcon, UserPlusIcon } from '@/components/icons'
 
 // export const listTab = [
 //   {
@@ -90,6 +90,13 @@ export const listDropdownCompleteStage = [
     isPremium: false,
     type: 'complete_stage',
     // permission: ['is_manager', 'is_manufacture'], // Nhóm quyền 2: Hoàn thành lệnh & công đoạn
+  },
+  {
+    id: 6,
+    label: 'Phân công nhân viên theo công đoạn',
+    icon: <UserPlusIcon className="size-full" />,
+    isPremium: false,
+    type: 'assign_stage_staff',
   },
   // {
   //   id: 5,
