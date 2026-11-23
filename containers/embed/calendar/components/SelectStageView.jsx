@@ -2,25 +2,6 @@ import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import { useLookupStagesByStatus } from '@/hooks/common/useStages';
 import React, { useMemo, useState } from 'react';
 
-export const FINISHED_STAGES = [
-  'Xả tôn, xả lưới, xả giấy',
-  'Dập dằn',
-  'Đóng gói thành phẩm',
-];
-
-export const SEMI_FINISHED_STAGES = [
-  'Dập nắp lỗ nhỏ',
-  'Dập nắp lỗ giữa',
-  'Cắt , dán nỉ',
-  'Quấn chỉ',
-  'Sấy giấy',
-  'Dập nắp',
-  'Dập nắp lỗ lớn',
-  'In nắp lỗ nhỏ',
-  'dán ron lỗ lớn',
-  'Xả lưới ngoài',
-];
-
 export const SelectStageView = ({
   currentStage,
   onSelectStage,
@@ -28,7 +9,7 @@ export const SelectStageView = ({
 }) => {
   // Khi mở lên mặc định là tab Thành phẩm
   const [activeTab, setActiveTab] = useState('finished');
-  const [selectedStage, setSelectedStage] = useState(currentStage || 'Dập nắp lỗ giữa');
+  const [selectedStage, setSelectedStage] = useState(currentStage || '');
 
   // Param status theo yêu cầu:
   // - tab thành phẩm: truyền 'products' vô status
@@ -60,10 +41,8 @@ export const SelectStageView = ({
       });
     }
 
-    // Fallback dữ liệu mặc định nếu API rỗng/chưa có
-    const fallbackList = activeTab === 'finished' ? FINISHED_STAGES : SEMI_FINISHED_STAGES;
-    return fallbackList.map((name, idx) => ({ id: `default-${idx}`, name }));
-  }, [stagesData, activeTab]);
+    return [];
+  }, [stagesData]);
 
   const handleConfirm = () => {
     if (selectedStage) {

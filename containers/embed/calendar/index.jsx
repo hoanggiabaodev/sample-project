@@ -202,6 +202,7 @@ const EmbeddedCalendar = () => {
   const {
     data: calendarData,
     isLoading,
+    isFetching,
     isFetchingNextPage: isLoadingMore,
     hasNextPage,
     fetchNextPage,
@@ -302,13 +303,18 @@ const EmbeddedCalendar = () => {
     [hasNextPage, isLoadingMore, isLoading, fetchNextPage]
   );
 
-  // Xử lý khi chọn công đoạn mới
+  // Khi đổi công đoạn, xóa tasks cũ
+  useEffect(() => {
+    setTasks({});
+  }, [selectedStageId]);
+
+  // Xử lý khi chọn công đoạn mới: giữ nguyên ngày đang chọn
   const handleSelectStage = newStage => {
     let stageName = newStage;
     let stageId = null;
 
     if (typeof newStage === 'object' && newStage !== null) {
-      stageName = newStage.name || 'Dập nắp lõ giữa';
+      stageName = newStage.name || '';
       stageId = newStage.id ?? 2;
     }
 
@@ -316,6 +322,8 @@ const EmbeddedCalendar = () => {
     if (stageId) {
       setSelectedStageId(stageId);
     }
+    // Giữ nguyên ngày đang chọn (selectedDate), chỉ đóng màn hình chọn công đoạn
+    setTasks({});
     setIsSelectingStage(false);
   };
 
@@ -328,13 +336,10 @@ const EmbeddedCalendar = () => {
     return `${dayOfWeek}, ${day}/${month}/${year}`;
   }, [selectedDate]);
 
-  // Danh sách công việc của ngày đang chọn: ưu tiên apiTasks từ API staff-stage-calendar nếu có
+  // Danh sách công việc của ngày đang chọn: CHỈ LẤY TỪ API (không lấy dữ liệu ảo hay dữ liệu cũ)
   const currentDayTasks = useMemo(() => {
-    if (apiTasks && apiTasks.length > 0) {
-      return apiTasks;
-    }
-    return tasks[selectedDateKey] || [];
-  }, [apiTasks, tasks, selectedDateKey]);
+    return apiTasks || [];
+  }, [apiTasks]);
 
   // Các ngày trong tháng chia theo từng tuần (mỗi tuần 7 ngày)
   const monthWeeks = useMemo(() => {
@@ -492,7 +497,7 @@ const EmbeddedCalendar = () => {
               currentDayTasks={currentDayTasks}
               onSelectTask={task => setActiveTask(task)}
               listScrollRef={listScrollRef}
-              isLoading={isLoading}
+              isLoading={isLoading || (isFetching && !isLoadingMore)}
               isLoadingMore={isLoadingMore}
               onScroll={handleScroll}
               selectedStage={selectedStage}
