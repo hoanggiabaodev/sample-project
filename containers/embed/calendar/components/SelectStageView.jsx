@@ -3,7 +3,7 @@ import { useLookupStagesByStatus } from '@/hooks/common/useStages';
 import React, { useMemo, useState } from 'react';
 
 export const SelectStageView = ({
-  currentStage,
+  currentStage, 
   onSelectStage,
   onBack,
 }) => {
