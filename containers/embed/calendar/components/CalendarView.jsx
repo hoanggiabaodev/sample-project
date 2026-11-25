@@ -1,6 +1,7 @@
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import { motion } from 'framer-motion';
 import React from 'react';
+import { FiCheckCircle, FiChevronLeft, FiChevronRight, FiChevronsDown, FiClock } from 'react-icons/fi';
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
@@ -18,7 +19,6 @@ export const CalendarView = ({
   handleNavigate,
   monthWeeks,
   selectedWeekIndex,
-  tasks,
   markedDates,
   currentDayTasks,
   onSelectTask,
@@ -46,9 +46,7 @@ export const CalendarView = ({
               className='text-[#A82D35] p-1.5 hover:bg-[#FFF5F5] rounded-full w-8 h-8 flex items-center justify-center transition-colors cursor-pointer'
               aria-label='Previous'
             >
-              <svg className='size-4' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
-                <path d='m15 18-6-6 6-6' />
-              </svg>
+              <FiChevronLeft className='size-4' strokeWidth={2.2} />
             </button>
 
             <h2 className='text-black font-semibold text-[17px] tracking-wide'>
@@ -61,9 +59,7 @@ export const CalendarView = ({
               className='text-[#A82D35] p-1.5 hover:bg-[#FFF5F5] rounded-full w-8 h-8 flex items-center justify-center transition-colors cursor-pointer'
               aria-label='Next'
             >
-              <svg className='size-4' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round'>
-                <path d='m9 18 6-6-6-6' />
-              </svg>
+              <FiChevronRight className='size-4' strokeWidth={2.2} />
             </button>
 
           </div>
@@ -107,10 +103,7 @@ export const CalendarView = ({
                       const isSelected = dateKey === selectedDateKey;
                       const isSameMonth = date.getMonth() === selectedDate.getMonth();
                       const isSunday = dayIndex === 0;
-                      const dayTasks = tasks[dateKey] || [];
-                      const hasTasks = markedDates
-                        ? markedDates.has(dateKey)
-                        : dayTasks.length > 0;
+                      const hasTasks = markedDates.has(dateKey);
                       const isToday = dateKey === toDateKey(new Date());
 
                       return (
@@ -172,18 +165,7 @@ export const CalendarView = ({
                 className={`absolute top-0.5 text-[#4B5563] group-hover:text-[#932C2D] transition-transform duration-300 ${isMonthExpanded ? 'rotate-180 -top-0.5' : ''
                   }`}
               >
-                <svg
-                  className='w-4 h-4'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='2.4'
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                >
-                  <path d='M6 8L12 13L18 8' />
-                  <path d='M6 13L12 18L18 13' />
-                </svg>
+                <FiChevronsDown className='w-4 h-4' strokeWidth={2.4} />
               </div>
 
             </button>
@@ -246,8 +228,8 @@ export const CalendarView = ({
           ) : currentDayTasks.length > 0 ? (
 
             currentDayTasks.map(task => {
-              const isCompleted = task.status === 'completed' || task.status === 2 || task.status_text === 'Đã hoàn thành';
-              const isInProgress = task.status === 'in_progress' || task.status === 1 || task.status_text === 'Đang thực hiện';
+              const isCompleted = task.status === 2;
+              const isInProgress = task.status === 1;
 
               const cardStyles = isCompleted
                 ? 'border border-[#BBF7D0] border-l-[4px] border-l-[#22C55E] bg-[#F0FDF4]'
@@ -264,20 +246,9 @@ export const CalendarView = ({
                   {/* CỘT THỜI GIAN (time_col) */}
                   <div className='flex items-center gap-1.5 shrink-0 text-[#1F2937] font-semibold text-[13px] 2xl:text-[14px] w-[66px] sm:w-[70px] select-none pt-2'>
 
-                    <svg
-                      className='size-4 text-[#1F2937] shrink-0'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      strokeWidth='2'
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                    >
-                      <circle cx='12' cy='12' r='10' />
-                      <polyline points='12 6 12 12 16 14' />
-                    </svg>
+                    <FiClock className='size-4 text-[#1F2937] shrink-0' strokeWidth={2} />
 
-                    <span>{task.time_col || task.time}</span>
+                    <span>{task.time_col}</span>
 
                   </div>
 
@@ -288,29 +259,29 @@ export const CalendarView = ({
                     title='Nhấn để xem chi tiết lệnh sản xuất'
                   >
 
-                    {/* MÃ SẢN PHẨM | MÃ LSXCT (header_text / item_code | reference_no_detail) */}
+                    {/* MÃ SẢN PHẨM | MÃ LSXCT */}
                     <div className='flex items-center gap-1.5 text-[11px] 2xl:text-[12px] font-semibold text-[#1877F2] leading-tight min-w-0'>
 
                       <span className='truncate'>
-                        {task.header_text || `${task.item_code || task.productCode} | ${task.reference_no_detail || task.orderCode}`}
+                        {task.header_text}
                       </span>
 
                     </div>
 
-                    {/* TÊN SẢN PHẨM VÀ SỐ LƯỢNG (item_name & quantity_text) */}
+                    {/* TÊN SẢN PHẨM VÀ SỐ LƯỢNG */}
                     <div className='mt-1 flex items-baseline justify-between gap-2 min-w-0'>
 
                       <h4 className='flex-1 min-w-0 text-[13px] sm:text-[14px] font-bold text-[#111827] uppercase tracking-tight leading-snug break-words whitespace-normal'>
-                        {task.item_name || task.title}
+                        {task.item_name}
                       </h4>
 
                       <span className='text-[13px] sm:text-[14px] font-bold text-[#10B981] whitespace-nowrap shrink-0 leading-snug'>
-                        {task.quantity_text || `${Number(task.quantity).toLocaleString('vi-VN')}/${task.unit_name || task.unit || 'Cái'}`}
+                        {task.quantity_text}
                       </span>
 
                     </div>
 
-                    {/* NGƯỜI PHỤ TRÁCH (ava / staff_first_char & staff_name) */}
+                    {/* NGƯỜI PHỤ TRÁCH */}
                     <div className='my-1.5 flex items-center'>
 
                       <div className='inline-flex items-center gap-2 pl-1 pr-3 py-0.5 rounded-full bg-[#D0E9FD]'>
@@ -318,47 +289,36 @@ export const CalendarView = ({
                         {task.ava ? (
                           <img
                             src={task.ava}
-                            alt={task.staff_name || ''}
+                            alt={task.staff_name}
                             className='size-[22px] rounded-full object-cover shrink-0 shadow-xs'
                           />
                         ) : (
                           <div className='size-[22px] rounded-full bg-[#0EBAAE] text-white flex items-center justify-center font-bold text-[11px] shrink-0 shadow-xs'>
-                            {task.staff_first_char || (task.staff_name || task.assignee || 'H').trim().charAt(0).toUpperCase()}
+                            {task.staff_name?.trim().charAt(0).toUpperCase()}
                           </div>
                         )}
 
                         <span className='text-[12px] font-bold text-[#1E293B] tracking-tight uppercase leading-none'>
-                          {task.staff_name || task.assignee || 'HỒ CÔNG TÚ UYÊN'}
+                          {task.staff_name}
                         </span>
 
                       </div>
 
                     </div>
 
-                    {/* GHI CHÚ VÀ THỜI GIAN KẾT THÚC (variation_text & time_end_text) */}
+                    {/* GHI CHÚ VÀ THỜI GIAN KẾT THÚC */}
                     <div className='mt-0.5 flex items-center justify-between gap-2 text-[12px] text-[#6B7280] leading-tight min-w-0'>
 
                       <span className='truncate min-w-0 flex-1'>
-                        {task.variation_text || task.note || '(None)'}
+                        {task.variation_text}
                       </span>
 
                       <div className='flex items-center gap-1 text-[#4B5563] shrink-0 whitespace-nowrap'>
 
-                        <svg
-                          className='size-3.5 text-[#4B5563]'
-                          viewBox='0 0 24 24'
-                          fill='none'
-                          stroke='currentColor'
-                          strokeWidth='2'
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                        >
-                          <circle cx='12' cy='12' r='10' />
-                          <path d='m9 12 2 2 4-4' />
-                        </svg>
+                        <FiCheckCircle className='size-3.5 text-[#4B5563]' strokeWidth={2} />
 
                         <span>
-                          {task.time_end_text || `Kết thúc: ${task.endTime}`}
+                          {task.time_end_text}
                         </span>
 
                       </div>

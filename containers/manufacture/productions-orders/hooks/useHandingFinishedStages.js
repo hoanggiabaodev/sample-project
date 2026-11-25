@@ -32,6 +32,12 @@ export const useHandingFinishedStages = () => {
             formData.append("end_date", data?.objectData?.end_date ?? "")
             formData.append("is_product", data?.objectData?.is_product ?? "")
             formData.append("end_timer", data?.objectData?.end_timer ?? 0)
+            if (data?.poi_id_request !== undefined && data?.poi_id_request !== null) {
+                formData.append("poi_id_request", data.poi_id_request)
+            }
+            if (data?.history_id !== undefined && data?.history_id !== null) {
+                formData.append("history_id", data.history_id)
+            }
 
             const { objectData: { dataTableProducts, dataTableBom } } = data
 

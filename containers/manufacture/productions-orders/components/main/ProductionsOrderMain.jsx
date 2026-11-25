@@ -208,6 +208,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
   const {
     data: dataProductionOrderDetail,
     isLoading: isLoadingProductionOrderDetail,
+    isFetching: isFetchingProductionOrderDetail,
     refetch: refetchProductionOrderDetail,
     isRefetching: isRefetchingProductionOrderDetail,
   } = useProductionOrderDetail({
@@ -992,6 +993,8 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
     comboboxProductionOrdersDetail,
     isFetching: isLoadingProductionOrderDetail,
     isLoadingProductionOrderDetail,
+    isFetchingProductionOrderDetail,
+    isRefetchingProductionOrderDetail,
     refetchProductionOrderList,
     refetchProductionOrderDetail,
     typePageMoblie,

@@ -33,7 +33,7 @@ const getBorderColor = po => {
   return BORDER_COLORS[colorIndex];
 };
 
-const ProductionOrderCard = ({ po, stage_id, stage_name, isSelectMode = false, isSelected = false, onToggleSelect, filterParams = {}, onUpdatePo, isTimesheetPoEnabled = false }) => {
+const ProductionOrderCard = ({ po, stage_id, stage_name, isSelectMode = false, isSelected = false, onToggleSelect, filterParams = {}, onUpdatePo, isTimesheetPoEnabled }) => {
   const showToast = useToast();
   const activeTimer = po?.active_timer && Object.keys(po.active_timer || {}).length ? po.active_timer : null;
 

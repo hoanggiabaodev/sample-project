@@ -97,17 +97,12 @@ export const useInfiniteStaffStageCalendar = (baseParams = {}, options = {}) => 
             return response;
         },
         initialPageParam: 1,
-        getNextPageParam: (lastPage, pages) => {
-            const pagination = lastPage?.data?.pagination ?? lastPage?.pagination;
-            if (pagination) {
-                const currentPage = Number(pagination.page ?? pages.length);
-                const totalPages = Number(pagination.total_pages ?? 1);
-                return currentPage < totalPages ? currentPage + 1 : undefined;
-            }
-            const groups = lastPage?.data?.groups || [];
-            const tasks = groups.flatMap(g => g.tasks || []);
-            const limit = baseParams.limit || 10;
-            return tasks.length >= limit ? pages.length + 1 : undefined;
+        getNextPageParam: (lastPage) => {
+            const pagination = lastPage?.data?.pagination;
+            if (!pagination) return undefined;
+            return Number(pagination.page) < Number(pagination.total_pages)
+                ? Number(pagination.page) + 1
+                : undefined;
         },
         enabled: !!baseParams?.stage_id,
         ...optionsQuery,

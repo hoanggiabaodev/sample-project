@@ -1,6 +1,7 @@
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import { useLookupStagesByStatus } from '@/hooks/common/useStages';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
+import { FiCheck } from 'react-icons/fi';
 
 export const SelectStageView = ({
   currentStage, 
@@ -17,48 +18,23 @@ export const SelectStageView = ({
   const statusParam = activeTab === 'finished' ? 'products' : 'semi_products';
 
   const { data: stagesData, isLoading } = useLookupStagesByStatus(statusParam);
-
-  const stageList = useMemo(() => {
-    const apiList = Array.isArray(stagesData?.data?.stages)
-      ? stagesData.data.stages
-      : Array.isArray(stagesData?.stages)
-        ? stagesData.stages
-        : Array.isArray(stagesData?.data)
-          ? stagesData.data
-          : null;
-
-    if (apiList && apiList.length > 0) {
-      return apiList.map((item, idx) => {
-        if (typeof item === 'string') {
-          return { id: item, name: item };
-        }
-        return {
-          id: item.id ?? item.stage_id ?? idx,
-          name: item.name || item.stage_name || item.title || item.code || `Công đoạn ${idx + 1}`,
-          code: item.code,
-          raw: item,
-        };
-      });
-    }
-
-    return [];
-  }, [stagesData]);
+  const stageList = stagesData?.data?.stages || [];
 
   const handleConfirm = () => {
-    if (selectedStage) {
-      const stageObj = typeof selectedStage === 'object' && selectedStage !== null
+    const stageObj =
+      typeof selectedStage === 'object' && selectedStage !== null
         ? selectedStage
-        : stageList.find(s => s.name === selectedStage) || { name: selectedStage, id: 2 };
+        : stageList.find(s => s.name === selectedStage);
+    if (stageObj) {
       onSelectStage(stageObj);
     }
   };
 
-  const isCardSelected = (item) => {
+  const isCardSelected = item => {
     if (!selectedStage) return false;
-    // Chuẩn hóa so sánh không phân biệt 'lỗ' hay 'lõ' nếu cần
-    const norm = str => (str || '').toLowerCase().replace(/õ/g, 'ỗ').trim();
-    const selName = typeof selectedStage === 'string' ? selectedStage : selectedStage?.name || '';
-    return norm(item.name) === norm(selName) || (selectedStage?.id && item.id === selectedStage.id);
+    return typeof selectedStage === 'string'
+      ? item.name === selectedStage
+      : item.id === selectedStage.id;
   };
 
   return (
@@ -153,7 +129,7 @@ export const SelectStageView = ({
               const selected = isCardSelected(item);
               return (
                 <div
-                  key={item.id || item.name}
+                  key={item.id}
                   onClick={() => setSelectedStage(item)}
                   className={`rounded-2xl p-4 flex flex-col items-center justify-center min-h-[96px] cursor-pointer transition-all active:scale-[0.98] ${selected
                       ? 'border-2 border-[#3BACEE] bg-[#F0F9FF] shadow-xs'
@@ -168,14 +144,7 @@ export const SelectStageView = ({
                       }`}
                   >
                     {selected && (
-                      <svg
-                        className='size-3 stroke-[3]'
-                        viewBox='0 0 24 24'
-                        fill='none'
-                        stroke='currentColor'
-                      >
-                        <path strokeLinecap='round' strokeLinejoin='round' d='m4.5 12.75 6 6 9-13.5' />
-                      </svg>
+                      <FiCheck className='size-3' strokeWidth={3} />
                     )}
                   </div>
 

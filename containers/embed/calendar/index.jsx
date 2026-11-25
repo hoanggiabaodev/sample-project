@@ -1,59 +1,24 @@
+import apiProductionsOrders from '@/Api/apiManufacture/manufacture/productionsOrders/apiProductionsOrders';
+import { useCheckTasksByDate, useInfiniteStaffStageCalendar } from '@/hooks/common/useStages';
+import useToast from '@/hooks/useToast';
+import { useScanCompletedLsx } from '@/managers/api/productions-order/useScanCompletedLsx';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useCheckTasksByDate, useInfiniteStaffStageCalendar } from '@/hooks/common/useStages';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FiChevronDown, FiChevronLeft, FiRefreshCw } from 'react-icons/fi';
 import { CalendarView } from './components/CalendarView';
 import { CompleteOrderModal } from './components/CompleteOrderModal';
 import { SelectStageView } from './components/SelectStageView';
 import { TaskDetailView } from './components/TaskDetailView';
 
 const FULL_WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const TASK_PAGE_LIMIT = 10;
+const PULL_THRESHOLD = 56;
+const MAX_PULL_DISTANCE = 84;
 
 const pad = value => String(value).padStart(2, '0');
 const toDateKey = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-// Chuẩn hóa ngày từ API về dạng YYYY-MM-DD
-const normalizeDateKey = value => {
-  if (!value) return '';
-  const text = String(value);
-  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
-  const dmy = text.match(/^(\d{2})[/-](\d{2})[/-](\d{4})/);
-  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
-  return '';
-};
-
-// Trích xuất danh sách ngày có nhiệm vụ từ API checkTasksByDate
-const extractMarkedDates = res => {
-  const set = new Set();
-  const payload = res?.data ?? res;
-  const raw =
-    payload?.dates ??
-    payload?.data?.dates ??
-    payload?.data ??
-    payload?.items ??
-    payload;
-
-  const addDate = item => {
-    if (!item) return;
-    const key =
-      typeof item === 'string'
-        ? normalizeDateKey(item)
-        : normalizeDateKey(item.date || item.task_date || item.date_format || item.day);
-    if (key) set.add(key);
-  };
-
-  if (Array.isArray(raw)) {
-    raw.forEach(addDate);
-  } else if (raw && typeof raw === 'object') {
-    Object.entries(raw).forEach(([key, value]) => {
-      const hasTask = Array.isArray(value) ? value.length > 0 : Boolean(value);
-      if (hasTask) addDate(key);
-    });
-  }
-
-  return set;
-};
 
 // Lấy danh sách các ngày của tháng (35 hoặc 42 ngày tùy tháng)
 const getMonthGridDays = (year, month) => {
@@ -71,153 +36,28 @@ const getMonthGridDays = (year, month) => {
   });
 };
 
-// Chuẩn hóa dữ liệu nhiệm vụ từ API staff-stage-calendar theo đúng các biến trả về từ backend
-const mapApiTaskToCalendarTask = (item, idx = 0) => {
-  if (!item) return null;
-
-  // Trạng thái theo API: status (0: Chưa hoàn thành, 1: Đang thực hiện, 2: Đã hoàn thành, ...)
-  let status = 'pending';
-  const rawStatus = item.status;
-  if (
-    rawStatus === 2 ||
-    rawStatus === '2' ||
-    rawStatus === 'completed' ||
-    rawStatus === 'finished' ||
-    item.status_text === 'Đã hoàn thành'
-  ) {
-    status = 'completed';
-  } else if (
-    rawStatus === 1 ||
-    rawStatus === '1' ||
-    rawStatus === 'in_progress' ||
-    item.status_text === 'Đang thực hiện'
-  ) {
-    status = 'in_progress';
-  } else {
-    // 0: Chưa hoàn thành
-    status = 'pending';
-  }
-
-  // time_col: "08:00"
-  const timeCol = item.time_col || item.time || (item.start_date ? item.start_date.split(' ')[1]?.slice(0, 5) : '') || '08:00';
-  const timeEndText = item.time_end_text || (item.end_date ? `Kết thúc: ${item.date_format || ''} ${item.end_date.split(' ')[1]?.slice(0, 5)}` : (item.endTime ? `Kết thúc: ${item.endTime}` : ''));
-
-  return {
-    // 1. CÁC BIẾN NGUYÊN BẢN TỪ API BACKEND ĐỂ DỄ ĐỐI CHIẾU
-    id: item.id ?? `api-task-${idx}`,
-    pomds_id: item.pomds_id,
-    po_id: item.po_id,
-    poi_id: item.poi_id,
-    stage_id: item.stage_id,
-    task_date: item.task_date || item.date || null,
-    date_format: item.date_format,
-    time_col: timeCol,
-    start_date: item.start_date,
-    end_date: item.end_date,
-    time_end_text: timeEndText,
-    item_code: item.item_code || item.productCode || '',
-    reference_no_detail: item.reference_no_detail || item.orderCode || '',
-    header_text: item.header_text || `${item.item_code || item.productCode || ''} | ${item.reference_no_detail || item.orderCode || ''}`,
-    item_name: item.item_name || item.title || '',
-    quantity: item.quantity ?? 0,
-    unit_name: item.unit_name || item.unit || 'Bộ',
-    quantity_text: item.quantity_text || `${Number(item.quantity ?? 0).toLocaleString('vi-VN')}/${item.unit_name || item.unit || 'Bộ'}`,
-    staff_name: item.staff_name || item.assignee || '',
-    staff_first_char: item.staff_first_char || (item.staff_name || item.assignee || 'H').trim().charAt(0).toUpperCase(),
-    staff_text: item.staff_text || `[${item.staff_first_char || 'H'}] ${item.staff_name || ''}`,
-    ava: item.ava || item.avatar || '',
-    variation_text: item.variation_text || item.note || '(None)',
-    status,
-    raw_status: item.status,
-    status_text: item.status_text || (status === 'completed' ? 'Đã hoàn thành' : status === 'in_progress' ? 'Đang thực hiện' : 'Chưa hoàn thành'),
-    status_color: item.status_color || (status === 'completed' ? '#22C55E' : status === 'in_progress' ? '#0284C7' : '#f87171'),
-    is_semi_product: item.is_semi_product,
-
-    // 2. CÁC BIẾN TƯƠNG THÍCH VỚI COMPONENT CŨ
-    time: timeCol,
-    productCode: item.item_code || item.productCode || '',
-    orderCode: item.reference_no_detail || item.orderCode || '',
-    title: item.item_name || item.title || '',
-    unit: item.unit_name || item.unit || 'Bộ',
-    note: item.variation_text || item.note || '(None)',
-    endTime: timeEndText.replace('Kết thúc: ', ''),
-    assignee: item.staff_name || item.assignee || '',
-    raw: item,
-  };
-};
-
-// Trích xuất danh sách tasks từ data.groups và pagination từ payload API
-const extractApiData = (res, currentP, pageLimit) => {
-  let list = [];
-  let nextMore = false;
-  let groups = [];
-  let pagination = null;
-
-  const dataPayload = res?.data ?? res;
-
-  // Lấy pagination từ API
-  pagination = dataPayload?.pagination ?? res?.pagination ?? null;
-
-  // Data của danh sách nhiệm vụ nằm trong data.groups
-  if (Array.isArray(dataPayload?.groups)) {
-    groups = dataPayload.groups;
-    list = dataPayload.groups.flatMap(g => (Array.isArray(g?.tasks) ? g.tasks : []));
-  } else if (Array.isArray(dataPayload?.data)) {
-    list = dataPayload.data;
-  } else if (Array.isArray(dataPayload?.items)) {
-    list = dataPayload.items;
-  } else if (Array.isArray(dataPayload?.tasks)) {
-    list = dataPayload.tasks;
-  } else if (Array.isArray(dataPayload)) {
-    list = dataPayload;
-  }
-
-  // Xác định còn trang tiếp theo hay không dựa vào pagination
-  if (pagination) {
-    const p = Number(pagination.page ?? currentP);
-    const totalPages = Number(pagination.total_pages ?? Math.ceil((pagination.total || 0) / pageLimit));
-    nextMore = p < totalPages;
-  } else {
-    nextMore = list.length >= pageLimit;
-  }
-
-  return { list, nextMore, groups, pagination };
-};
-
 const EmbeddedCalendar = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const showToast = useToast();
+  const listScrollRef = useRef(null);
+  const pullStartYRef = useRef(null);
 
-  // Mặc định ngày hiện tại (hôm nay)
-  const defaultDate = new Date();
-
-  const [selectedDate, setSelectedDate] = useState(defaultDate);
-  const selectedDateKey = toDateKey(selectedDate);
-  const [selectedStage, setSelectedStage] = useState('Dập nắp lõ giữa');
-  const [selectedStageId, setSelectedStageId] = useState(2); // Mặc định stage_id=2 theo mô tả API
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [selectedStage, setSelectedStage] = useState('');
+  const [selectedStageId, setSelectedStageId] = useState(2);
   const [isMonthExpanded, setIsMonthExpanded] = useState(false);
-  const [tasks, setTasks] = useState({});
-  const limit = 10;
+  const [activeTask, setActiveTask] = useState(null);
+  const [scanData, setScanData] = useState(null);
+  const [endTimerFlag, setEndTimerFlag] = useState(0);
+  const [completeTimesheetId, setCompleteTimesheetId] = useState(null);
+  const [showCompleteModal, setShowCompleteModal] = useState(false);
+  const [isSelectingStage, setIsSelectingStage] = useState(false);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Sử dụng hook useInfiniteStaffStageCalendar đồng bộ chuẩn React Query của web
-  const {
-    data: calendarData,
-    isLoading,
-    isFetching,
-    isFetchingNextPage: isLoadingMore,
-    hasNextPage,
-    fetchNextPage,
-  } = useInfiniteStaffStageCalendar(
-    {
-      stage_id: selectedStageId,
-      date: selectedDateKey,
-      limit,
-    },
-    {
-      enabled: !!selectedStageId,
-    }
-  );
+  const selectedDateKey = toDateKey(selectedDate);
 
-  // Khoảng ngày của tháng đang hiển thị (ngày đầu và ngày cuối tháng)
   const monthRange = useMemo(() => {
     const year = selectedDate.getFullYear();
     const month = selectedDate.getMonth();
@@ -227,56 +67,88 @@ const EmbeddedCalendar = () => {
     };
   }, [selectedDate]);
 
-  // API check các ngày có nhiệm vụ để hiển thị dấu chấm trên lịch
-  const { data: checkTasksData } = useCheckTasksByDate(
+  const formattedHeaderDate = useMemo(() => {
+    const dayOfWeek = FULL_WEEKDAYS[selectedDate.getDay()];
+    const day = pad(selectedDate.getDate());
+    const month = pad(selectedDate.getMonth() + 1);
+    const year = selectedDate.getFullYear();
+    return `${dayOfWeek}, ${day}/${month}/${year}`;
+  }, [selectedDate]);
+
+  const monthWeeks = useMemo(() => {
+    const days = getMonthGridDays(selectedDate.getFullYear(), selectedDate.getMonth());
+    const weeks = [];
+    for (let i = 0; i < days.length; i += 7) {
+      weeks.push(days.slice(i, i + 7));
+    }
+    return weeks;
+  }, [selectedDate]);
+
+  const selectedWeekIndex = useMemo(() => {
+    const idx = monthWeeks.findIndex(week =>
+      week.some(d => toDateKey(d) === selectedDateKey)
+    );
+    return idx !== -1 ? idx : 0;
+  }, [monthWeeks, selectedDateKey]);
+
+  const {
+    data: calendarData,
+    isLoading,
+    isFetching,
+    isFetchingNextPage: isLoadingMore,
+    hasNextPage,
+    fetchNextPage,
+    refetch: refetchCalendar,
+  } = useInfiniteStaffStageCalendar(
+    {
+      stage_id: selectedStageId,
+      date: selectedDateKey,
+      limit: TASK_PAGE_LIMIT,
+    },
+    { enabled: !!selectedStageId }
+  );
+
+  const { data: checkTasksData, refetch: refetchCheckTasks } = useCheckTasksByDate(
     { stage_id: selectedStageId, ...monthRange },
     { enabled: !!selectedStageId }
   );
 
-  const markedDates = useMemo(() => extractMarkedDates(checkTasksData), [checkTasksData]);
+  const { mutate: scanCompletedLsx, isPending: isScanning } = useScanCompletedLsx();
 
-  // Trích xuất danh sách tasks từ các trang phân trang đã tải về
-  const apiTasks = useMemo(() => {
-    if (!calendarData?.pages || calendarData.pages.length === 0) return [];
-    return calendarData.pages.flatMap((pageData, pageIdx) => {
-      const { list } = extractApiData(pageData, pageIdx + 1, limit);
-      return list.map((item, idx) => mapApiTaskToCalendarTask(item, pageIdx * limit + idx)).filter(Boolean);
-    });
-  }, [calendarData?.pages, limit]);
+  const {
+    mutate: fetchActiveStages,
+    mutateAsync: fetchActiveStagesAsync,
+    data: activeStagesResponse,
+    isPending: isLoadingActiveStages,
+    reset: resetActiveStages,
+  } = useMutation({
+    mutationFn: params => apiProductionsOrders.apiActiveStages({ params }),
+  });
 
-  // Cập nhật tasks theo ngày để hiển thị các chấm đỏ trên lịch
-  useEffect(() => {
-    if (!calendarData?.pages) return;
-    setTasks(prev => {
-      const next = { ...prev };
-      calendarData.pages.forEach((pageData, pageIdx) => {
-        const { groups } = extractApiData(pageData, pageIdx + 1, limit);
-        if (Array.isArray(groups)) {
-          groups.forEach(g => {
-            if (g.date && Array.isArray(g.tasks)) {
-              next[g.date] = g.tasks.map((t, i) => mapApiTaskToCalendarTask(t, i)).filter(Boolean);
-            }
-          });
-        }
-      });
-      return next;
-    });
-  }, [calendarData?.pages, limit]);
+  const {
+    mutate: fetchScanHistory,
+    mutateAsync: fetchScanHistoryAsync,
+    data: scanHistoryResponse,
+    isPending: isLoadingScanHistory,
+    reset: resetScanHistory,
+  } = useMutation({
+    mutationFn: filters => apiProductionsOrders.apiScanCompletedLsxHistory(filters),
+  });
 
-  // Cập nhật tên công đoạn hiện tại nếu backend trả về current_stage
-  useEffect(() => {
-    const firstPage = calendarData?.pages?.[0];
-    if (firstPage?.data?.current_stage?.name) {
-      setSelectedStage(firstPage.data.current_stage.name);
-    }
+  const activeStagesData = activeStagesResponse?.data ?? null;
+  const scanHistoryItems = scanHistoryResponse?.data?.items || [];
+
+  const markedDates = useMemo(
+    () => new Set(checkTasksData?.data?.dates || []),
+    [checkTasksData]
+  );
+
+  const currentDayTasks = useMemo(() => {
+    if (!calendarData?.pages) return [];
+    return calendarData.pages.flatMap(page =>
+      (page?.data?.groups || []).flatMap(group => group.tasks || [])
+    );
   }, [calendarData?.pages]);
-
-  // State điều khiển luồng chi tiết lệnh sản xuất & popup hoàn thành & chọn công đoạn
-  const [activeTask, setActiveTask] = useState(null);
-  const [showCompleteModal, setShowCompleteModal] = useState(false);
-  const [isSelectingStage, setIsSelectingStage] = useState(false);
-
-  const listScrollRef = useRef(null);
 
   // Nhận stage_id từ URL query nếu có (ví dụ: ?stage_id=2)
   useEffect(() => {
@@ -288,87 +160,13 @@ const EmbeddedCalendar = () => {
     }
   }, [router.isReady, router.query.stage_id]);
 
-  // Xử lý scroll để gọi phân trang khi cuộn xuống gần cuối danh sách
-  const handleScroll = useCallback(
-    e => {
-      const target = e.target;
-      if (!target) return;
-      const { scrollTop, scrollHeight, clientHeight } = target;
-      const scrollBottom = scrollHeight - scrollTop - clientHeight;
-
-      if (scrollBottom < 100 && hasNextPage && !isLoadingMore && !isLoading) {
-        fetchNextPage();
-      }
-    },
-    [hasNextPage, isLoadingMore, isLoading, fetchNextPage]
-  );
-
-  // Khi đổi công đoạn, xóa tasks cũ
+  // Cập nhật tên công đoạn hiện tại từ current_stage
   useEffect(() => {
-    setTasks({});
-  }, [selectedStageId]);
-
-  // Xử lý khi chọn công đoạn mới: giữ nguyên ngày đang chọn
-  const handleSelectStage = newStage => {
-    let stageName = newStage;
-    let stageId = null;
-
-    if (typeof newStage === 'object' && newStage !== null) {
-      stageName = newStage.name || '';
-      stageId = newStage.id ?? 2;
+    const currentStageName = calendarData?.pages?.[0]?.data?.current_stage?.name;
+    if (currentStageName) {
+      setSelectedStage(currentStageName);
     }
-
-    setSelectedStage(stageName);
-    if (stageId) {
-      setSelectedStageId(stageId);
-    }
-    // Giữ nguyên ngày đang chọn (selectedDate), chỉ đóng màn hình chọn công đoạn
-    setTasks({});
-    setIsSelectingStage(false);
-  };
-
-  // Dòng hiển thị thứ, ngày/tháng/năm trên đầu danh sách (VD: Thứ Ba, 17/11/2026)
-  const formattedHeaderDate = useMemo(() => {
-    const dayOfWeek = FULL_WEEKDAYS[selectedDate.getDay()];
-    const day = pad(selectedDate.getDate());
-    const month = pad(selectedDate.getMonth() + 1);
-    const year = selectedDate.getFullYear();
-    return `${dayOfWeek}, ${day}/${month}/${year}`;
-  }, [selectedDate]);
-
-  // Danh sách công việc của ngày đang chọn: CHỈ LẤY TỪ API (không lấy dữ liệu ảo hay dữ liệu cũ)
-  const currentDayTasks = useMemo(() => {
-    return apiTasks || [];
-  }, [apiTasks]);
-
-  // Các ngày trong tháng chia theo từng tuần (mỗi tuần 7 ngày)
-  const monthWeeks = useMemo(() => {
-    const days = getMonthGridDays(selectedDate.getFullYear(), selectedDate.getMonth());
-    const weeks = [];
-    for (let i = 0; i < days.length; i += 7) {
-      weeks.push(days.slice(i, i + 7));
-    }
-    return weeks;
-  }, [selectedDate]);
-
-  // Vị trí tuần chứa ngày đang chọn
-  const selectedWeekIndex = useMemo(() => {
-    const idx = monthWeeks.findIndex(week =>
-      week.some(d => toDateKey(d) === selectedDateKey)
-    );
-    return idx !== -1 ? idx : 0;
-  }, [monthWeeks, selectedDateKey]);
-
-  // Đổi tuần / tháng
-  const handleNavigate = step => {
-    const nextDate = new Date(selectedDate);
-    if (isMonthExpanded) {
-      nextDate.setMonth(selectedDate.getMonth() + step);
-    } else {
-      nextDate.setDate(selectedDate.getDate() + step * 7);
-    }
-    setSelectedDate(nextDate);
-  };
+  }, [calendarData?.pages]);
 
   // Tự động cuộn mượt lên đầu danh sách khi chuyển ngày
   useEffect(() => {
@@ -384,17 +182,208 @@ const EmbeddedCalendar = () => {
     }
   }, [selectedDateKey]);
 
-  // Xác nhận hoàn thành lệnh sản xuất từ popup
+  const handleSelectStage = stage => {
+    setSelectedStage(stage.name);
+    setSelectedStageId(Number(stage.id));
+    setIsSelectingStage(false);
+  };
+
+  const handleNavigate = step => {
+    const nextDate = new Date(selectedDate);
+    if (isMonthExpanded) {
+      nextDate.setMonth(selectedDate.getMonth() + step);
+    } else {
+      nextDate.setDate(selectedDate.getDate() + step * 7);
+    }
+    setSelectedDate(nextDate);
+  };
+
+  const handleScroll = useCallback(
+    e => {
+      const target = e.target;
+      if (!target) return;
+      const { scrollTop, scrollHeight, clientHeight } = target;
+      const scrollBottom = scrollHeight - scrollTop - clientHeight;
+
+      if (scrollBottom < 100 && hasNextPage && !isLoadingMore && !isLoading) {
+        fetchNextPage();
+      }
+    },
+    [hasNextPage, isLoadingMore, isLoading, fetchNextPage]
+  );
+
+  const handleSelectTask = useCallback(
+    task => {
+      setActiveTask(task);
+      setScanData(null);
+      setEndTimerFlag(0);
+      resetActiveStages();
+      resetScanHistory();
+      if (!task) return;
+
+      fetchActiveStages({
+        po_id: task.po_id,
+        poi_id: task.poi_id,
+        stage_id: task.stage_id,
+        is_product: Number(task.is_semi_product) === 1 ? 0 : 1,
+        is_app: 1,
+      });
+      fetchScanHistory({
+        status: 1,
+        stage_id: task.stage_id,
+        poi_id: task.poi_id,
+        item_variation_id: task.item_variation_id,
+      });
+    },
+    [fetchActiveStages, fetchScanHistory, resetActiveStages, resetScanHistory]
+  );
+
+  const handleBackToCalendar = () => {
+    setActiveTask(null);
+    setScanData(null);
+    setEndTimerFlag(0);
+    resetActiveStages();
+    resetScanHistory();
+  };
+
+  const handleOpenCompleteModal = useCallback(
+    (endTimer = 0, tsId = null) => {
+      if (!activeTask || isScanning) return;
+
+      setEndTimerFlag(endTimer);
+      setCompleteTimesheetId(tsId);
+      setScanData(null);
+
+      scanCompletedLsx(
+        {
+          pancake_order_id: activeTask.reference_no_detail,
+          stage_id: activeTask.stage_id,
+          staff_id: checkTasksData?.data?.staff_id,
+          is_product: Number(activeTask.is_semi_product) === 1 ? 0 : 1,
+        },
+        {
+          onSuccess: res => {
+            if (!res?.isSuccess) {
+              showToast('error', res?.message || 'Quét đơn thất bại');
+              return;
+            }
+            const nextScanData = res.data;
+            setScanData(nextScanData);
+            setShowCompleteModal(true);
+          },
+          onError: err => {
+            showToast('error', err?.response?.data?.message || 'Quét đơn thất bại');
+          },
+        }
+      );
+    },
+    [activeTask, isScanning, checkTasksData?.data?.staff_id, scanCompletedLsx, showToast]
+  );
+
   const handleConfirmComplete = () => {
+    setShowCompleteModal(false);
+    setScanData(null);
+    setEndTimerFlag(0);
+    setCompleteTimesheetId(null);
+
     if (activeTask) {
-      setTasks(prev => {
-        const dayTasks = prev[selectedDateKey] || [];
-        const updated = dayTasks.map(t => (t.id === activeTask.id ? { ...t, status: 'completed' } : t));
-        return { ...prev, [selectedDateKey]: updated };
+      fetchActiveStages({
+        po_id: activeTask.po_id,
+        poi_id: activeTask.poi_id,
+        stage_id: activeTask.stage_id,
+        is_product: Number(activeTask.is_semi_product) === 1 ? 0 : 1,
+        is_app: 1,
+      });
+      fetchScanHistory({
+        status: 1,
+        stage_id: activeTask.stage_id,
+        poi_id: activeTask.poi_id,
+        item_variation_id: activeTask.item_variation_id,
       });
     }
-    setShowCompleteModal(false);
-    setActiveTask(null);
+
+    queryClient.invalidateQueries({ queryKey: ['api_infinite_staff_stage_calendar'] });
+    queryClient.invalidateQueries({ queryKey: ['api_check_tasks_by_date'] });
+  };
+
+  // Kiểm tra tất cả phần tử cha có scroll bên trong container đang ở đỉnh (scrollTop <= 0)
+  const isAtScrollTop = (target, boundary) => {
+    let el = target;
+    while (el && el !== boundary) {
+      if (el.scrollTop > 0) return false;
+      el = el.parentElement;
+    }
+    return true;
+  };
+
+  // Gọi lại API tương ứng với màn hình hiện tại khi vuốt từ trên xuống
+  const handlePullRefresh = useCallback(async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      if (isSelectingStage) {
+        await queryClient.invalidateQueries({ queryKey: ['api_stages_lookup_by_status'] });
+      } else if (activeTask) {
+        await Promise.all([
+          fetchActiveStagesAsync({
+            po_id: activeTask.po_id,
+            poi_id: activeTask.poi_id,
+            stage_id: activeTask.stage_id,
+            is_product: Number(activeTask.is_semi_product) === 1 ? 0 : 1,
+            is_app: 1,
+          }),
+          fetchScanHistoryAsync({
+            status: 1,
+            stage_id: activeTask.stage_id,
+            poi_id: activeTask.poi_id,
+            item_variation_id: activeTask.item_variation_id,
+          }),
+        ]);
+      } else {
+        await Promise.all([refetchCalendar(), refetchCheckTasks()]);
+      }
+    } finally {
+      setIsRefreshing(false);
+      setPullDistance(0);
+    }
+  }, [
+    isRefreshing,
+    isSelectingStage,
+    activeTask,
+    queryClient,
+    fetchActiveStagesAsync,
+    fetchScanHistoryAsync,
+    refetchCalendar,
+    refetchCheckTasks,
+  ]);
+
+  const handleTouchStart = e => {
+    if (isRefreshing || showCompleteModal) return;
+    if (e.touches.length !== 1) return;
+    if (!isAtScrollTop(e.target, e.currentTarget)) return;
+    pullStartYRef.current = e.touches[0].clientY;
+  };
+
+  const handleTouchMove = e => {
+    if (pullStartYRef.current === null || isRefreshing) return;
+    const deltaY = e.touches[0].clientY - pullStartYRef.current;
+    if (deltaY > 0) {
+      setPullDistance(Math.min(MAX_PULL_DISTANCE, deltaY * 0.45));
+    } else {
+      pullStartYRef.current = null;
+      setPullDistance(0);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (pullStartYRef.current === null) return;
+    pullStartYRef.current = null;
+    if (pullDistance >= PULL_THRESHOLD) {
+      setPullDistance(PULL_THRESHOLD);
+      handlePullRefresh();
+    } else {
+      setPullDistance(0);
+    }
   };
 
   return (
@@ -406,7 +395,36 @@ const EmbeddedCalendar = () => {
 
       {/* CONTAINER KHUNG DI ĐỘNG / EMBED */}
       <div className='h-dvh w-full bg-[#F5F8FC] flex flex-col items-center text-[#1F2937] antialiased overflow-hidden'>
-        <div className='w-full max-w-md bg-white h-full flex flex-col shadow-sm overflow-hidden relative'>
+        <div
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
+          className='w-full max-w-md bg-white h-full flex flex-col shadow-sm overflow-hidden relative overscroll-contain'
+        >
+          {/* Thanh kéo xuống để làm mới (Pull-to-Refresh) */}
+          {(pullDistance > 0 || isRefreshing) && (
+            <div
+              style={{ height: isRefreshing ? PULL_THRESHOLD : pullDistance }}
+              className='w-full flex items-center justify-center gap-2 bg-[#F5F8FC] text-[#0066FF] text-[12.5px] font-medium shrink-0 overflow-hidden transition-[height] duration-150 select-none'
+            >
+              <FiRefreshCw
+                className={`size-4 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`}
+                style={
+                  !isRefreshing
+                    ? { transform: `rotate(${Math.min(180, (pullDistance / PULL_THRESHOLD) * 180)}deg)` }
+                    : undefined
+                }
+              />
+              <span>
+                {isRefreshing
+                  ? 'Đang tải lại...'
+                  : pullDistance >= PULL_THRESHOLD
+                    ? 'Thả ra để tải lại'
+                    : 'Kéo xuống để làm mới'}
+              </span>
+            </div>
+          )}
 
           {/* 1. HEADER CỐ ĐỊNH PHÍA TRÊN (HEADER CAO 70PX, CHỮ TO RÕ) */}
           {!isSelectingStage && (
@@ -416,25 +434,17 @@ const EmbeddedCalendar = () => {
                 <div className='flex items-center gap-2.5 min-w-0'>
                   <button
                     type='button'
-                    onClick={() => setActiveTask(null)}
+                    onClick={handleBackToCalendar}
                     className='text-white p-1 hover:bg-white/20 rounded-full transition-colors cursor-pointer shrink-0 -ml-1'
                     title='Quay lại lịch'
                   >
-                    <svg className='size-6' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round'>
-                      <path d='m15 18-6-6 6-6' />
-                    </svg>
+                    <FiChevronLeft className='size-6' strokeWidth={2.4} />
                   </button>
                   <h1 className='text-white text-[20px] 2xl:text-[22px] font-bold tracking-tight truncate'>
                     {selectedStage}
                   </h1>
                 </div>
-                <button
-                  type='button'
-                  onClick={() => setIsSelectingStage(true)}
-                  className='bg-white text-[#41B2EE] font-bold text-[13.5px] px-4 py-2 rounded-2xl shadow-sm hover:bg-white/95 active:scale-95 transition-all cursor-pointer shrink-0'
-                >
-                  Chọn công đoạn
-                </button>
+
               </div>
             ) : (
               /* MÀN HÌNH LỊCH BÊN NGOÀI: THEO HEADER MỚI (CAO 70PX, CHỮ TO, MŨI TÊN ĐƠN TIÊU CHUẨN) */
@@ -454,20 +464,13 @@ const EmbeddedCalendar = () => {
                     className='flex items-center gap-2 group cursor-pointer text-[#0066FF] hover:text-[#0052CC] transition-colors py-0.5'
                   >
                     <span className='font-bold text-[22px] tracking-tight'>
-                      {selectedStage || 'Dập nắp lõ giữa'}
+                      {selectedStage}
                     </span>
                     {/* Mũi tên đơn tiêu chuẩn */}
-                    <svg
+                    <FiChevronDown
                       className='size-4 text-[#0066FF] group-hover:translate-y-0.5 transition-transform'
-                      viewBox='0 0 24 24'
-                      fill='none'
-                      stroke='currentColor'
-                      strokeWidth='2.6'
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                    >
-                      <polyline points='6 9 12 15 18 9' />
-                    </svg>
+                      strokeWidth={2.6}
+                    />
                   </button>
                 </div>
               </div>
@@ -492,10 +495,9 @@ const EmbeddedCalendar = () => {
               handleNavigate={handleNavigate}
               monthWeeks={monthWeeks}
               selectedWeekIndex={selectedWeekIndex}
-              tasks={tasks}
               markedDates={markedDates}
               currentDayTasks={currentDayTasks}
-              onSelectTask={task => setActiveTask(task)}
+              onSelectTask={handleSelectTask}
               listScrollRef={listScrollRef}
               isLoading={isLoading || (isFetching && !isLoadingMore)}
               isLoadingMore={isLoadingMore}
@@ -505,8 +507,13 @@ const EmbeddedCalendar = () => {
           ) : (
             <TaskDetailView
               activeTask={activeTask}
+              scanData={scanData}
+              activeStagesData={activeStagesData}
+              isLoadingActiveStages={isLoadingActiveStages}
+              scanHistoryItems={scanHistoryItems}
+              isLoadingScanHistory={isLoadingScanHistory}
               selectedDate={selectedDate}
-              onOpenCompleteModal={() => setShowCompleteModal(true)}
+              onOpenCompleteModal={handleOpenCompleteModal}
             />
           )}
 
@@ -516,6 +523,11 @@ const EmbeddedCalendar = () => {
             onClose={() => setShowCompleteModal(false)}
             onConfirm={handleConfirmComplete}
             activeTask={activeTask}
+            scanData={scanData}
+            activeStagesData={activeStagesData}
+            isLoadingActiveStages={isLoadingActiveStages}
+            timesheetId={completeTimesheetId}
+            endTimer={endTimerFlag}
           />
         </div>
       </div>

@@ -209,6 +209,9 @@ const resolveStageForHeader = (
 const DetailProductionOrderList = memo(
   ({
     isLoadingRight,
+    isLoadingProductionOrderDetail,
+    isFetchingProductionOrderDetail,
+    isRefetchingProductionOrderDetail,
     dataLang,
     handleToggleSheetDetail,
     canManageManagers = true,
@@ -273,12 +276,20 @@ const DetailProductionOrderList = memo(
       </div>
     );
 
+    const isLoadingProgress = Boolean(
+      isLoadingProductionOrderDetail ||
+      isFetchingProductionOrderDetail ||
+      isRefetchingProductionOrderDetail
+    );
+
     if (isLoadingRight) return <Loading className='h-80' color='#0f4f9e' />;
 
     const list =
       isStateProvider?.productionsOrders?.dataProductionOrderDetail?.listPOItems || [];
 
-    if (!list.length) return <NoData />;
+    if (!list.length) {
+      return isLoadingProgress ? <Loading className='h-80' color='#0f4f9e' /> : <NoData />;
+    }
 
     const productionOrder =
       isStateProvider?.productionsOrders?.dataProductionOrderDetail?.productionOrder;
@@ -583,8 +594,8 @@ const DetailProductionOrderList = memo(
         </div>
 
         <div className='flex-1 min-h-0 overflow-hidden'>
-            <div className='h-full flex flex-col border border-[#B7D6FF] rounded-lg overflow-hidden bg-white'>
-            <div className='shrink-0 px-4 py-3 bg-[#F7FAFF] border-b border-[#D7E6FA]'>
+          <div className='h-full flex flex-col border border-[#B7D6FF] rounded-lg overflow-hidden bg-white'>
+            <div className='shrink-0 px-4 py-3 bg-[#F7FAFF] border-b border-[#D7E6FA] flex items-center justify-between gap-2'>
               <h3 className='text-[#0F4F9E] font-semibold text-sm'>
                 Chi tiết Tiến độ các Bán thành phẩm thuộc Lệnh:{' '}
                 {productionOrder?.reference_no ||
@@ -592,12 +603,25 @@ const DetailProductionOrderList = memo(
                   productionOrder?.title ||
                   '-'}
               </h3>
+              {isLoadingProgress && (
+                <div className='flex items-center gap-1.5 text-xs font-medium text-[#0F4F9E] shrink-0'>
+                  <span className='size-3.5 border-2 border-[#0F4F9E] border-t-transparent rounded-full animate-spin' />
+                  <span>Đang tải dữ liệu...</span>
+                </div>
+              )}
             </div>
 
-            <Customscrollbar
-              className='w-full flex-1 min-h-0'
-              scrollableNodePropsClassName='overflow-auto'
-            >
+            <div className='relative flex-1 min-h-0 flex flex-col overflow-hidden'>
+              {isLoadingProgress && (
+                <div className='absolute inset-0 z-40 flex flex-col items-center justify-center bg-white/75 backdrop-blur-[1px]'>
+                  <Loading className='!h-full !bg-transparent' color='#0f4f9e' />
+                </div>
+              )}
+
+              <Customscrollbar
+                className='w-full flex-1 min-h-0'
+                scrollableNodePropsClassName='overflow-auto'
+              >
               <div
                 style={{
                   minWidth: `${minTableWidth}px`,
@@ -893,7 +917,8 @@ const DetailProductionOrderList = memo(
                   </tbody>
                 </table>
               </div>
-            </Customscrollbar>
+              </Customscrollbar>
+            </div>
           </div>
         </div>
 

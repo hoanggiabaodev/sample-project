@@ -91,7 +91,7 @@ const ProductionPlanForm = (props) => {
                         ...e,
                         bom: e?.is_bom,
                         stage: e?.is_stage,
-                        idParent: e?.order_id,
+                        idParent: e?.order_id ?? e?.internal_plan_id ?? e?.objec_id,
                         unitName: e?.unit_name,
                         nameOrder: e?.reference_no,
                         quantityRemaining: +e?.quantity_rest,
