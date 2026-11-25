@@ -15,7 +15,7 @@ export default function Loading(props) {
                 width={400}
                 height={400}
                 src={IMAGES.logoViethung}
-                className="3xl:h-44 h-36 w-auto object-contain"
+                className="3xl:h-44 h-36 w-auto object-contain animate-pulse"
                 priority
             />
         </div>
