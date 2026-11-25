@@ -44,7 +44,7 @@ const EmbeddedCalendar = () => {
   const pullStartYRef = useRef(null);
 
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [selectedStage, setSelectedStage] = useState('');
+  const [selectedStage, setSelectedStage] = useState('Dập nắp lõ giữa');
   const [selectedStageId, setSelectedStageId] = useState(2);
   const [isMonthExpanded, setIsMonthExpanded] = useState(false);
   const [activeTask, setActiveTask] = useState(null);
