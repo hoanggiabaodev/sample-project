@@ -363,7 +363,7 @@ export const TaskDetailView = ({
                 <div className='text-[28px] font-bold text-[#111827] tracking-tight font-mono'>
                   {formatTime(elapsedSeconds)}
                 </div>
-                <div className={`flex items-center gap-1.5 mt-0.5 text-[13px] font-semibold ${timerTheme.text}`}>
+                <div className={`flex items-center gap-1.5 text-[13px] font-semibold ${timerTheme.text}`}>
                   <span className={`w-2.5 h-2.5 rounded-full ${timerTheme.dot}`} />
                   <span>{timerTheme.label}</span>
                 </div>
