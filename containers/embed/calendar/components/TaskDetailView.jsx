@@ -161,7 +161,7 @@ export const TaskDetailView = ({
             data?.timesheet_id ??
             null;
           if (tsId) setTimesheetId(tsId);
-          applyRunningUI(activeStagesData?.total_timer_with_current);
+          applyRunningUI(0);
         },
         onError: err => {
           showToast('error', err?.response?.data?.message || 'Không thể bắt đầu bấm giờ');
