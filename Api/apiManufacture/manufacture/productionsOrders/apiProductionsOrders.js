@@ -173,8 +173,13 @@ const apiProductionsOrders = {
 
     // ds công đoạn tp, công đoạn btp
 
-    async apiFinishedStages(id) {
-        const response = await axiosCustom('GET', `/api_web/api_manufactures/finished_stages?po_id=${id}`);
+    async apiFinishedStages(id, params = {}) {
+        const response = await axiosCustom('GET', `/api_web/api_manufactures/finished_stages`, {
+            params: {
+                po_id: id,
+                ...params,
+            },
+        });
         return response.data
     },
     // lấy thông tin mặt hàng cần hoàn thành

@@ -225,6 +225,7 @@ const EmbeddedCalendar = () => {
         po_id: task.po_id,
         poi_id: task.poi_id,
         stage_id: task.stage_id,
+        item_variation_id: task.item_variation_id,
         is_product: Number(task.is_semi_product) === 1 ? 0 : 1,
         is_app: 1,
       });
@@ -291,6 +292,7 @@ const EmbeddedCalendar = () => {
         po_id: activeTask.po_id,
         poi_id: activeTask.poi_id,
         stage_id: activeTask.stage_id,
+        item_variation_id: activeTask.item_variation_id,
         is_product: Number(activeTask.is_semi_product) === 1 ? 0 : 1,
         is_app: 1,
       });
@@ -329,6 +331,7 @@ const EmbeddedCalendar = () => {
             po_id: activeTask.po_id,
             poi_id: activeTask.poi_id,
             stage_id: activeTask.stage_id,
+            item_variation_id: activeTask.item_variation_id,
             is_product: Number(activeTask.is_semi_product) === 1 ? 0 : 1,
             is_app: 1,
           }),

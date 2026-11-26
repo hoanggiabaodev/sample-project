@@ -26,17 +26,16 @@ export const CompleteOrderModal = ({
   const { onSubmit, isLoading: isSubmitting } = useHandingFinishedStages();
   const { onGetData: onGetDataLoadOutOfStock } = useLoadOutOfStock();
 
-  const poId = scanData?.po_id ?? activeStagesData?.po_id ?? activeTask?.po_id;
-  const stageId = scanData?.stage_id ?? activeTask?.stage_id;
-  const isProduct =
-    scanData?.is_product !== undefined
-      ? Number(scanData.is_product)
-      : Number(activeTask?.is_semi_product) === 1
-        ? 0
-        : 1;
+  const poId = activeTask?.po_id;
+  const stageId = activeTask?.stage_id;
+  const poiId = activeTask?.poi_id;
+  const itemVariationId = activeTask?.item_variation_id;
+  const isProduct = Number(activeTask?.is_semi_product) === 1 ? 0 : 1;
 
   const { data: dataWarehouses, isLoading: isLoadingWarehouses } = useListFinishedStages({
     id: poId,
+    poi_id: poiId,
+    item_variation_id: itemVariationId,
     open: isOpen && !!poId,
   });
 
@@ -51,17 +50,10 @@ export const CompleteOrderModal = ({
   const hasLoadedWarehouseRef = useRef(false);
   const hasLoadedBomRef = useRef(false);
 
-  const warehouseOptions = useMemo(() => {
-    if (Array.isArray(dataWarehouses?.warehouses)) {
-      return dataWarehouses.warehouses.map(warehouse => ({
-        ...warehouse,
-        id: warehouse.id ?? warehouse.value,
-        value: warehouse.id ?? warehouse.value,
-        label: warehouse.name ?? warehouse.label,
-      }));
-    }
-    return [];
-  }, [dataWarehouses?.warehouses]);
+  const warehouseOptions = useMemo(
+    () => (Array.isArray(dataWarehouses?.warehouses) ? dataWarehouses.warehouses : []),
+    [dataWarehouses?.warehouses]
+  );
 
   // Khởi tạo danh sách sản phẩm trực tiếp từ activeStagesData.items (đủ field cho loadOutOfStock & handlingFinishedStages)
   useEffect(() => {
@@ -209,7 +201,7 @@ export const CompleteOrderModal = ({
 
     const payload = {
       poId,
-      poi_id_request: Number(scanData?.poi_id ?? activeTask?.poi_id ?? 0),
+      poi_id_request: Number(poiId || 0),
       history_id: scanData?.history_id ?? null,
       objectData: {
         objectWareHouse: selectedWarehouse,
@@ -225,7 +217,7 @@ export const CompleteOrderModal = ({
           },
         },
         is_production_input: 1,
-        timesheet_id: activeStagesData?.active_timer?.id ?? timesheetId ?? null,
+        timesheet_id: timesheetId,
         start_date: activeTask?.start_date
           ? moment(activeTask.start_date).format('DD/MM/YYYY')
           : moment().format('DD/MM/YYYY'),
