@@ -166,7 +166,7 @@ const ProductionOrderCard = ({ po, stage_id, stage_name, isSelectMode = false, i
           const tsId = data?.data?.id ?? data?.data?.timesheet_id ?? data?.id ?? data?.timesheet_id ?? null;
           if (tsId) setTimesheetId(tsId);
 
-          applyRunningUI(po?.total_timer_with_current);
+          applyRunningUI(0);
         },
       }
     );
