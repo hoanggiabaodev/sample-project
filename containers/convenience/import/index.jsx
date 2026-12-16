@@ -134,6 +134,8 @@ const Import = (props) => {
         (router.query?.tab == 4 && "products") ||
         (router.query?.tab == 5 && "products") ||
         (router.query?.tab == 6 && "products") ||
+        (router.query?.tab == 7 && "orders") ||
+        (router.query?.tab == 8 && "internal_plan") ||
         (router.query?.tab == 9 && "purchase_order")
         // ... thêm các type
     );
