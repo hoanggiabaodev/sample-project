@@ -1,4 +1,4 @@
-const useActionRole = (auth, type) => {
+const useActionRole = (auth, type, useRawModule = false) => {
 
     //conver lại type của be trả về theo type của mình thông qua props
     const conversionRules = {
@@ -48,7 +48,9 @@ const useActionRole = (auth, type) => {
         return { checkDelete: false, checkEdit: false, checkAdd: false, checkExport: false, checkBrowser: false };
     }
     const convertedAuth = Object.entries(auth)?.map(([key, item]) => {
-        const newModel = conversionRules[item?.module] || item?.module;
+        const newModel = useRawModule
+            ? item?.module
+            : conversionRules[item?.module] || item?.module;
         return {
             key,
             ...item,

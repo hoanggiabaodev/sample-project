@@ -128,15 +128,16 @@ const Import = (props) => {
 
     const { checkAdd, checkEdit } = useActionRole(
         auth,
-        (router.query?.tab == 1 && "client_customers") ||
+        (router.query?.tab == 1 && "customers") ||
         (router.query?.tab == 2 && "suppliers") ||
         (router.query?.tab == 3 && "materials") ||
         (router.query?.tab == 4 && "products") ||
         (router.query?.tab == 5 && "products") ||
         (router.query?.tab == 6 && "products") ||
         (router.query?.tab == 7 && "orders") ||
-        (router.query?.tab == 8 && "internal_plan") ||
-        (router.query?.tab == 9 && "purchase_order")
+        (router.query?.tab == 8 && "internal_plans") ||
+        (router.query?.tab == 9 && "purchase_order"),
+        true
         // ... thêm các type
     );
     const _ServerFetching = () => {
