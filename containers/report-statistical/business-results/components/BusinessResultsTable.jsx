@@ -221,7 +221,7 @@ export const BusinessResultsTable = ({
                       <td
                         onClick={item.code === '11' ? onClickCogsDetail : undefined}
                         className={`px-3 py-1.5 align-top text-right border-r border-b border-[#D9DFE7] ${
-                          item.code === '11' ? 'cursor-pointer hover:bg-blue-50/60 hover:underline text-[#0F4F9E]' : ''
+                          item.code === '11' ? 'cursor-pointer hover:bg-blue-50/60 underline font-semibold text-blue-fmrp [&_*]:!text-blue-fmrp [&_*]:!font-semibold' : ''
                         }`}
                       >
                         <NumberCell
