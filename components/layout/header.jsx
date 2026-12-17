@@ -522,14 +522,14 @@ const Header = () => {
               link: fundBalanceDefaultLink,
             },
             {
-              viewOwn: 1,
-              view: 1,
+              viewOwn: !!Number(auth?.report_business_results?.is_view),
+              view: !!Number(auth?.report_business_results?.is_view),
               name: 'Báo cáo KQKD',
               link: '/report-statistical/business-results',
             },
             {
-              viewOwn: 1,
-              view: 1,
+              viewOwn: !!Number(auth?.report_balance_sheet?.is_view),
+              view: !!Number(auth?.report_balance_sheet?.is_view),
               name: 'Bảng cân đối kế toán',
               link: '/report-statistical/balance-sheet',
             },
