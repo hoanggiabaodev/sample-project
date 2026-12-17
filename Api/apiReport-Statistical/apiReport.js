@@ -193,6 +193,12 @@ const apiReport = {
     const response = await axiosCustom('GET', `/api_web/api_reports/detail_financial_costs`, data);
     return response.data;
   },
+
+  // Bảng cân đối kế toán
+  async apiGetBalanceSheet(data) {
+    const response = await axiosCustom('GET', `/api_web/reports/balance-sheet`, data);
+    return response.data;
+  },
 };
 
 export default apiReport;
