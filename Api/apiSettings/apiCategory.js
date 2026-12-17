@@ -16,6 +16,10 @@ const apiCategory = {
         const response = await axiosCustom('POST', '/api_web/stages/update-sort', { data });
         return response.data
     },
+    async apiToggleIsCost(id, data = {}) {
+        const response = await axiosCustom('POST', `/api_web/Api_cost/toggleIsCost/${id}?csrf_protection=true`, data);
+        return response.data
+    },
 
 }
 export default apiCategory
