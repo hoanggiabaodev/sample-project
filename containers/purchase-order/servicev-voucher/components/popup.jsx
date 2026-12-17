@@ -923,7 +923,7 @@ const PopupServieVoucher = (props) => {
                                                     position: "absolute",
                                                 }),
                                             }}
-                                            className="border-transparent placeholder:text-slate-300 w-full 2xl:text-[12px] xl:text-[13px] text-[12px] bg-[#ffffff] rounded text-[#52575E] mb-2 font-normal outline-none border"
+                                            className="border-transparent placeholder:text-slate-300 w-full 2xl:text-[12px] xl:text-[13px] text-[12px] bg-[#ffffff] rounded text-[#52575E] font-normal outline-none border"
                                         />
                                     </div>
                                     <div className="min-w-0 text-right flex items-center justify-end">
@@ -938,7 +938,7 @@ const PopupServieVoucher = (props) => {
                                             name="optionEmail"
                                             placeholder="Ghi chú"
                                             type="text"
-                                            className="focus:border-[#92BFF7] border-[#d0d5dd] min-h-[40px] h-[40px] max-h-[80px] 2xl:text-[12px] xl:text-[13px] text-[12px]  placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1.5 border outline-none mb-2"
+                                            className="focus:border-[#92BFF7] border-[#d0d5dd] min-h-[40px] h-[40px] max-h-[80px] 2xl:text-[12px] xl:text-[13px] text-[12px]  placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1.5 border outline-none"
                                         />
                                     </div>
                                     <div className="min-w-0 flex items-center justify-center">
