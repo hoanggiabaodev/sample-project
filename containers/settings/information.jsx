@@ -42,7 +42,7 @@ const Information = props => {
       } else {
         dispatch({ type: 'auth/update', payload: false });
       }
-    } catch (error) {}
+    } catch (error) { }
     sOnFetching(false);
   };
 
@@ -416,7 +416,7 @@ const ListBtn_Setting = React.memo(props => {
           Thiết lập chung
         </Btn_Setting>
         <Btn_Setting url='/settings/cost-account' isActive='/settings/cost-account'>
-          {props.dataLang?.list_btn_seting_cost_account || 'Tài khoản chi phí'}
+          Hệ thống tài khoản
         </Btn_Setting>
       </div>
     </React.Fragment>
@@ -428,9 +428,8 @@ const Btn_Setting = React.memo(props => {
   return (
     <Link href={props.url ? props.url : '#'} alt={props.children}>
       <button
-        className={`${
-          router.asPath.includes(props.isActive) ? 'text-white bg-[#11315B]' : 'text-[#11315B] hover:bg-[#11315B]/5'
-        } flex items-center space-x-2 rounded w-full text-left font-[400] py-2 px-3 my-1`}
+        className={`${router.asPath.includes(props.isActive) ? 'text-white bg-[#11315B]' : 'text-[#11315B] hover:bg-[#11315B]/5'
+          } flex items-center space-x-2 rounded w-full text-left font-[400] py-2 px-3 my-1`}
       >
         <div className={`${router.asPath.includes(props.isActive) ? 'bg-white' : 'bg-[#11315B]'} w-1.5 h-1.5 rounded `} />
         <span>{props.children}</span>

@@ -531,13 +531,13 @@ const PopupCategory = props => {
                 <div className='py-4 space-y-5'>
                   <div className='space-y-1'>
                     <label className='text-[#344054] font-normal text-base'>
-                      {props.dataLang?.expense_code || 'expense_code'} <span className='text-red-500'>*</span>
+                      {'Mã tài khoản'} <span className='text-red-500'>*</span>
                     </label>
                     <input
                       value={costs_code}
                       onChange={_HandleChangeInput.bind(this, 'costs_code')}
                       type='text'
-                      placeholder={props.dataLang?.expense_code || 'expense_code'}
+                      placeholder={'Mã tài khoản'}
                       className={`${errCode ? 'border-red-500' : 'focus:border-[#92BFF7] border-[#d0d5dd] '
                         } placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] font-normal  p-2 border outline-none`}
                     />
@@ -545,13 +545,13 @@ const PopupCategory = props => {
                   </div>
                   <div className='space-y-1'>
                     <label className='text-[#344054] font-normal text-base'>
-                      {props.dataLang?.expense_name || 'expense_name'} <span className='text-red-500'>*</span>
+                      {'Tên tài khoản'} <span className='text-red-500'>*</span>
                     </label>
                     <input
                       value={costs_name}
                       onChange={_HandleChangeInput.bind(this, 'costs_name')}
                       type='text'
-                      placeholder={props.dataLang?.expense_name || 'expense_name'}
+                      placeholder={'Tên tài khoản'}
                       className={`${errName ? 'border-red-500' : 'focus:border-[#92BFF7] border-[#d0d5dd] '
                         } placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] font-normal  p-2 border outline-none`}
                     />

@@ -1,5 +1,6 @@
 import InfoFormLabel from '@/components/common/orderManagement/InfoFormLabel'
 import DropdownFilledIcon from '@/components/icons/common/DropdownFilledIcon'
+import { Customscrollbar } from '@/components/UI/common/Customscrollbar'
 import { Empty, Select, Tag } from 'antd'
 import { useRef, useState } from 'react'
 
@@ -160,6 +161,13 @@ const SelectSearchReport = ({
           maxTagCount={mode === 'multiple' ? 'responsive' : undefined}
           maxTagPlaceholder={(omittedValues) => `+${omittedValues.length} đã chọn`}
           menuItemSelectedIcon={null}
+          virtual={false}
+          listHeight={9999}
+          dropdownRender={(menu) => (
+            <Customscrollbar className="max-h-[250px]">
+              {menu}
+            </Customscrollbar>
+          )}
           optionLabelProp="label"
           status={isError ? 'error' : ''}
           suffixIcon={

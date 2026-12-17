@@ -1,3 +1,4 @@
+import apiCategory from '@/Api/apiSettings/apiCategory';
 import { BtnAction } from '@/components/UI/BtnAction';
 import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination';
 import TitlePagination from '@/components/UI/common/ContainerPagination/TitlePagination';
@@ -56,7 +57,7 @@ const CostAccount = props => {
   return (
     <React.Fragment>
       <Head>
-        <title>{dataLang?.expense_costs || 'Tài khoản chi phí'}</title>
+        <title>Hệ thống tài khoản</title>
       </Head>
       <Container>
         {statusExprired ? (
@@ -65,7 +66,7 @@ const CostAccount = props => {
           <div className='flex space-x-1 mt-4 3xl:text-sm 2xl:text-[11px] xl:text-[10px] lg:text-[10px]'>
             <h6 className='text-[#141522]/40'>{dataLang?.branch_seting || 'branch_seting'}</h6>
             <span className='text-[#141522]/40'>/</span>
-            <h6>{dataLang?.expense_costs || 'Tài khoản chi phí'}</h6>
+            <h6>Hệ thống tài khoản</h6>
           </div>
         )}
         <div className='grid grid-cols-9 gap-5 h-[99%]'>
@@ -78,7 +79,7 @@ const CostAccount = props => {
           <ContainerBody>
             <div className='space-y-3 h-[96%] overflow-hidden'>
               <div className='flex items-center justify-between  mt-1 mr-2'>
-                <h2 className=' 2xl:text-lg text-base text-[#52575E] capitalize'>{dataLang?.expense_costs || 'Tài khoản chi phí'}</h2>
+                <h2 className=' 2xl:text-lg text-base text-[#52575E] capitalize'>Hệ thống tài khoản</h2>
                 <div className='flex justify-end items-center gap-2'>
                   <PopupCategory
                     onRefresh={refetch.bind(this)}
@@ -100,14 +101,17 @@ const CostAccount = props => {
                       <ColumnTable colSpan={1} textAlign={'center'}>
                         {'#'}
                       </ColumnTable>
-                      <ColumnTable colSpan={3} textAlign={'left'}>
-                        {dataLang?.expense_code || 'expense_code'}
+                      <ColumnTable colSpan={2} textAlign={'left'}>
+                        {'Mã tài khoản'}
                       </ColumnTable>
-                      <ColumnTable colSpan={4} textAlign={'left'}>
-                        {dataLang?.expense_name || 'expense_name'}
+                      <ColumnTable colSpan={3} textAlign={'left'}>
+                        {'Tên tài khoản'}
                       </ColumnTable>
                       <ColumnTable colSpan={2} textAlign={'center'}>
                         {dataLang?.expense_grant || 'expense_grant'}
+                      </ColumnTable>
+                      <ColumnTable colSpan={2} textAlign={'center'}>
+                        {'Tài khoản chi phí'}
                       </ColumnTable>
                       {/* <ColumnTable colSpan={2} textAlign={'left'}>
                         {dataLang?.expense_branch || 'expense_branch'}
@@ -177,10 +181,18 @@ const Items = React.memo(props => {
             <IconMinus size={16} className={`${hasChild ? '' : 'rotate-90'} transition absolute`} />
           </button>
         </RowItemTable>
-        <RowItemTable colSpan={3}>{props.data?.code}</RowItemTable>
-        <RowItemTable colSpan={4}>{props.data?.name}</RowItemTable>
+        <RowItemTable colSpan={2}>{props.data?.code}</RowItemTable>
+        <RowItemTable colSpan={3}>{props.data?.name}</RowItemTable>
         <RowItemTable colSpan={2} textAlign={'center'}>
           {props.data?.level}
+        </RowItemTable>
+        <RowItemTable colSpan={2} className='flex justify-center items-center'>
+          <CostAccountToggle
+            id={`cost-account-${props.data?.id}`}
+            itemId={props.data?.id}
+            defaultChecked={Boolean(Number(props.data?.is_cost ?? props.data?.is_cost_account))}
+            onRefresh={props.onRefresh}
+          />
         </RowItemTable>
         {/* <RowItemTable colSpan={2} className='flex flex-wrap gap-1 items-center content-center'>
           {props.data?.branch?.map(e => (
@@ -256,8 +268,8 @@ const ItemsChild = React.memo(props => {
             <IconMinus className='mt-1.5' />
           </RowItemTable>
         )}
-        <RowItemTable colSpan={3}>{props.data?.code}</RowItemTable>
-        <RowItemTable colSpan={4} className={'truncate'} textAlign={'left'}>
+        <RowItemTable colSpan={2}>{props.data?.code}</RowItemTable>
+        <RowItemTable colSpan={3} className={'truncate'} textAlign={'left'}>
           {props.data?.name}
         </RowItemTable>
         <RowItemTable
@@ -268,6 +280,14 @@ const ItemsChild = React.memo(props => {
           <span className='text-neutral-02 font-semibold'>
             {props.data?.level}
           </span>
+        </RowItemTable>
+        <RowItemTable colSpan={2} className='flex justify-center items-center'>
+          <CostAccountToggle
+            id={`cost-account-child-${props.data?.id}`}
+            itemId={props.data?.id}
+            defaultChecked={Boolean(Number(props.data?.is_cost ?? props.data?.is_cost_account))}
+            onRefresh={props.onRefresh}
+          />
         </RowItemTable>
         {/* <RowItemTable colSpan={2} className='flex flex-wrap gap-1 items-center content-center'>
           {props.data?.branch?.map(e => (
@@ -288,5 +308,45 @@ const ItemsChild = React.memo(props => {
     </React.Fragment>
   );
 });
+
+const CostAccountToggle = ({ id, itemId, defaultChecked = false, onRefresh }) => {
+  const [checked, setChecked] = useState(defaultChecked);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    setChecked(defaultChecked);
+  }, [defaultChecked]);
+
+  const handleToggle = async () => {
+    if (!itemId || isLoading) return;
+    const nextValue = !checked;
+    setChecked(nextValue);
+    setIsLoading(true);
+    try {
+      const res = await apiCategory.apiToggleIsCost(itemId, { is_cost: nextValue ? 1 : 0 });
+      if (res?.isSuccess === false) {
+        setChecked(!nextValue);
+      }
+    } catch (error) {
+      setChecked(!nextValue);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <label htmlFor={id} className={`relative inline-flex items-center ${isLoading ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}>
+      <input
+        type='checkbox'
+        id={id}
+        className='sr-only peer'
+        checked={checked}
+        disabled={isLoading}
+        onChange={handleToggle}
+      />
+      <div className="w-11 h-6 bg-gray-200 rounded-full dark:bg-[#D1D5DB] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+    </label>
+  );
+};
 
 export default CostAccount;

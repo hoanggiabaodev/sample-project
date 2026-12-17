@@ -44,7 +44,7 @@ const Expense = () => {
   });
 
   const { selectedBranches, setSelectedBranches } = usePersistedBranches('report_branch_ids');
-  const { data: costOptions = [], refetch: refetchCostOptions } = useCostComboboxByBranch({ 'filter[branch_id]': selectedBranches?.length > 0 ? selectedBranches : null });
+  const { data: costOptions = [], refetch: refetchCostOptions } = useCostComboboxByBranch({ 'filter[branch_id]': selectedBranches?.length > 0 ? selectedBranches : null, is_cost: 1 });
   const {
     data: expenseData,
     isFetching: isFetchingExpense,

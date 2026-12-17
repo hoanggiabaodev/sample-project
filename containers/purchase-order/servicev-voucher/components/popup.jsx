@@ -5,10 +5,12 @@ import { Customscrollbar } from "@/components/UI/common/Customscrollbar";
 import InPutMoneyFormat from "@/components/UI/inputNumericFormat/inputMoneyFormat";
 import InPutNumericFormat from "@/components/UI/inputNumericFormat/inputNumericFormat";
 import PopupCustom from "@/components/UI/popup";
+import SelectOptionLever from "@/components/UI/selectOptionLever/selectOptionLever";
 import { FORMAT_MOMENT } from "@/constants/formatDate/formatDate";
 import { WARNING_STATUS_ROLE } from "@/constants/warningStatus/warningStatus";
 import { useSupplierList } from "@/containers/suppliers/supplier/hooks/useSupplierList";
 import { useBranchList } from "@/hooks/common/useBranch";
+import { useCostComboboxByBranch } from "@/hooks/common/useOther";
 import { useTaxList } from "@/hooks/common/useTaxs";
 import useSetingServer from "@/hooks/useConfigNumber";
 import useActionRole from "@/hooks/useRole";
@@ -108,9 +110,10 @@ const PopupServieVoucher = (props) => {
     const { data: dataTasxes = [] } = useTaxList();
 
     const { data: listSupplier } = useSupplierList({ "filter[branch_id]": valueBr != null ? valueBr.value : null, });
+    const { data: dataListCost = [] } = useCostComboboxByBranch({ "filter[branch_id]": valueBr != null ? valueBr.value : null });
 
     const dataSupplier = valueBr ? listSupplier?.rResult?.map((e) => ({ label: e.name, value: e.id })) : []
-    
+
     // Tự động chọn chi nhánh đầu tiên từ authState khi component mount
     useEffect(() => {
         if (authState.branch?.length > 0 && !valueBr && open) {
@@ -163,7 +166,7 @@ const PopupServieVoucher = (props) => {
         open && sErrBranch(false);
         open && sErrSupplier(false);
         open && sErrService(false);
-        
+
         // Không reset chi nhánh tại đây để giữ lại giá trị từ useEffect tự động chọn
     }, [open]);
 
@@ -184,6 +187,12 @@ const PopupServieVoucher = (props) => {
                     id: e?.id,
                     idData: e?.id,
                     service: e?.name,
+                    cost: e?.cost_id && e?.cost_id !== "0"
+                        ? {
+                            label: e?.cost_name || e?.cost_code || "",
+                            value: e?.cost_id,
+                        }
+                        : null,
                     quantity: Number(e?.quantity),
                     price: Number(e?.price),
                     discount: Number(e?.discount_percent),
@@ -329,6 +338,8 @@ const PopupServieVoucher = (props) => {
                 });
                 sOption([...option]);
             }
+        } else if (type === "cost") {
+            option[index].cost = value;
         } else if (type == "donvitinh") {
             option[index].donvitinh = value.target?.value;
         } else if (type === "quantity") {
@@ -500,6 +511,7 @@ const PopupServieVoucher = (props) => {
         sortedArr.forEach((item, index) => {
             formData.append(`items[${index}][id]`, props?.id ? item?.idData : "");
             formData.append(`items[${index}][name]`, item?.service ? item?.service : "");
+            formData.append(`items[${index}][cost_id]`, item?.cost?.value != undefined ? item?.cost?.value : "");
             formData.append(`items[${index}][price]`, item?.price ? item?.price : "");
             formData.append(`items[${index}][quantity]`, item?.quantity ? item?.quantity : "");
             formData.append(`items[${index}][discount_percent]`, item?.discount ? item?.discount : "");
@@ -550,18 +562,18 @@ const PopupServieVoucher = (props) => {
         <>
             <PopupCustom
                 title={props.id ? `${props.dataLang?.serviceVoucher_edit || "serviceVoucher_edit"}` : `${props.dataLang?.serviceVoucher_add || "serviceVoucher_add"}`}
-                button={props.id ? 
-                <div className="group rounded-lg p-1 border border-transparent hover:border-[#064E3B] hover:bg-[#064E3B]/10 transition-all ease-in-out flex items-center gap-2  2xl:text-sm xl:text-sm text-[8px] text-left cursor-pointer">
-                    <EditIcon
-                        color="#064E3B"
-                        className="size-5 transition-all duration-300"
-                    />
-                </div> : 
-                <div className="flex items-center gap-2">
-                    <PlusIcon />
-                    {props.dataLang?.branch_popup_create_new}
-                </div>
-            }
+                button={props.id ?
+                    <div className="group rounded-lg p-1 border border-transparent hover:border-[#064E3B] hover:bg-[#064E3B]/10 transition-all ease-in-out flex items-center gap-2  2xl:text-sm xl:text-sm text-[8px] text-left cursor-pointer">
+                        <EditIcon
+                            color="#064E3B"
+                            className="size-5 transition-all duration-300"
+                        />
+                    </div> :
+                    <div className="flex items-center gap-2">
+                        <PlusIcon />
+                        {props.dataLang?.branch_popup_create_new}
+                    </div>
+                }
                 onClickOpen={_HandleOpenModal.bind(this)}
                 open={open}
                 onClose={_HandleCloseModal.bind(this)}
@@ -714,47 +726,50 @@ const PopupServieVoucher = (props) => {
                         <h2 className="font-normal bg-[#ECF0F4] p-1 2xl:text-[12px] xl:text-[13px] text-[12px]  mb-1 ">
                             {dataLang?.serviceVoucher_information_services || "serviceVoucher_information_services"}
                         </h2>
-                        <div className="grid grid-cols-12 items-center  sticky top-0  bg-[#F7F8F9] py-2 z-10">
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-2    text-center    truncate font-[400] flex items-center gap-1">
+                        <div className="grid grid-cols-[2fr_2fr_1.4fr_1.2fr_1fr_1fr_1.6fr_1.2fr_1.2fr_0.8fr] gap-2 items-center sticky top-0 bg-[#F7F8F9] py-2 z-10">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400] flex items-center gap-1">
                                 <button
                                     type="button"
                                     onClick={_HandleAddNew.bind(this)}
                                     title="Thêm"
-                                    className="transition hover:bg-red-100 hover:animate-pulse	 rounded-full bg-slate-200 flex flex-col justify-center items-center"
+                                    className="transition hover:bg-red-100 hover:animate-pulse rounded-full bg-slate-200 flex flex-col justify-center items-center"
                                 >
                                     <Add color="red" size={20} className="" />
                                 </button>
                                 {dataLang?.serviceVoucher_services_arising || "serviceVoucher_services_arising"}
                             </h4>
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-2    text-center  truncate font-[400]">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
+                                {"Loại tài khoản"}
+                            </h4>
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
                                 {dataLang?.serviceVoucher_quantity || "serviceVoucher_quantity"}
                             </h4>
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-1    text-center  truncate font-[400]">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
                                 {dataLang?.serviceVoucher_unit_price || "serviceVoucher_unit_price"}
                             </h4>
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-1    text-center  truncate font-[400]">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
                                 {"% CK"}
                             </h4>
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-1    text-center  truncate font-[400]">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
                                 {"ĐGSCK"}
                             </h4>
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-2    text-center  truncate font-[400]">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
                                 {dataLang?.serviceVoucher_tax || "serviceVoucher_tax"}
                             </h4>
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-1    text-center    truncate font-[400]">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
                                 {dataLang?.serviceVoucher_into_money || "serviceVoucher_into_money"}
                             </h4>
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-1    text-center    truncate font-[400]">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
                                 {dataLang?.serviceVoucher_note || "serviceVoucher_note"}
                             </h4>
-                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2  text-[#667085] uppercase  col-span-1    text-center    truncate font-[400]">
+                            <h4 className="2xl:text-[12px] xl:text-[13px] text-[12px] px-2 text-[#667085] uppercase text-center truncate font-[400]">
                                 {dataLang?.serviceVoucher_operation || "serviceVoucher_operation"}
                             </h4>
                         </div>
                         <Customscrollbar className="min-h-[140px] xl:min-h-[140px] 2xl:min-h-[180px] max-h-[140px] xl:max-h-[140px] 2xl:max-h-[180px]">
                             {sortedArr.map((e, index) => (
-                                <div className="grid grid-cols-12 gap-1 py-1 " key={e?.id}>
-                                    <div className="col-span-2  my-auto ">
+                                <div className="grid grid-cols-[2fr_2fr_1.4fr_1.2fr_1fr_1fr_1.6fr_1.2fr_1.2fr_0.8fr] gap-2 py-2 items-center" key={e?.id}>
+                                    <div className="min-w-0 flex items-center">
                                         <textarea
                                             value={e?.service}
                                             onChange={_HandleChangeInputOption.bind(this, e?.id, "service", index)}
@@ -764,7 +779,73 @@ const PopupServieVoucher = (props) => {
                                             className={`${errService && e?.service == "" ? "border-red-500" : "border-gray-300"} placeholder:text-slate-300 bg-[#ffffff] rounded text-[#52575E] min-h-[40px] h-[40px] max-h-[80px] 2xl:text-[12px] xl:text-[13px] text-[12px] w-full font-normal outline-none border  p-1.5 `}
                                         />
                                     </div>
-                                    <div className="col-span-2 flex items-center justify-center">
+                                    <div className="min-w-0 flex items-center">
+                                        <SelectCore
+                                            className="w-full"
+                                            closeMenuOnSelect={true}
+                                            placeholder={"Loại tài khoản"}
+                                            options={dataListCost}
+                                            isSearchable={true}
+                                            formatOptionLabel={(opt, meta) =>
+                                                meta.context === "menu" ? (
+                                                    <div className="whitespace-normal line-clamp-2 [&_*]:whitespace-normal">
+                                                        {SelectOptionLever(opt, meta)}
+                                                    </div>
+                                                ) : (
+                                                    <div className="truncate">{opt?.label}</div>
+                                                )
+                                            }
+                                            onChange={_HandleChangeInputOption.bind(this, e?.id, "cost", index)}
+                                            value={dataListCost.find((c) => String(c.value) === String(e?.cost?.value)) || (e?.cost?.label ? e?.cost : null)}
+                                            isClearable={true}
+                                            menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                                            noOptionsMessage={() => "Không có dữ liệu"}
+                                            components={{
+                                                MenuList: (menuProps) => (
+                                                    <Customscrollbar className="max-h-[260px]">
+                                                        {menuProps.children}
+                                                    </Customscrollbar>
+                                                ),
+                                            }}
+                                            theme={(theme) => ({
+                                                ...theme,
+                                                colors: {
+                                                    ...theme.colors,
+                                                    primary25: "#EBF5FF",
+                                                    primary50: "#92BFF7",
+                                                    primary: "#003DA0",
+                                                },
+                                            })}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                                menu: (base) => ({
+                                                    ...base,
+                                                    width: "max-content",
+                                                    minWidth: "380px",
+                                                    maxWidth: "500px",
+                                                }),
+                                                menuList: (base) => ({
+                                                    ...base,
+                                                    padding: 0,
+                                                    maxHeight: "none",
+                                                    overflow: "visible",
+                                                }),
+                                                option: (base, state) => ({
+                                                    ...base,
+                                                    backgroundColor: state.isSelected ? "#EBF5FF" : state.isFocused ? "#F3F4F6" : "transparent",
+                                                    color: "#1e293b",
+                                                }),
+                                                control: (base) => ({
+                                                    ...base,
+                                                    minHeight: "40px",
+                                                    height: "40px",
+                                                    borderColor: "#d1d5db",
+                                                    boxShadow: "none",
+                                                }),
+                                            }}
+                                        />
+                                    </div>
+                                    <div className="min-w-0 flex items-center justify-center">
                                         <div className="flex items-center justify-center">
                                             <button
                                                 type="button"
@@ -774,7 +855,7 @@ const PopupServieVoucher = (props) => {
                                                 <Minus className="scale-70" size="16" />
                                             </button>
                                             <InPutNumericFormat
-                                                className={`${(e?.quantity == 0 && "border-red-500") || (e?.quantity == "" && "border-red-500")} appearance-none text-center 2xl:text-[12px] xl:text-[13px] text-[12px] py-2 px-0.5 font-normal 2xl:w-20 xl:w-[55px] w-[63px]  focus:outline-none border-b-2 border-gray-200`}
+                                                className={`${(e?.quantity == 0 && "border-red-500") || (e?.quantity == "" && "border-red-500")} appearance-none text-center 2xl:text-[12px] xl:text-[13px] text-[12px] py-1 px-0.5 font-normal 2xl:w-20 xl:w-[55px] w-[63px]  focus:outline-none border-b-2 border-gray-200`}
                                                 onValueChange={_HandleChangeInputOption.bind(this, e?.id, "quantity", e)}
                                                 value={e?.quantity}
                                                 isAllowed={isAllowedNumber}
@@ -788,14 +869,14 @@ const PopupServieVoucher = (props) => {
                                             </button>
                                         </div>
                                     </div>
-                                    <div className="col-span-1 text-center flex items-center justify-center">
+                                    <div className="min-w-0 text-center flex items-center justify-center">
                                         <InPutMoneyFormat
                                             value={e?.price}
                                             onValueChange={_HandleChangeInputOption.bind(this, e?.id, "price", index)}
                                             className={`${(e?.price == 0 && "border-red-500") || (e?.price == "" && "border-red-500")} appearance-none 2xl:text-[12px] xl:text-[13px] text-[12px] text-center py-1 px-1 font-normal w-[90%] focus:outline-none border-b-2 border-gray-200`}
                                         />
                                     </div>
-                                    <div className="col-span-1 text-center flex items-center justify-center">
+                                    <div className="min-w-0 text-center flex items-center justify-center">
                                         <InPutNumericFormat
                                             value={e?.discount}
                                             onValueChange={_HandleChangeInputOption.bind(this, e?.id, "discount", index)}
@@ -803,12 +884,12 @@ const PopupServieVoucher = (props) => {
                                             isAllowed={isAllowedDiscount}
                                         />
                                     </div>
-                                    <div className="col-span-1 text-right flex items-center justify-end">
+                                    <div className="min-w-0 text-right flex items-center justify-end">
                                         <h3 className="px-2 2xl:text-[12px] xl:text-[13px] text-[12px]">
                                             {formatNumber(e?.affterPriceDiscount)}
                                         </h3>
                                     </div>
-                                    <div className="col-span-2 flex justify-center items-center">
+                                    <div className="min-w-0 flex justify-center items-center">
                                         <SelectCore
                                             closeMenuOnSelect={true}
                                             placeholder={props.dataLang?.serviceVoucher_tax || "serviceVoucher_tax"}
@@ -852,12 +933,12 @@ const PopupServieVoucher = (props) => {
                                             className="border-transparent placeholder:text-slate-300 w-full 2xl:text-[12px] xl:text-[13px] text-[12px] bg-[#ffffff] rounded text-[#52575E] mb-2 font-normal outline-none border"
                                         />
                                     </div>
-                                    <div className="col-span-1 text-right flex items-center justify-end">
+                                    <div className="min-w-0 text-right flex items-center justify-end">
                                         <h3 className="px-2 2xl:text-[12px] xl:text-[13px] text-[12px]">
                                             {formatMoney(e?.money)}
                                         </h3>
                                     </div>
-                                    <div className="col-span-1 flex items-center justify-center">
+                                    <div className="min-w-0 flex items-center justify-center">
                                         <textarea
                                             value={e?.note}
                                             onChange={_HandleChangeInputOption.bind(this, e?.id, "note", index)}
@@ -867,12 +948,12 @@ const PopupServieVoucher = (props) => {
                                             className="focus:border-[#92BFF7] border-[#d0d5dd] min-h-[40px] h-[40px] max-h-[80px] 2xl:text-[12px] xl:text-[13px] text-[12px]  placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1.5 border outline-none mb-2"
                                         />
                                     </div>
-                                    <div className="col-span-1 flex items-center justify-center">
+                                    <div className="min-w-0 flex items-center justify-center">
                                         <button
                                             onClick={_HandleDelete.bind(this, e?.id)}
                                             type="button"
                                             title="Xóa"
-                                            className="transition  w-full bg-slate-100 h-10 rounded-[5.5px] text-red-500 flex flex-col justify-center items-center mb-2"
+                                            className="transition w-full bg-slate-100 h-10 rounded-[5.5px] text-red-500 flex flex-col justify-center items-center"
                                         >
                                             <IconDelete />
                                         </button>

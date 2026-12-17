@@ -156,7 +156,7 @@ const Popup_dspc = (props) => {
     const { data: dataListTypeofDoc = [] } = useVoucherListVoucher(params, searchListTypeofDoc, open)
 
     //Loại chi phí
-    const { data: dataListCost = [] } = useCostComboboxByBranch({ "filter[branch_id]": branch?.value })
+    const { data: dataListCost = [] } = useCostComboboxByBranch({ "filter[branch_id]": branch?.value, is_cost: 1 })
 
     const initstialState = () => {
         sDate(new Date());

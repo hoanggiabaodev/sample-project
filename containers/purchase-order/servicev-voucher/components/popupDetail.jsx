@@ -143,6 +143,9 @@ const PopupDetail = (props) => {
                                         <ColumnTablePopup colSpan={2} textAlign={"left"}>
                                             {props.dataLang?.serviceVoucher_services_arising || "serviceVoucher_services_arising"}
                                         </ColumnTablePopup>
+                                        <ColumnTablePopup colSpan={2} textAlign={"left"}>
+                                            {"Loại tài khoản"}
+                                        </ColumnTablePopup>
                                         <ColumnTablePopup>
                                             {/* {props.dataLang?.serviceVoucher_quantity ||
                           "serviceVoucher_quantity"} */}
@@ -154,13 +157,13 @@ const PopupDetail = (props) => {
                                         <ColumnTablePopup>
                                             {"% CK"}
                                         </ColumnTablePopup>
-                                        <ColumnTablePopup colSpan={2} >
+                                        <ColumnTablePopup>
                                             {props.dataLang?.import_from_price_affter || "import_from_price_affter"}
                                         </ColumnTablePopup>
                                         <ColumnTablePopup>
                                             {props.dataLang?.serviceVoucher_tax || "serviceVoucher_tax"}
                                         </ColumnTablePopup>
-                                        <ColumnTablePopup colSpan={2} >
+                                        <ColumnTablePopup>
                                             {props.dataLang?.serviceVoucher_into_money || "serviceVoucher_into_money"}
                                         </ColumnTablePopup>
                                         <ColumnTablePopup colSpan={2}>
@@ -184,6 +187,9 @@ const PopupDetail = (props) => {
                                                             <h6 className="text-[13px]  px-2 py-0.5 col-span-2  font-medium text-left">
                                                                 {e?.name}
                                                             </h6>
+                                                            <h6 className="text-[13px]  px-2 py-0.5 col-span-2  font-medium text-left">
+                                                                {e?.cost_name ? `${e.cost_name}${e?.cost_code ? ` (${e.cost_code})` : ""}` : ""}
+                                                            </h6>
                                                             <h6 className="text-[13px]  px-2 py-0.5 col-span-1  font-medium text-center">
                                                                 {formatNumber(e?.quantity)}
                                                             </h6>
@@ -193,13 +199,13 @@ const PopupDetail = (props) => {
                                                             <h6 className="text-[13px]  px-2 py-0.5 col-span-1  font-medium text-center">
                                                                 {e?.discount_percent + "%"}
                                                             </h6>
-                                                            <h6 className="text-[13px]  px-2 py-0.5 col-span-2  font-medium text-center">
+                                                            <h6 className="text-[13px]  px-2 py-0.5 col-span-1  font-medium text-center">
                                                                 {formatMoney(e?.price_after_discount)}
                                                             </h6>
                                                             <h6 className="text-[13px]  px-2 py-0.5 col-span-1  font-medium text-center">
                                                                 {formatMoney(e?.tax_rate) + "%"}
                                                             </h6>
-                                                            <h6 className="text-[13px]  px-2 py-0.5 col-span-2  font-medium text-right">
+                                                            <h6 className="text-[13px]  px-2 py-0.5 col-span-1  font-medium text-right">
                                                                 {formatMoney(e?.amount)}
                                                             </h6>
                                                             <h6 className="text-[13px]  px-2 py-0.5 col-span-2  font-medium text-left">
