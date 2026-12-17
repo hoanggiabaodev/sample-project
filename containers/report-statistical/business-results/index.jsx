@@ -2,9 +2,11 @@ import Breadcrumb from '@/components/UI/breadcrumb/BreadcrumbCustom';
 import { EmptyExprired } from '@/components/UI/common/EmptyExprired';
 import { LayOutTableDynamic } from '@/components/UI/common/layout';
 import useStatusExprired from '@/hooks/useStatusExprired';
+import { _ServerInstance as axiosCustom } from '@/services/axios';
 import Head from 'next/head';
 import React, { useMemo, useState } from 'react';
 import { BusinessResultsTable } from './components/BusinessResultsTable.jsx';
+import { CogsDetailModal } from './components/CogsDetailModal.jsx';
 import {
   BREADCRUMB_ITEMS,
   CURRENT_MONTH,
@@ -24,6 +26,22 @@ const BusinessResults = () => {
   const [periodType, setPeriodType] = useState('month'); // 'month' | 'quarter'
   const [selectedQuarter, setSelectedQuarter] = useState(CURRENT_QUARTER); // '1'..'4'
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH); // '1'..'12'
+  const [cogsModalOpen, setCogsModalOpen] = useState(false);
+  const [cogsData, setCogsData] = useState(null);
+  const [cogsLoading, setCogsLoading] = useState(false);
+
+  const handleOpenCogsDetail = async () => {
+    setCogsModalOpen(true);
+    setCogsLoading(true);
+    try {
+      const res = await axiosCustom('GET', '/api_web/Api_accounting/cogs_detail?is_html=0', { params: queryParams });
+      setCogsData(res?.data ?? null);
+    } catch (error) {
+      setCogsData(null);
+    } finally {
+      setCogsLoading(false);
+    }
+  };
 
   // Tính toán tham số gọi API theo chuẩn ACCOUNTING_API_DOC(1).md
   const queryParams = useMemo(() => {
@@ -99,9 +117,17 @@ const BusinessResults = () => {
               tableData={tableData}
               isFetching={isFetching}
               isLoading={isLoading}
+              onClickCogsDetail={handleOpenCogsDetail}
             />
           </div>
         }
+      />
+      <CogsDetailModal
+        open={cogsModalOpen}
+        onClose={() => setCogsModalOpen(false)}
+        loading={cogsLoading}
+        data={cogsData}
+        dataSeting={DEFAULT_NUMBER_SETTINGS}
       />
     </React.Fragment>
   );

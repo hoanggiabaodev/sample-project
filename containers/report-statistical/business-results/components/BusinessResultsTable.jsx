@@ -24,6 +24,7 @@ export const BusinessResultsTable = ({
   tableData = [],
   isFetching = false,
   isLoading = false,
+  onClickCogsDetail,
 }) => {
   return (
     <div className='w-full h-full min-h-0 min-w-0 bg-white flex flex-col items-center'>
@@ -217,7 +218,12 @@ export const BusinessResultsTable = ({
                       </td>
 
                       {/* CỘT KỲ NÀY (current_period) */}
-                      <td className='px-3 py-1.5 align-top text-right border-r border-b border-[#D9DFE7]'>
+                      <td
+                        onClick={item.code === '11' ? onClickCogsDetail : undefined}
+                        className={`px-3 py-1.5 align-top text-right border-r border-b border-[#D9DFE7] ${
+                          item.code === '11' ? 'cursor-pointer hover:bg-blue-50/60 hover:underline text-[#0F4F9E]' : ''
+                        }`}
+                      >
                         <NumberCell
                           value={item.current_period}
                           bold={item.is_bold}
