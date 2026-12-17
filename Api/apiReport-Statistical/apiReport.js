@@ -7,7 +7,7 @@ const apiReport = {
   },
   async apiGetListReportImport(data) {
     const response = await axiosCustom('GET', `/api_web/Api_reports/getListReportImport`, data);
-    return response.data;
+    return response.data; 
   },
 
   async apiGetListReportImportFinishedGoods(data) {
