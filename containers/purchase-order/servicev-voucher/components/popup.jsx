@@ -786,15 +786,7 @@ const PopupServieVoucher = (props) => {
                                             placeholder={"Loại tài khoản"}
                                             options={dataListCost}
                                             isSearchable={true}
-                                            formatOptionLabel={(opt, meta) =>
-                                                meta.context === "menu" ? (
-                                                    <div className="whitespace-normal line-clamp-2 [&_*]:whitespace-normal">
-                                                        {SelectOptionLever(opt, meta)}
-                                                    </div>
-                                                ) : (
-                                                    <div className="truncate">{opt?.label}</div>
-                                                )
-                                            }
+                                            formatOptionLabel={SelectOptionLever}
                                             onChange={_HandleChangeInputOption.bind(this, e?.id, "cost", index)}
                                             value={dataListCost.find((c) => String(c.value) === String(e?.cost?.value)) || (e?.cost?.label ? e?.cost : null)}
                                             isClearable={true}
@@ -802,7 +794,7 @@ const PopupServieVoucher = (props) => {
                                             noOptionsMessage={() => "Không có dữ liệu"}
                                             components={{
                                                 MenuList: (menuProps) => (
-                                                    <Customscrollbar className="max-h-[260px]">
+                                                    <Customscrollbar className="max-h-[360px] [&_span.truncate]:whitespace-normal [&_span.truncate]:line-clamp-2">
                                                         {menuProps.children}
                                                     </Customscrollbar>
                                                 ),
@@ -822,7 +814,7 @@ const PopupServieVoucher = (props) => {
                                                     ...base,
                                                     width: "max-content",
                                                     minWidth: "380px",
-                                                    maxWidth: "500px",
+                                                    maxWidth: "600px",
                                                 }),
                                                 menuList: (base) => ({
                                                     ...base,
@@ -832,6 +824,7 @@ const PopupServieVoucher = (props) => {
                                                 }),
                                                 option: (base, state) => ({
                                                     ...base,
+                                                    padding: 0,
                                                     backgroundColor: state.isSelected ? "#EBF5FF" : state.isFocused ? "#F3F4F6" : "transparent",
                                                     color: "#1e293b",
                                                 }),
