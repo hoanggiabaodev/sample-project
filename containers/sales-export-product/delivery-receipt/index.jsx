@@ -48,7 +48,6 @@ import PopupDetail from './components/PopupDetail'
 import { useDeliveryReceipCombobox } from './hooks/useDeliveryReceipCombobox'
 import { useDeliveryReceiptFilterbar } from './hooks/useDeliveryReceiptFilterbar'
 import { useDeliveryReceiptList } from './hooks/useDeliveryReceiptList'
-import ProgressCircle from '@/containers/manufacture/productions-orders/components/ui/ProgressCircle'
 
 const initialState = {
   keySearch: '',
@@ -60,6 +59,7 @@ const initialState = {
   refreshing: false,
   valueDate: { startDate: null, endDate: null },
 }
+
 const DeliveryReceipt = (props) => {
   const dataLang = props.dataLang
 
