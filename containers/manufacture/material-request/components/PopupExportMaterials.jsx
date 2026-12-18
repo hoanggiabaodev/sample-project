@@ -6,7 +6,7 @@ import NoData from '@/components/UI/noData/nodata';
 import useSetingServer from '@/hooks/useConfigNumber';
 import useToast from '@/hooks/useToast';
 import formatNumberConfig from '@/utils/helpers/formatnumber';
-import { Lexend_Deca } from '@next/font/google';
+import { Lexend_Deca } from '@next/font/google'; 
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
