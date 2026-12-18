@@ -1,48 +1,36 @@
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import Loading from '@/components/UI/loading/loading';
 import formatMoneyConfig from '@/utils/helpers/formatMoney';
-import formatNumberConfig from '@/utils/helpers/formatnumber';
 import { Modal } from 'antd';
-import React from 'react';
+import { Minus as IconMinus } from 'iconsax-react';
+import React, { useState } from 'react';
 import { DEFAULT_NUMBER_SETTINGS } from '../constants.js';
 
 export const CogsDetailModal = ({ open, onClose, loading, data, dataSeting = DEFAULT_NUMBER_SETTINGS }) => {
+  const [expandedRows, setExpandedRows] = useState({});
+
+  const toggleRow = key => {
+    setExpandedRows(prev => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
   const formatMoney = value => {
-    if (value === null || value === undefined || value === '') return '-';
+    if (value === null || value === undefined || value === '' || Number(value) === 0) return '-';
     return formatMoneyConfig(Number(value), dataSeting);
   };
 
   const formatNumber = value => {
-    if (value === null || value === undefined || value === '') return '-';
-    return formatNumberConfig(Number(value), dataSeting);
+    if (value === null || value === undefined || value === '' || Number(value) === 0) return '-';
+    return Number(value).toLocaleString('en-US', { maximumFractionDigits: 5 });
   };
 
   // Nếu BE trả về HTML (is_html=1)
   const htmlContent = typeof data === 'string' ? data : data?.html || null;
 
-  // Gom nhóm data.data theo delivery_id (is_html=0)
+  // Danh sách từng dòng thành phẩm thực giao (không group theo delivery_id)
   const rawItems = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
-  const deliveries = React.useMemo(() => {
-    const map = new Map();
-    rawItems.forEach(item => {
-      const key = item.delivery_id ?? item.reference_no;
-      if (!map.has(key)) {
-        map.set(key, {
-          delivery_id: item.delivery_id,
-          reference_no: item.reference_no,
-          delivery_date: item.delivery_date,
-          month_period: item.month_period,
-          customer_name: item.customer_name,
-          products: [],
-          total_amount: 0,
-        });
-      }
-      const group = map.get(key);
-      group.products.push(item);
-      group.total_amount += Number(item.total_cogs_amount || 0);
-    });
-    return Array.from(map.values());
-  }, [rawItems]);
 
   const formatDate = dateStr => {
     if (!dateStr) return '-';
@@ -112,179 +100,163 @@ export const CogsDetailModal = ({ open, onClose, loading, data, dataSeting = DEF
                   <th colSpan={4} className='border-t border-r border-b border-[#D9DFE7] bg-[#EBF3FF] px-2 py-2'>
                     Thành phẩm thực giao
                   </th>
-                  <th colSpan={5} className='border-t border-r border-b border-[#D9DFE7] bg-[#EBF3FF] px-2 py-2'>
-                    Nguyên vật liệu cấu thành theo định mức BOM
-                  </th>
                 </tr>
                 <tr className='bg-[#F4F8FE] text-blue-fmrp font-semibold text-center'>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[160px]'>Phiếu giao hàng</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[100px]'>Ngày giao</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[200px]'>Thành phẩm</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[80px]'>SL giao</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[100px]'>ĐG vốn / SP</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[110px]'>Tổng GV SP</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[220px]'>Nguyên vật liệu</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[95px]'>ĐM / 1 SP</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[105px]'>Tổng SL NVL</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[95px]'>ĐG BQ NVL</th>
-                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[115px]'>Thành tiền NVL</th>
+                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[200px]'>Phiếu giao hàng</th>
+                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[120px]'>Ngày giao</th>
+                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[280px]'>Thành phẩm</th>
+                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[100px]'>SL giao</th>
+                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[120px]'>ĐG vốn / SP</th>
+                  <th className='border-r border-b border-[#D9DFE7] bg-[#F4F8FE] px-3 py-2 min-w-[130px]'>Tổng giá vốn</th>
                 </tr>
               </thead>
               <tbody>
-                {deliveries.length === 0 ? (
+                {rawItems.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className='border-r border-b border-[#D9DFE7] px-4 py-8 text-center text-[#667085]'>
+                    <td colSpan={7} className='border-r border-b border-[#D9DFE7] px-4 py-8 text-center text-[#667085]'>
                       Không có dữ liệu chi tiết giá vốn hàng bán trong kỳ này
                     </td>
                   </tr>
                 ) : (
-                  deliveries.map((delivery, dIdx) => {
-                    const products = Array.isArray(delivery?.products)
-                      ? delivery.products
-                      : Array.isArray(delivery?.items)
-                        ? delivery.items
-                        : [];
+                  rawItems.map((prod, idx) => {
+                    const materials = Array.isArray(prod?.bom_breakdown) ? prod.bom_breakdown : [];
+                    const rowKey = prod?.delivery_item_id ?? idx;
+                    const isExpanded = !!expandedRows[rowKey];
 
-                    // Tính tổng số dòng (rowSpan) của cả phiếu giao hàng
-                    const deliveryRowSpan = products.reduce((sum, prod) => {
-                      const mats = Array.isArray(prod?.bom_breakdown) ? prod.bom_breakdown : [];
-                      return sum + Math.max(1, mats.length);
-                    }, 0) || 1;
-
-                    if (products.length === 0) {
-                      return (
-                        <tr key={delivery?.id || dIdx} className='hover:bg-slate-50/60'>
-                          <td className='border-r border-b border-[#D9DFE7] px-2 py-2 text-center align-top font-semibold'>{dIdx + 1}</td>
+                    return (
+                      <React.Fragment key={rowKey}>
+                        <tr
+                          onClick={() => toggleRow(rowKey)}
+                          className='hover:bg-blue-50/40 cursor-pointer transition-colors'
+                        >
+                          <td className='border-r border-b border-[#D9DFE7] px-2 py-2 text-center align-top font-semibold'>
+                            {idx + 1}
+                          </td>
                           <td className='border-r border-b border-[#D9DFE7] px-3 py-2 align-top'>
-                            <div className='font-semibold'>{delivery?.code || delivery?.delivery_code}</div>
-                            <div className='text-[12px] text-[#667085]'>{delivery?.customer_name}</div>
+                            <div className='font-semibold'>{prod?.reference_no}</div>
+                            {prod?.customer_name && (
+                              <div className='text-[12px] text-[#667085]'>{prod.customer_name}</div>
+                            )}
                           </td>
                           <td className='border-r border-b border-[#D9DFE7] px-3 py-2 text-center align-top'>
-                            <div>{delivery?.date || delivery?.delivery_date}</div>
-                            {delivery?.period && <div className='text-[12px] text-[#667085]'>{delivery.period}</div>}
+                            <div>{formatDate(prod?.delivery_date)}</div>
+                            {prod?.month_period && (
+                              <div className='text-[12px] text-[#667085]'>{formatPeriod(prod.month_period)}</div>
+                            )}
                           </td>
-                          <td colSpan={9} className='border-r border-b border-[#D9DFE7] px-3 py-2 text-center text-[#667085]'>
-                            Không có thành phẩm
+                          <td className='border-r border-b border-[#D9DFE7] px-3 py-2 align-top'>
+                            <div className='flex items-start gap-2'>
+                              <button
+                                type='button'
+                                className={`${
+                                  isExpanded ? 'bg-red-600' : 'bg-green-600'
+                                } hover:opacity-80 transition relative flex flex-col justify-center items-center h-5 w-5 rounded-full text-white outline-none flex-shrink-0 mt-0.5`}
+                              >
+                                <IconMinus size={16} />
+                                <IconMinus size={16} className={`${isExpanded ? '' : 'rotate-90'} transition absolute`} />
+                              </button>
+                              <div>
+                                <div className='font-semibold'>{prod?.product_code}</div>
+                                {prod?.product_name && <div className='text-[12px] text-[#344054]'>{prod.product_name}</div>}
+                                <div className='text-[12px] text-[#667085]'>
+                                  {materials.length > 0 ? `BOM sản xuất (${materials.length} NVL)` : 'Chưa có BOM'}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle font-semibold'>
+                            {formatNumber(prod?.quantity_delivered ?? prod?.quantity)}
+                          </td>
+                          <td className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle'>
+                            {formatMoney(prod?.unit_cogs_price)}
+                          </td>
+                          <td className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle font-semibold'>
+                            {formatMoney(prod?.total_cogs_amount)}
                           </td>
                         </tr>
-                      );
-                    }
-
-                    let isFirstRowOfDelivery = true;
-
-                    return products.map((prod, pIdx) => {
-                      const materials = Array.isArray(prod?.bom_breakdown) ? prod.bom_breakdown : [];
-                      const prodRowSpan = Math.max(1, materials.length);
-
-                      const rowsToRender = materials.length > 0 ? materials : [null];
-
-                      return rowsToRender.map((mat, mIdx) => {
-                        const showDeliveryCells = isFirstRowOfDelivery;
-                        const showProductCells = mIdx === 0;
-                        isFirstRowOfDelivery = false;
-
-                        return (
-                          <tr key={`${dIdx}-${pIdx}-${mIdx}`} className='hover:bg-slate-50/60'>
-                            {showDeliveryCells && (
-                              <>
-                                <td rowSpan={deliveryRowSpan} className='border-r border-b border-[#D9DFE7] px-2 py-2 text-center align-top font-semibold'>
-                                  {dIdx + 1}
-                                </td>
-                                <td rowSpan={deliveryRowSpan} className='border-r border-b border-[#D9DFE7] px-3 py-2 align-top'>
-                                  <div className='font-semibold'>{delivery?.reference_no}</div>
-                                  {delivery?.customer_name && (
-                                    <div className='text-[12px] text-[#667085]'>{delivery.customer_name}</div>
-                                  )}
-                                  {products.length > 1 && (
-                                    <div className='text-[12px] font-medium text-blue-fmrp mt-1'>
-                                      Tổng phiếu: {formatMoney(delivery.total_amount)}
-                                    </div>
-                                  )}
-                                </td>
-                                <td rowSpan={deliveryRowSpan} className='border-r border-b border-[#D9DFE7] px-3 py-2 text-center align-top'>
-                                  <div>{formatDate(delivery?.delivery_date)}</div>
-                                  {delivery?.month_period && (
-                                    <div className='text-[12px] text-[#667085]'>{formatPeriod(delivery.month_period)}</div>
-                                  )}
-                                </td>
-                              </>
-                            )}
-
-                            {showProductCells && (
-                              <>
-                                <td rowSpan={prodRowSpan} className='border-r border-b border-[#D9DFE7] px-3 py-2 align-top'>
-                                  <div className='font-semibold'>{prod?.product_code}</div>
-                                  {prod?.product_name && <div className='text-[12px] text-[#344054]'>{prod.product_name}</div>}
-                                  <div className='text-[12px] text-[#667085]'>
-                                    {materials.length > 0 ? `BOM sản xuất (${materials.length} NVL)` : 'Chưa có BOM'}
-                                  </div>
-                                </td>
-                                <td rowSpan={prodRowSpan} className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle font-semibold'>
-                                  {formatNumber(prod?.quantity_delivered ?? prod?.quantity)}
-                                </td>
-                                <td rowSpan={prodRowSpan} className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle'>
-                                  {formatMoney(prod?.unit_cogs_price)}
-                                </td>
-                                <td rowSpan={prodRowSpan} className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle font-semibold'>
-                                  {formatMoney(prod?.total_cogs_amount)}
-                                </td>
-                              </>
-                            )}
-
-                            {mat ? (
-                              <>
-                                <td className='border-r border-b border-[#D9DFE7] px-3 py-2 align-top'>
-                                  <div className='font-semibold'>
-                                    {mat?.material_code ? `${mat.material_code.trim()} - ` : ''}
-                                    {mat?.material_name}
-                                  </div>
-                                  {mat?.path && <div className='text-[12px] text-[#667085]'>BOM: {mat.path}</div>}
-                                  {Number(mat?.loss_percent) > 0 && (
-                                    <div className='text-[12px] text-[#667085]'>Hao hụt: {mat.loss_percent}%</div>
-                                  )}
-                                </td>
-                                <td className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle'>
-                                  {`${formatNumber(mat?.quota_per_product)}${mat?.unit_name ? ` ${mat.unit_name}` : ''}`}
-                                </td>
-                                <td className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle'>
-                                  {`${formatNumber(mat?.total_material_qty)}${mat?.unit_name ? ` ${mat.unit_name}` : ''}`}
-                                </td>
-                                <td className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle'>
-                                  {formatMoney(mat?.material_unit_price)}
-                                </td>
-                                <td className='border-r border-b border-[#D9DFE7] px-3 py-2 text-right align-middle font-semibold'>
-                                  {formatMoney(mat?.total_material_cost)}
-                                </td>
-                              </>
-                            ) : (
-                              <td colSpan={5} className='border-r border-b border-[#D9DFE7] px-3 py-2 text-center text-[#667085]'>
-                                {prod?.empty_bom_message || 'Thành phẩm chưa khai báo định mức BOM NVL'}
-                              </td>
-                            )}
-                          </tr>
-                        );
-                      });
-                    });
+                        <tr className='bg-[#F9FAFB]'>
+                          <td
+                            colSpan={7}
+                            className={`border-r border-[#D9DFE7] p-0 transition-all duration-300 ${
+                              isExpanded ? 'border-b' : 'border-b-0'
+                            }`}
+                          >
+                            <div
+                              className={`grid transition-all duration-300 ease-in-out ${
+                                isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                              }`}
+                            >
+                              <div className='overflow-hidden'>
+                                <div className='p-3'>
+                              <div className='text-[12px] font-semibold text-blue-fmrp mb-2'>
+                                Nguyên vật liệu cấu thành theo định mức BOM
+                              </div>
+                              {materials.length === 0 ? (
+                                <div className='text-[12px] text-[#667085] py-2'>
+                                  {prod?.empty_bom_message || 'Thành phẩm chưa khai báo định mức BOM NVL'}
+                                </div>
+                              ) : (
+                                <table className='w-full border-separate border-spacing-0 border-t border-l border-[#D9DFE7] bg-white text-[12px]'>
+                                  <thead>
+                                    <tr className='bg-[#F4F8FE] text-blue-fmrp font-semibold text-center'>
+                                      <th className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5 text-left'>Nguyên vật liệu</th>
+                                      <th className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5'>ĐM / 1 SP</th>
+                                      <th className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5'>Tổng SL NVL</th>
+                                      <th className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5'>ĐG BQ NVL</th>
+                                      <th className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5'>Thành tiền NVL</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {materials.map((mat, mIdx) => (
+                                      <tr key={mIdx} className='hover:bg-slate-50/60'>
+                                        <td className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5 align-top'>
+                                          <div className='font-semibold'>
+                                            {mat?.material_code ? `${mat.material_code.trim()} - ` : ''}
+                                            {mat?.material_name}
+                                          </div>
+                                          {mat?.path && <div className='text-[11px] text-[#667085]'>BOM: {mat.path}</div>}
+                                          {Number(mat?.loss_percent) > 0 && (
+                                            <div className='text-[11px] text-[#667085]'>Hao hụt: {mat.loss_percent}%</div>
+                                          )}
+                                        </td>
+                                        <td className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5 text-right align-middle'>
+                                          {`${formatNumber(mat?.quota_per_product)}${mat?.unit_name ? ` ${mat.unit_name}` : ''}`}
+                                        </td>
+                                        <td className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5 text-right align-middle'>
+                                          {`${formatNumber(mat?.total_material_qty)}${mat?.unit_name ? ` ${mat.unit_name}` : ''}`}
+                                        </td>
+                                        <td className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5 text-right align-middle'>
+                                          {formatMoney(mat?.material_unit_price)}
+                                        </td>
+                                        <td className='border-r border-b border-[#D9DFE7] px-2.5 py-1.5 text-right align-middle font-semibold'>
+                                          {formatMoney(mat?.total_material_cost)}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              )}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      </React.Fragment>
+                    );
                   })
                 )}
               </tbody>
-              {deliveries.length > 0 && (
-                <tfoot>
+              {rawItems.length > 0 && (
+                <tfoot className='sticky bottom-0 z-10 bg-[#F2F4F7]'>
                   <tr className='bg-[#F2F4F7] font-semibold'>
-                    <td colSpan={4} className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-left'>
+                    <td colSpan={4} className='border-t border-r border-b border-[#D9DFE7] bg-[#F2F4F7] px-3 py-2.5 text-left'>
                       Tổng cộng giá vốn hàng bán (Mã số 11 - TK 632)
                     </td>
-                    <td className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-right'>
+                    <td className='border-t border-r border-b border-[#D9DFE7] bg-[#F2F4F7] px-3 py-2.5 text-right'>
                       {totalQty !== undefined ? formatNumber(totalQty) : '-'}
                     </td>
-                    <td className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-right'>-</td>
-                    <td className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-right'>
-                      {totalAmount !== undefined ? formatMoney(totalAmount) : '-'}
-                    </td>
-                    <td colSpan={4} className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-right'>
-                      Tổng giá trị NVL cấu thành:
-                    </td>
-                    <td className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-right'>
+                    <td className='border-t border-r border-b border-[#D9DFE7] bg-[#F2F4F7] px-3 py-2.5 text-right'>-</td>
+                    <td className='border-t border-r border-b border-[#D9DFE7] bg-[#F2F4F7] px-3 py-2.5 text-right'>
                       {totalAmount !== undefined ? formatMoney(totalAmount) : '-'}
                     </td>
                   </tr>
@@ -297,4 +269,3 @@ export const CogsDetailModal = ({ open, onClose, loading, data, dataSeting = DEF
     </Modal>
   );
 };
-

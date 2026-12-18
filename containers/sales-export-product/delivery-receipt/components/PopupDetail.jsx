@@ -15,10 +15,10 @@ import formatNumberConfig from '@/utils/helpers/formatnumber';
 import vi from 'date-fns/locale/vi';
 import { TickCircle } from 'iconsax-react';
 import { useState } from 'react';
-import { useSelector } from 'react-redux';
 import { registerLocale } from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import ModalImage from 'react-modal-image';
+import { useSelector } from 'react-redux';
 import { useDeliveryReceipDetail } from '../hooks/useDeliveryReceipDetail';
 registerLocale('vi', vi);
 
