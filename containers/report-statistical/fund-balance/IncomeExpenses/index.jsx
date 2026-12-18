@@ -5,7 +5,7 @@ import DateToDateReport from '@/components/UI/filterComponents/dateTodateReport'
 import SearchComponent from '@/components/UI/filterComponents/searchComponent';
 import Loading from '@/components/UI/loading/loading';
 import NoData from '@/components/UI/noData/nodata'; 
-import Pagination from '@/components/UI/pagination';
+import Pagination from '@/components/UI/pagination'; 
 import SelectSearchReport from '@/components/common/select/SelectSearchReport';
 import ExcelIcon from '@/components/icons/common/Excel';
 import ReportLayout from '@/components/layout/ReportLayout';
