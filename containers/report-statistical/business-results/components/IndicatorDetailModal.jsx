@@ -33,7 +33,7 @@ export const IndicatorDetailModal = ({ open, onClose, loading, data, title, data
       width={1100}
       centered
       maskClosable={false}
-      title={title || 'Chi tiết chứng từ chỉ tiêu (Kỳ này)'}
+      title='Chi tiết chứng từ chỉ tiêu (Kỳ này)'
     >
       {loading ? (
         <Loading className='h-48' color='#0f4f9e' />
