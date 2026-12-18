@@ -25,6 +25,7 @@ export const BusinessResultsTable = ({
   isFetching = false,
   isLoading = false,
   onClickCogsDetail,
+  onClickIndicatorDetail,
 }) => {
   return (
     <div className='w-full h-full min-h-0 min-w-0 bg-white flex flex-col items-center'>
@@ -218,19 +219,37 @@ export const BusinessResultsTable = ({
                       </td>
 
                       {/* CỘT KỲ NÀY (current_period) */}
-                      <td
-                        onClick={item.code === '11' ? onClickCogsDetail : undefined}
-                        className={`px-3 py-1.5 align-top text-right border-r border-b border-[#D9DFE7] ${
-                          item.code === '11' ? 'cursor-pointer hover:bg-blue-50/60 underline font-semibold text-blue-fmrp [&_*]:!text-blue-fmrp [&_*]:!font-semibold' : ''
-                        }`}
-                      >
-                        <NumberCell
-                          value={item.current_period}
-                          bold={item.is_bold}
-                          italic={item.is_sub}
-                          dataSeting={dataSeting}
-                        />
-                      </td>
+                      {(() => {
+                        const hasCurrentValue =
+                          item.current_period !== null &&
+                          item.current_period !== undefined &&
+                          item.current_period !== '' &&
+                          Number(item.current_period) !== 0;
+                        const isClickable = hasCurrentValue && (item.code === '11' || !item.is_bold);
+                        return (
+                          <td
+                            onClick={
+                              isClickable
+                                ? item.code === '11'
+                                  ? onClickCogsDetail
+                                  : () => onClickIndicatorDetail?.(item)
+                                : undefined
+                            }
+                            className={`px-3 py-1.5 align-top text-right border-r border-b border-[#D9DFE7] ${
+                              isClickable
+                                ? 'cursor-pointer hover:bg-blue-50/60 underline font-semibold text-blue-fmrp [&_*]:!text-blue-fmrp [&_*]:!font-semibold'
+                                : ''
+                            }`}
+                          >
+                            <NumberCell
+                              value={item.current_period}
+                              bold={item.is_bold}
+                              italic={item.is_sub}
+                              dataSeting={dataSeting}
+                            />
+                          </td>
+                        );
+                      })()}
 
                       {/* CỘT KỲ TRƯỚC (previous_period) */}
                       <td className='px-3 py-1.5 align-top text-right border-r border-b border-[#D9DFE7]'>
