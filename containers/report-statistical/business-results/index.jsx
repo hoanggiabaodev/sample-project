@@ -7,6 +7,7 @@ import Head from 'next/head';
 import React, { useMemo, useState } from 'react';
 import { BusinessResultsTable } from './components/BusinessResultsTable.jsx';
 import { CogsDetailModal } from './components/CogsDetailModal.jsx';
+import { IndicatorDetailModal } from './components/IndicatorDetailModal.jsx';
 import {
   BREADCRUMB_ITEMS,
   CURRENT_MONTH,
@@ -30,6 +31,11 @@ const BusinessResults = () => {
   const [cogsData, setCogsData] = useState(null);
   const [cogsLoading, setCogsLoading] = useState(false);
 
+  const [indicatorModalOpen, setIndicatorModalOpen] = useState(false);
+  const [indicatorData, setIndicatorData] = useState(null);
+  const [indicatorLoading, setIndicatorLoading] = useState(false);
+  const [indicatorTitle, setIndicatorTitle] = useState('');
+
   const handleOpenCogsDetail = async () => {
     setCogsModalOpen(true);
     setCogsLoading(true);
@@ -40,6 +46,22 @@ const BusinessResults = () => {
       setCogsData(null);
     } finally {
       setCogsLoading(false);
+    }
+  };
+
+  const handleOpenIndicatorDetail = async item => {
+    setIndicatorTitle(`${item?.name || ''} (Kỳ này)`);
+    setIndicatorModalOpen(true);
+    setIndicatorLoading(true);
+    try {
+      const res = await axiosCustom('GET', `/api_web/Api_accounting/indicator_detail?code=${item?.code}&is_html=0`, {
+        params: queryParams,
+      });
+      setIndicatorData(res?.data ?? null);
+    } catch (error) {
+      setIndicatorData(null);
+    } finally {
+      setIndicatorLoading(false);
     }
   };
 
@@ -118,6 +140,7 @@ const BusinessResults = () => {
               isFetching={isFetching}
               isLoading={isLoading}
               onClickCogsDetail={handleOpenCogsDetail}
+              onClickIndicatorDetail={handleOpenIndicatorDetail}
             />
           </div>
         }
@@ -127,6 +150,14 @@ const BusinessResults = () => {
         onClose={() => setCogsModalOpen(false)}
         loading={cogsLoading}
         data={cogsData}
+        dataSeting={DEFAULT_NUMBER_SETTINGS}
+      />
+      <IndicatorDetailModal
+        open={indicatorModalOpen}
+        onClose={() => setIndicatorModalOpen(false)}
+        loading={indicatorLoading}
+        data={indicatorData}
+        title={indicatorTitle}
         dataSeting={DEFAULT_NUMBER_SETTINGS}
       />
     </React.Fragment>
