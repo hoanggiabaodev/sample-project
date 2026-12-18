@@ -86,6 +86,7 @@ const DeliveryReceipt = (props) => {
   const queryState = (key) => sIsState((prev) => ({ ...prev, ...key }))
 
   const { is_admin: role, permissions_current: auth } = useSelector((state) => state.auth)
+  const isAdmin = role == 1 || role === true || !!Number(auth?.deliveries?.is_view_cogs ?? auth?.deliveries?.view_cogs)
 
   const { checkAdd, checkExport } = useActionRole(auth, 'deliveryReceipt')
 
@@ -474,7 +475,7 @@ const DeliveryReceipt = (props) => {
             <Customscrollbar className="h-full overflow-y-auto">
               {/* className="min:h-[200px] 3xl:h-[82%] 2xl:h-[82%] xl:h-[72%] lg:h-[82%] max:h-[400px] overflow-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100" */}
               <div className="w-full">
-                <HeaderTable gridCols={13}>
+                <HeaderTable gridCols={isAdmin ? 14 : 13}>
                   <ColumnTable colSpan={0.5} textAlign={'center'}>
                     {dataLang?.stt || 'stt'}
                   </ColumnTable>
@@ -496,6 +497,11 @@ const DeliveryReceipt = (props) => {
                   <ColumnTable textAlign="right">
                     {dataLang?.price_quote_into_money || 'price_quote_into_money'}
                   </ColumnTable>
+                  {isAdmin && (
+                    <ColumnTable textAlign="right">
+                      {'Giá vốn'}
+                    </ColumnTable>
+                  )}
                   <ColumnTable textAlign="left">
                     {dataLang?.delivery_receipt_Creator || 'delivery_receipt_Creator'}
                   </ColumnTable>
@@ -515,7 +521,7 @@ const DeliveryReceipt = (props) => {
                   <>
                     <div className="divide-y divide-slate-200 min:h-[400px] h-[100%] max:h-[800px] ">
                       {data?.rResult?.map((e, index) => (
-                        <RowTable key={e?.id} gridCols={13}>
+                        <RowTable key={e?.id} gridCols={isAdmin ? 14 : 13}>
                           <RowItemTable colSpan={0.5} textAlign={'center'}>
                             {index + 1}
                           </RowItemTable>
@@ -552,6 +558,11 @@ const DeliveryReceipt = (props) => {
                           <RowItemTable colSpan={1} textAlign={'right'}>
                             {renderMoneyOrDash(e.grand_total)}
                           </RowItemTable>
+                          {isAdmin && (
+                            <RowItemTable colSpan={1} textAlign={'right'}>
+                              {renderMoneyOrDash(e?.gv)}
+                            </RowItemTable>
+                          )}
                           <RowItemTable colSpan={1} textAlign={'left'} className="flex items-center space-x-1">
                             {/* <div className="relative">
                                                                 <ModalImage
@@ -635,7 +646,7 @@ const DeliveryReceipt = (props) => {
         }
         showTotal={true}
         total={
-          <ContainerTotal className={'grid-cols-26'}>
+          <ContainerTotal className={isAdmin ? 'grid-cols-28' : 'grid-cols-26'}>
             <RowItemTable colSpan={5.5} textAlign={'end'} className="px-5">
               {/* {dataLang?.total_outside || "total_outside"} */}
             </RowItemTable>
@@ -646,6 +657,11 @@ const DeliveryReceipt = (props) => {
               {/* {formatMoney(data?.rTotal?.grand_total)} */}
               {renderMoneyOrDash(data?.rTotal?.grand_total)}
             </RowItemTable>
+            {isAdmin && (
+              <RowItemTable colSpan={1} textAlign={'end'} className="whitespace-nowrap">
+                {renderMoneyOrDash(data?.rTotal?.gv)}
+              </RowItemTable>
+            )}
             {/* <div className="flex flex-wrap justify-end col-span-1 gap-2 p-2 text-right">
                             <h3 className="font-normal 3xl:text-base 2xl:text-[12.5px] xl:text-[11px] text-[9px]"></h3>
                         </div> */}
