@@ -53,7 +53,7 @@ export const CogsDetailModal = ({ open, onClose, loading, data, dataSeting = DEF
       open={open}
       onCancel={onClose}
       footer={null}
-      width='86vw'
+      width={1100}
       centered
       maskClosable={false}
       title='Chi tiết giá vốn hàng bán (Kỳ này)'
