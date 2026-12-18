@@ -15,6 +15,7 @@ import formatNumberConfig from '@/utils/helpers/formatnumber';
 import vi from 'date-fns/locale/vi';
 import { TickCircle } from 'iconsax-react';
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { registerLocale } from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import ModalImage from 'react-modal-image';
@@ -25,6 +26,9 @@ const PopupDetail = props => {
   const [open, sOpen] = useState(false);
 
   const _ToggleModal = e => sOpen(e);
+
+  const { is_admin: role, permissions_current: auth } = useSelector((state) => state.auth);
+  const isAdmin = role == 1 || role === true || !!Number(auth?.deliveries?.is_view_cogs ?? auth?.deliveries?.view_cogs);
 
   const dataSeting = useSetingServer();
 
@@ -129,13 +133,14 @@ const PopupDetail = props => {
               </div>
             </div>
             <div className='pr-2 w-[100%] '>
-              <HeaderTablePopup gridCols={12}>
+              <HeaderTablePopup gridCols={isAdmin ? 13 : 12}>
                 <ColumnTablePopup colSpan={3}>{props.dataLang?.price_quote_item || 'price_quote_item'}</ColumnTablePopup>
                 <ColumnTablePopup>{'Kho - Vtk'}</ColumnTablePopup>
                 <ColumnTablePopup>{props.dataLang?.price_quote_from_unit || 'price_quote_from_unit'}</ColumnTablePopup>
                 <ColumnTablePopup>{props.dataLang?.price_quote_quantity || 'price_quote_quantity'}</ColumnTablePopup>
                 <ColumnTablePopup>{props.dataLang?.price_quote_unit_price || 'price_quote_unit_price'}</ColumnTablePopup>
                 <ColumnTablePopup>{props.dataLang?.price_quote_person || 'price_quote_person'}</ColumnTablePopup>
+                {isAdmin && <ColumnTablePopup>{'Giá vốn'}</ColumnTablePopup>}
                 <ColumnTablePopup>{props.dataLang?.price_quote_after_discount || 'price_quote_after_discount'}</ColumnTablePopup>
                 <ColumnTablePopup>{props.dataLang?.price_quote_tax || 'price_quote_tax'}</ColumnTablePopup>
                 <ColumnTablePopup>{props.dataLang?.price_quote_into_money || 'price_quote_into_money'}</ColumnTablePopup>
@@ -147,7 +152,7 @@ const PopupDetail = props => {
                 <Customscrollbar className='min-h-[90px] max-h-[170px] 2xl:max-h-[250px]'>
                   <div className='divide-y divide-slate-200 min:h-[170px]  max:h-[170px]'>
                     {data?.items?.map(e => (
-                      <div className='grid items-center grid-cols-12 3xl:py-1.5 py-0.5 px-2 hover:bg-slate-100/40' key={e.id?.toString()}>
+                      <div className={`grid items-center ${isAdmin ? 'grid-cols-13' : 'grid-cols-12'} 3xl:py-1.5 py-0.5 px-2 hover:bg-slate-100/40`} key={e.id?.toString()}>
                         <h6 className='text-[13px] py-1 col-span-3 text-left'>
                           <div className='flex items-center gap-2'>
                             <div>
@@ -220,6 +225,7 @@ const PopupDetail = props => {
                         <h6 className='text-[13px] font-medium py-1 col-span-1 text-center'>{formatNumber(e?.quantity)}</h6>
                         <h6 className='text-[13px] font-medium py-1 col-span-1 text-right'>{formatMoney(e?.price)}</h6>
                         <h6 className='text-[13px] font-medium py-1 col-span-1 text-center'>{e?.discount_percent_item + '%'}</h6>
+                        {isAdmin && <h6 className='text-[13px] font-medium py-1 col-span-1 text-right'>{formatMoney(e?.gv)}</h6>}
                         <h6 className='text-[13px] font-medium py-1 col-span-1 text-right'>{formatMoney(e?.price_after_discount)}</h6>
                         <h6 className='text-[13px] font-medium py-1 col-span-1 text-center'>{formatNumber(e?.tax_rate_item) + '%'}</h6>
                         <h6 className='text-[13px] font-medium py-1 col-span-1 pr-2 text-right'>{formatMoney(e?.total_amount)}</h6>
