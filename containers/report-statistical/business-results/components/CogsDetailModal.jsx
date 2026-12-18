@@ -9,7 +9,7 @@ import { DEFAULT_NUMBER_SETTINGS } from '../constants.js';
 export const CogsDetailModal = ({ open, onClose, loading, data, dataSeting = DEFAULT_NUMBER_SETTINGS }) => {
   const [expandedRows, setExpandedRows] = useState({});
 
-  const toggleRow = key => {
+  const toggleRow = key => { 
     setExpandedRows(prev => ({
       ...prev,
       [key]: !prev[key],
