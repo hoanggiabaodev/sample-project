@@ -138,22 +138,11 @@ const ImportGoods = props => {
     setSearchTerm('');
   }, [selectedBranches]);
 
-  // Xử lý kho khi warehouseData hoặc selectedBranches thay đổi
+  // Không chọn mặc định kho khi warehouseData hoặc selectedBranches thay đổi
   useEffect(() => {
-    if (warehouseData?.rResult && warehouseData.rResult.length > 0) {
-      // Có dữ liệu: chọn kho đầu tiên
-      const firstWarehouse = warehouseData.rResult[0];
-      setSelectedWarehouse({
-        value: firstWarehouse.id,
-        label: firstWarehouse.name,
-      });
-      setIsInitialized(true);
-    } else {
-      // Không có dữ liệu: để trống
-      setSelectedWarehouse(null);
-      setIsInitialized(false);
-    }
-  }, [warehouseData?.rResult, selectedBranches]);
+    setSelectedWarehouse(null);
+    setIsInitialized(true);
+  }, [selectedBranches]);
 
   const handleWarehouseChange = value => {
     const selected = warehouseData?.rResult?.find(w => w.id === value);

@@ -180,9 +180,12 @@ const SyntheticFund = () => {
             const value = Number(row?.closing_total);
             return value > 0 ? formatNumber(value) : '-';
           },
-          footer: rTotal => {
-            const value = Number(rTotal?.closing_total || 0);
-            return value > 0 ? formatNumber(value) : '0';
+          footer: () => {
+            const totalReceipt = (syntheticFundData?.data || []).reduce((sum, row) => {
+              const val = Number(row?.closing_total || 0);
+              return val > 0 ? sum + val : sum;
+            }, 0);
+            return totalReceipt > 0 ? formatNumber(totalReceipt) : '0';
           },
         },
         {

@@ -37,6 +37,7 @@ const IncomeExpenses = () => {
   const statusExprired = useStatusExprired();
   const auth = useSelector(state => state.auth);
   const canViewFundReport =
+    Boolean(Number(auth?.is_admin)) ||
     !auth?.permissions_current || // trường hợp không cấu hình quyền chi tiết
     !!Number(auth?.permissions_current?.diary_of_revenue_and_expenditure?.is_view);
   const currentPage = Number(router.query.page) || 1;
