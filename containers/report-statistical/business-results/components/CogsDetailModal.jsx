@@ -247,16 +247,16 @@ export const CogsDetailModal = ({ open, onClose, loading, data, dataSeting = DEF
                 )}
               </tbody>
               {rawItems.length > 0 && (
-                <tfoot>
+                <tfoot className='sticky bottom-0 z-10 bg-[#F2F4F7]'>
                   <tr className='bg-[#F2F4F7] font-semibold'>
-                    <td colSpan={4} className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-left'>
+                    <td colSpan={4} className='border-t border-r border-b border-[#D9DFE7] bg-[#F2F4F7] px-3 py-2.5 text-left'>
                       Tổng cộng giá vốn hàng bán (Mã số 11 - TK 632)
                     </td>
-                    <td className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-right'>
+                    <td className='border-t border-r border-b border-[#D9DFE7] bg-[#F2F4F7] px-3 py-2.5 text-right'>
                       {totalQty !== undefined ? formatNumber(totalQty) : '-'}
                     </td>
-                    <td className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-right'>-</td>
-                    <td className='border-r border-b border-[#D9DFE7] px-3 py-2.5 text-right'>
+                    <td className='border-t border-r border-b border-[#D9DFE7] bg-[#F2F4F7] px-3 py-2.5 text-right'>-</td>
+                    <td className='border-t border-r border-b border-[#D9DFE7] bg-[#F2F4F7] px-3 py-2.5 text-right'>
                       {totalAmount !== undefined ? formatMoney(totalAmount) : '-'}
                     </td>
                   </tr>
