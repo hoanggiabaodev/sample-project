@@ -5,120 +5,32 @@ import {
     DocumentText,
     Gift,
     InfoCircle,
-    Setting2,
     ShoppingCart,
+    TickCircle,
     TruckFast,
 } from 'iconsax-react';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import apiCustomer from '@/Api/apiCustomer/apiCustomer';
 import SearchComponent from '@/components/UI/filterComponents/searchComponent';
 import SelectComponent from '@/components/UI/filterComponents/selectComponent';
 import configSelectFillter from '@/configs/configSelectFillter';
+import useToast from '@/hooks/useToast';
 
-const TABS = [
-    { name: 'Tất cả', count: 12 },
-    { name: 'Đơn hàng', count: 5 },
-    { name: 'Giao hàng', count: 3 },
-    { name: 'Sản phẩm', count: 2 },
-    { name: 'Khuyến mãi', count: 1 },
-    { name: 'Hệ thống', count: 1 },
-];
-
-const NOTIFICATIONS = [
-    {
-        id: 1,
-        type: 'delivery',
-        category: 'Giao hàng',
-        title: 'Đơn hàng DH250916001 đã giao thành công',
-        description: 'Đơn hàng của bạn đã được giao thành công vào ngày 17/09/2026.',
-        time: '2 phút trước',
-        read: false,
-        orderCode: 'DH250916001',
-        orderDate: '16/09/2026',
-        deliveryDate: '17/09/2026',
-        carrier: 'Giao Hàng Nhanh',
-        trackingCode: 'GHN12345678',
-    },
-    {
-        id: 2,
-        type: 'order',
-        category: 'Đơn hàng',
-        title: 'Đơn hàng DH250915030 đang vận chuyển',
-        description: 'Đơn hàng đang được giao bởi Viettel Post. Dự kiến giao ngày 16/09/2026.',
-        time: '1 giờ trước',
-        read: false,
-        orderCode: 'DH250915030',
-        orderDate: '15/09/2026',
-        deliveryDate: '16/09/2026',
-        carrier: 'Viettel Post',
-        trackingCode: 'VT12378945',
-    },
-    {
-        id: 3,
-        type: 'promotion',
-        category: 'Khuyến mãi',
-        title: 'Khuyến mãi tháng 9 - Giảm 10% lọc gió',
-        description: 'Áp dụng cho tất cả đơn hàng đặt trong tháng 9/2026.',
-        time: '3 giờ trước',
-        read: false,
-    },
-    {
-        id: 4,
-        type: 'product',
-        category: 'Sản phẩm',
-        title: 'Sản phẩm Lọc dầu VHA3030 sắp hết hàng',
-        description: 'Số lượng còn lại: 20 sản phẩm. Vui lòng đặt hàng sớm.',
-        time: '5 giờ trước',
-        read: false,
-    },
-    {
-        id: 5,
-        type: 'order',
-        category: 'Đơn hàng',
-        title: 'Đơn hàng DH250914022 đã giao thành công',
-        description: 'Đơn hàng của bạn đã được giao thành công vào ngày 15/09/2026.',
-        time: '1 ngày trước',
-        read: true,
-        orderCode: 'DH250914022',
-        orderDate: '14/09/2026',
-        deliveryDate: '15/09/2026',
-        carrier: 'Giao Hàng Nhanh',
-        trackingCode: 'GHN98765432',
-    },
-    {
-        id: 6,
-        type: 'warning',
-        category: 'Hệ thống',
-        title: 'Công nợ sắp đến hạn thanh toán',
-        description: 'Khoản công nợ 12,500,000 đ sẽ đến hạn vào ngày 20/09/2026.',
-        time: '1 ngày trước',
-        read: true,
-    },
-    {
-        id: 7,
-        type: 'system',
-        category: 'Hệ thống',
-        title: 'Cập nhật chính sách giao hàng',
-        description: 'Từ ngày 01/10/2026 áp dụng chính sách giao hàng mới.',
-        time: '2 ngày trước',
-        read: true,
-    },
-    {
-        id: 8,
-        type: 'gift',
-        category: 'Khuyến mãi',
-        title: 'Chúc mừng sinh nhật thành viên',
-        description: 'Việt Hưng Auto gửi lời chúc sinh nhật đến Quý khách hàng trong tháng 9!',
-        time: '3 ngày trước',
-        read: true,
-    },
+const DEFAULT_TABS = [
+    { key: 'all', name: 'Tất cả', count: 0 },
+    { key: 'order', name: 'Đơn hàng', count: 0 },
+    { key: 'delivery', name: 'Giao hàng', count: 0 },
+    { key: 'payment', name: 'Thanh toán', count: 0 },
+    { key: 'product', name: 'Sản phẩm', count: 0 },
+    { key: 'system', name: 'Hệ thống', count: 0 },
 ];
 
 const STATUS_OPTIONS = [
-    { value: 'Tất cả trạng thái', label: 'Tất cả trạng thái' },
-    { value: 'Chưa đọc', label: 'Chưa đọc' },
-    { value: 'Đã đọc', label: 'Đã đọc' },
+    { value: 'all', label: 'Tất cả trạng thái' },
+    { value: 'unread', label: 'Chưa đọc' },
+    { value: 'read', label: 'Đã đọc' },
 ];
 
 const selectStyles = {
@@ -131,36 +43,126 @@ const selectStyles = {
 };
 
 const NotificationCenter = () => {
-    const [activeTab, setActiveTab] = useState('Tất cả');
+    const showToast = useToast();
+    const [activeTab, setActiveTab] = useState('all');
     const [keyword, setKeyword] = useState('');
-    const [statusFilter, setStatusFilter] = useState('Tất cả trạng thái');
-    const [selectedId, setSelectedId] = useState(1);
+    const [debouncedKeyword, setDebouncedKeyword] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [tabs, setTabs] = useState(DEFAULT_TABS);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [notifications, setNotifications] = useState([]);
+    const [loadingList, setLoadingList] = useState(false);
 
-    const filteredNotifications = useMemo(() => {
-        const search = keyword.trim().toLowerCase();
+    const [selectedId, setSelectedId] = useState(null);
+    const [detail, setDetail] = useState(null);
+    const [loadingDetail, setLoadingDetail] = useState(false);
+    const [markingAll, setMarkingAll] = useState(false);
 
-        return NOTIFICATIONS.filter(item => {
-            const matchTab = activeTab === 'Tất cả' || item.category === activeTab;
+    useEffect(() => {
+        const timer = setTimeout(() => setDebouncedKeyword(keyword.trim()), 350);
+        return () => clearTimeout(timer);
+    }, [keyword]);
 
-            const matchSearch = !search || `${item.title} ${item.description}`.toLowerCase().includes(search);
+    const fetchNotifications = useCallback(async () => {
+        setLoadingList(true);
+        try {
+            const res = await apiCustomer.apiClientNotifications({
+                category: activeTab,
+                status: statusFilter,
+                search: debouncedKeyword || undefined,
+                page: 1,
+                limit: 20,
+            });
+            const list = Array.isArray(res?.data) ? res.data : [];
+            setNotifications(list);
+            if (typeof res?.unread_count === 'number') {
+                setUnreadCount(res.unread_count);
+            }
+            if (Array.isArray(res?.tabs) && res.tabs.length > 0) {
+                setTabs(
+                    res.tabs.map(t => ({
+                        key: t.key || t.category || t.id || 'all',
+                        name: t.label || t.name || '',
+                        count: Number(t.count) || 0,
+                    }))
+                );
+            }
+            if (list.length > 0 && !selectedId) {
+                setSelectedId(list[0].id);
+            } else if (list.length === 0) {
+                setSelectedId(null);
+                setDetail(null);
+            }
+        } catch (error) {
+            showToast('error', error?.response?.data?.message || 'Không tải được danh sách thông báo');
+        } finally {
+            setLoadingList(false);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeTab, statusFilter, debouncedKeyword]);
 
-            const matchStatus =
-                statusFilter === 'Tất cả trạng thái' ||
-                (statusFilter === 'Chưa đọc' && !item.read) ||
-                (statusFilter === 'Đã đọc' && item.read);
+    useEffect(() => {
+        fetchNotifications();
+    }, [fetchNotifications]);
 
-            return matchTab && matchSearch && matchStatus;
-        });
-    }, [activeTab, keyword, statusFilter]);
+    const fetchDetail = useCallback(async id => {
+        if (!id) {
+            setDetail(null);
+            return;
+        }
+        setLoadingDetail(true);
+        try {
+            const res = await apiCustomer.apiClientNotificationDetail(id, { auto_read: 1 });
+            const d = res?.data || null;
+            setDetail(d);
 
-    const selectedNotification =
-        filteredNotifications.find(item => item.id === selectedId) ||
-        filteredNotifications[0] ||
-        null;
+            // Cập nhật trạng thái đã đọc ở danh sách & badge local
+            setNotifications(prev =>
+                prev.map(item => {
+                    if (item.id === id && !Number(item.is_read)) {
+                        setUnreadCount(c => Math.max(0, c - 1));
+                        return { ...item, is_read: 1, status_label: 'Đã đọc' };
+                    }
+                    return item;
+                })
+            );
+        } catch (error) {
+            setDetail(null);
+        } finally {
+            setLoadingDetail(false);
+        }
+    }, []);
 
-    const handleSelectNotification = id => {
-        setSelectedId(id);
+    useEffect(() => {
+        if (selectedId) {
+            fetchDetail(selectedId);
+        }
+    }, [selectedId, fetchDetail]);
+
+    const handleMarkAllRead = async () => {
+        setMarkingAll(true);
+        try {
+            const res = await apiCustomer.apiClientMarkAllNotificationsRead(
+                activeTab !== 'all' ? { category: activeTab } : {}
+            );
+            if (res?.isSuccess !== false) {
+                showToast('success', res?.message || 'Đã đánh dấu tất cả đã đọc');
+                fetchNotifications();
+                if (detail) {
+                    setDetail(prev => (prev ? { ...prev, is_read: 1, status_label: 'Đã đọc' } : prev));
+                }
+            } else {
+                showToast('error', res?.message || 'Thao tác thất bại');
+            }
+        } catch (error) {
+            showToast('error', error?.response?.data?.message || 'Có lỗi xảy ra');
+        } finally {
+            setMarkingAll(false);
+        }
     };
+
+    const selectedSummary = notifications.find(item => item.id === selectedId) || null;
+    const selectedStatusOption = STATUS_OPTIONS.find(o => o.value === statusFilter) || STATUS_OPTIONS[0];
 
     return (
         <div className="p-3">
@@ -168,15 +170,40 @@ const NotificationCenter = () => {
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h1 className="text-[27px] font-bold leading-tight text-[#102A56]">Thông báo</h1>
-
-                    <p className="mt-1 text-[14px] text-[#6D82A0]">Cập nhật tin tức, trạng thái đơn hàng và các thông báo quan trọng từ Việt Hưng Auto.</p>
+                    <p className="mt-1 text-[14px] text-[#6D82A0]">
+                        Cập nhật tin tức, trạng thái đơn hàng và các thông báo quan trọng từ Việt Hưng Auto.
+                    </p>
                 </div>
+
+                {unreadCount > 0 && (
+                    <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        disabled={markingAll}
+                        className="flex h-9 items-center gap-2 rounded-md border border-[#D6E1EC] bg-white px-4 text-[13px] font-medium text-[#0875F5] hover:bg-[#F4F9FF] disabled:opacity-60"
+                    >
+                        <TickCircle size={16} />
+                        {markingAll ? 'Đang xử lý...' : 'Đánh dấu tất cả đã đọc'}
+                    </button>
+                )}
             </div>
 
             {/* TABS */}
             <div className="mt-4 flex max-w-full overflow-x-auto">
-                {TABS.map(tab => (
-                    <button key={tab.name} type="button" onClick={() => setActiveTab(tab.name)} className={`h-10 min-w-[125px] border border-[#E8EEF4] px-5 text-[12px] font-medium transition ${activeTab === tab.name ? 'border-[#0875F5] bg-[#0875F5] text-white' : 'bg-white text-[#536F8E] hover:bg-[#F7FAFD]'}`}>
+                {tabs.map(tab => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => {
+                            setActiveTab(tab.key);
+                            setSelectedId(null);
+                        }}
+                        className={`h-10 min-w-[125px] border border-[#E8EEF4] px-5 text-[12px] font-medium transition ${
+                            activeTab === tab.key
+                                ? 'border-[#0875F5] bg-[#0875F5] text-white'
+                                : 'bg-white text-[#536F8E] hover:bg-[#F7FAFD]'
+                        }`}
+                    >
                         {tab.name} ({tab.count})
                     </button>
                 ))}
@@ -188,29 +215,65 @@ const NotificationCenter = () => {
                 <section className="flex min-h-[600px] min-w-0 flex-col rounded-[10px] border border-[#E3EAF2] bg-white p-3">
                     {/* FILTER */}
                     <div className="flex shrink-0 items-center gap-2">
-                        <SearchComponent placeholder="Tìm trong thông báo ..." value={keyword} onChange={event => setKeyword(event.target.value)} classInput="!text-[14px]" openWidth={420} />
-                        <SelectComponent options={STATUS_OPTIONS} value={{ value: statusFilter, label: statusFilter }} onChange={selected => setStatusFilter(selected?.value || 'Tất cả trạng thái')} placeholder="Trạng thái" isClearable={false} className="!min-w-[180px]" styles={selectStyles} />
+                        <SearchComponent
+                            placeholder="Tìm trong thông báo ..."
+                            value={keyword}
+                            onChange={event => setKeyword(event.target.value)}
+                            classInput="!text-[14px]"
+                            openWidth={420}
+                        />
+                        <SelectComponent
+                            options={STATUS_OPTIONS}
+                            value={selectedStatusOption}
+                            onChange={selected => setStatusFilter(selected?.value || 'all')}
+                            placeholder="Trạng thái"
+                            isClearable={false}
+                            className="!min-w-[180px]"
+                            styles={selectStyles}
+                        />
                     </div>
 
                     {/* LIST */}
                     <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-                        {filteredNotifications.length > 0 ? (
+                        {loadingList ? (
+                            <div className="flex min-h-[400px] items-center justify-center text-[13px] text-[#8193A7]">
+                                Đang tải thông báo...
+                            </div>
+                        ) : notifications.length > 0 ? (
                             <div className="space-y-1">
-                                {filteredNotifications.map(item => {
-                                    const active = selectedNotification?.id === item.id;
-
-                                    return <NotificationItem key={item.id} item={item} active={active} onClick={() => handleSelectNotification(item.id)} />;
-                                })}
+                                {notifications.map(item => (
+                                    <NotificationItem
+                                        key={item.id}
+                                        item={item}
+                                        active={selectedId === item.id}
+                                        onClick={() => setSelectedId(item.id)}
+                                    />
+                                ))}
                             </div>
                         ) : (
-                            <div className="flex min-h-[400px] items-center justify-center text-[13px] text-[#8193A7]">Không có thông báo phù hợp</div>
+                            <div className="flex min-h-[400px] items-center justify-center text-[13px] text-[#8193A7]">
+                                Không có thông báo phù hợp
+                            </div>
                         )}
                     </div>
                 </section>
 
                 {/* RIGHT */}
                 <section className="min-h-[600px] min-w-0 rounded-[10px] border border-[#E3EAF2] bg-white p-5">
-                    {selectedNotification ? <NotificationDetail notification={selectedNotification} /> : <div className="flex h-full items-center justify-center text-[13px] text-[#8193A7]">Chọn một thông báo để xem chi tiết</div>}
+                    {loadingDetail ? (
+                        <div className="flex h-full items-center justify-center text-[13px] text-[#8193A7]">
+                            Đang tải chi tiết...
+                        </div>
+                    ) : selectedSummary || detail ? (
+                        <NotificationDetail
+                            summary={selectedSummary}
+                            detail={detail}
+                        />
+                    ) : (
+                        <div className="flex h-full items-center justify-center text-[13px] text-[#8193A7]">
+                            Chọn một thông báo để xem chi tiết
+                        </div>
+                    )}
                 </section>
             </div>
         </div>
@@ -218,31 +281,46 @@ const NotificationCenter = () => {
 };
 
 const NotificationItem = ({ item, active, onClick }) => {
-    const config = getNotificationConfig(item.type);
+    const config = getNotificationConfig(item?.category || item?.event_type);
+    const isRead = Number(item?.is_read) === 1;
 
     return (
-        <button type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-[8px] border px-3 py-3 text-left transition ${active ? 'border-[#8EC5FF] bg-[#F0F7FF]' : 'border-transparent bg-white hover:bg-[#F8FBFE]'}`}>
+        <button
+            type="button"
+            onClick={onClick}
+            className={`flex w-full items-center gap-3 rounded-[8px] border px-3 py-3 text-left transition ${
+                active ? 'border-[#8EC5FF] bg-[#F0F7FF]' : 'border-transparent bg-white hover:bg-[#F8FBFE]'
+            }`}
+        >
             <div className={`flex size-10 shrink-0 items-center justify-center rounded-full ${config.wrapper}`}>
                 {config.icon}
             </div>
 
             <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold text-[#203D66]">{item.title}</p>
-
-                <p className="mt-1 truncate text-[12px] text-[#758AA2]">{item.description}</p>
+                <p className={`truncate text-[14px] ${isRead ? 'font-medium' : 'font-semibold'} text-[#203D66]`}>
+                    {item?.title}
+                </p>
+                <p className="mt-1 truncate text-[12px] text-[#758AA2]">
+                    {item?.summary || item?.description || ''}
+                </p>
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-                <span className="text-[12px] text-[#71869D]">{item.time}</span>
-
-                {!item.read && <span className="size-2 rounded-full bg-[#0875F5]" />}
+                <span className="whitespace-nowrap text-[12px] text-[#71869D]">
+                    {item?.time_ago || item?.created_at_formatted || ''}
+                </span>
+                {!isRead && <span className="size-2 rounded-full bg-[#0875F5]" />}
             </div>
         </button>
     );
 };
 
-const NotificationDetail = ({ notification }) => {
-    const config = getNotificationConfig(notification.type);
+const NotificationDetail = ({ summary, detail }) => {
+    const data = detail || summary || {};
+    const config = getNotificationConfig(data?.category || data?.event_type);
+    const isRead = Number(data?.is_read ?? summary?.is_read) === 1;
+    const infoRows = Array.isArray(detail?.info_rows) ? detail.info_rows : [];
+    const actions = Array.isArray(detail?.actions) ? detail.actions : [];
 
     return (
         <div className="flex h-full flex-col">
@@ -254,58 +332,63 @@ const NotificationDetail = ({ notification }) => {
 
                 <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
-                        <h2 className="text-[16px] font-semibold text-[#102A56]">{notification.title}</h2>
-
-                        <span className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-medium ${notification.read ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-[#EAF4FF] text-[#0875F5]'}`}>{notification.read ? 'Đã đọc' : 'Chưa đọc'}</span>
+                        <h2 className="text-[16px] font-semibold text-[#102A56]">{data?.title}</h2>
+                        <span
+                            className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-medium ${
+                                isRead ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-[#EAF4FF] text-[#0875F5]'
+                            }`}
+                        >
+                            {data?.status_label || (isRead ? 'Đã đọc' : 'Chưa đọc')}
+                        </span>
                     </div>
-
-                    <p className="mt-1 text-[12px] text-[#758AA2]">{notification.time}</p>
+                    <p className="mt-1 text-[12px] text-[#758AA2]">
+                        {data?.created_at_formatted || data?.time_ago || ''}
+                    </p>
                 </div>
             </div>
 
             {/* CONTENT */}
             <div className="mt-6 text-[14px] leading-6 text-[#405F80]">
-                <p>Xin chào Quý khách,</p>
+                <p>{detail?.greeting || 'Xin chào Quý khách,'}</p>
 
-                <p className="mt-3">{notification.description}</p>
+                <p className="mt-3">{detail?.content || summary?.summary || ''}</p>
 
-                {notification.orderCode && (
+                {infoRows.length > 0 && (
                     <div className="mt-4 rounded-[8px] bg-[#F4F8FC] p-4">
-                        <InfoRow label="Mã đơn hàng" value={notification.orderCode} />
-                        <InfoRow label="Ngày đặt hàng" value={notification.orderDate} />
-                        <InfoRow label="Ngày giao hàng" value={notification.deliveryDate} />
-                        <InfoRow label="Đơn vị vận chuyển" value={notification.carrier} />
-                        <InfoRow label="Mã vận đơn" value={notification.trackingCode} />
+                        {infoRows.map((row, idx) => (
+                            <InfoRow key={idx} label={row.label} value={row.value} />
+                        ))}
                     </div>
                 )}
 
-                <p className="mt-4">Cảm ơn Quý khách đã tin tưởng và đồng hành cùng Việt Hưng Auto!</p>
+                {detail?.footer_note && <p className="mt-4">{detail.footer_note}</p>}
 
-                <p className="mt-3">
-                    Trân trọng,
-                    <br />
-                    Việt Hưng Auto
-                </p>
+                {detail?.signature && (
+                    <p className="mt-3 whitespace-pre-line">{detail.signature}</p>
+                )}
             </div>
 
             {/* ACTIONS */}
-            <div className="mt-auto border-t border-[#E6EDF4] pt-4">
-                {notification.orderCode ? (
-                    <div className="grid grid-cols-2 gap-3">
-                        <button type="button" className="flex h-10 items-center justify-center gap-2 rounded-md border border-[#0875F5] bg-white text-[12px] font-medium text-[#0875F5] hover:bg-[#F4F9FF]">
-                            <ShoppingCart size={16} />
-                            Xem chi tiết đơn hàng
-                        </button>
-
-                        <button type="button" className="flex h-10 items-center justify-center gap-2 rounded-md bg-[#0875F5] text-[12px] font-medium text-white hover:bg-[#0069DF]">
-                            <Box size={16} />
-                            Mua lại sản phẩm
-                        </button>
+            {actions.length > 0 && (
+                <div className="mt-auto border-t border-[#E6EDF4] pt-4">
+                    <div className={`grid gap-3 ${actions.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                        {actions.map((action, idx) => (
+                            <button
+                                key={idx}
+                                type="button"
+                                className={`flex h-10 items-center justify-center gap-2 rounded-md text-[12px] font-medium ${
+                                    idx === 0 && actions.length > 1
+                                        ? 'border border-[#0875F5] bg-white text-[#0875F5] hover:bg-[#F4F9FF]'
+                                        : 'bg-[#0875F5] text-white hover:bg-[#0069DF]'
+                                }`}
+                            >
+                                {idx === 0 ? <ShoppingCart size={16} /> : <Box size={16} />}
+                                {action?.label || action?.name || action}
+                            </button>
+                        ))}
                     </div>
-                ) : (
-                    <button type="button" className="flex h-10 w-full items-center justify-center rounded-md bg-[#0875F5] text-[12px] font-medium text-white hover:bg-[#0069DF]">Đã hiểu</button>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 };
@@ -336,7 +419,7 @@ const getNotificationConfig = type => {
         };
     }
 
-    if (type === 'promotion') {
+    if (type === 'payment') {
         return {
             wrapper: 'bg-[#FFF0EA] text-[#FF6B35]',
             icon: <DiscountShape size={19} />,

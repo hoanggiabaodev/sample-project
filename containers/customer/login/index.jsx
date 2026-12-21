@@ -289,7 +289,9 @@ const CustomerLogin = () => {
     if (session) {
       router.replace('/customer/dashboard');
     }
-  }, [router, setValue]);
+    // Chỉ kiểm tra session 1 lần khi mount, tránh gọi router.replace trùng khi onSubmit vừa set cookie
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setValue]);
 
   const onSubmit = async data => {
     try {
@@ -327,25 +329,20 @@ const CustomerLogin = () => {
         avatar: client.image || '',
       };
 
-      Cookies.set('customerTokenFMRP', token, {
+      const customerCookieOptions = {
         expires: rememberMe ? 30 : 7,
         path: '/',
         sameSite: 'lax',
-      });
+        secure: process.env.NODE_ENV === 'production',
+      };
+
+      Cookies.set('customerTokenFMRP', token, customerCookieOptions);
 
       if (body.database_app) {
-        Cookies.set('customerApiKeyFMRP', body.database_app, {
-          expires: rememberMe ? 30 : 7,
-          path: '/',
-          sameSite: 'lax',
-        });
+        Cookies.set('customerApiKeyFMRP', body.database_app, customerCookieOptions);
       }
 
-      Cookies.set('customerFMRP', token, {
-        expires: rememberMe ? 30 : 7,
-        path: '/',
-        sameSite: 'lax',
-      });
+      Cookies.set('customerFMRP', token, customerCookieOptions);
 
       localStorage.setItem(
         'customer_profile_fmrp',

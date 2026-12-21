@@ -15,6 +15,16 @@ const apiStages = {
     return response.data;
   },
 
+  async apiLookupAllStages(params = {}) {
+    const response = await axiosCustom('GET', `/api_web/stages/lookup`, {
+      params: {
+        limit: 1000,
+        ...params,
+      },
+    });
+    return response.data;
+  },
+
   /**
    * Fetch stages lookup by multiple types
    * @param {Array<number|string>} typeProducts - Array of type_product values

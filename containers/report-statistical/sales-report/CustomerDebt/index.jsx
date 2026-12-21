@@ -125,6 +125,7 @@ const CustomerDebt = props => {
               icon={<FaUsers color='#9295A4' className='size-4' />}
               options={dataClient || []}
               value={selectedCustomer}
+              filterOption={() => true}
             />
           </div>
           <div className='flex gap-3 items-center'>

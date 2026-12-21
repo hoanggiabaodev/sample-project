@@ -769,6 +769,7 @@ const PriceQuoteForm = (props) => {
                                     </label>
                                     <SelectComponent
                                         options={dataCustomer}
+                                        filterOption={() => true}
                                         onChange={_HandleChangeInput.bind(this, "customer")}
                                         value={idCustomer}
                                         placeholder={dataLang?.select_customer || "select_customer"}

@@ -272,8 +272,12 @@ const SalesOrderForm = props => {
       setCustomer({ label: rResult?.client_name, value: rResult?.client_id });
       setSelectedCustomer(rResult?.client_id);
 
-      if (rResult?.price_list_id) {
+      if (rResult?.price_list_id && rResult.price_list_id !== '0' && rResult.price_list_id !== 0) {
         initialPriceListIdRef.current = rResult?.price_list_id;
+      } else {
+        initialPriceListIdRef.current = null;
+        setSelectedValidPriceList(null);
+        setValidPriceList(null);
       }
 
       setStartDate(moment(rResult?.date).toDate());
@@ -295,6 +299,8 @@ const SalesOrderForm = props => {
   // fetch items
   const handleFetchingItemsAll = async () => {
     let form = new FormData();
+    form.append('type_products', 'products');
+    form.append('type', 'product');
 
     if (selectedBranch != null) {
       [+selectedBranch].forEach((e, index) => form.append(`branch_id[${index}]`, e));
@@ -315,6 +321,8 @@ const SalesOrderForm = props => {
 
   const handleFetchingItem = async () => {
     let form = new FormData();
+    form.append('type_products', 'products');
+    form.append('type', 'product');
     if (selectedBranch != null) {
       [+selectedBranch].forEach((e, index) => form.append(`branch_id[${index}]`, e));
     }
@@ -1093,6 +1101,8 @@ const SalesOrderForm = props => {
       });
     }
 
+    form.append('type_products', 'products');
+    form.append('type', 'product');
     form.append('term', inputValue);
 
     if (typeOrder === '1' && quote && +quote.value) {
@@ -1388,6 +1398,7 @@ const SalesOrderForm = props => {
             placeholderText='Chọn khách hàng'
             options={!!flagStateChange ? [] : dataCustomer}
             value={selectedCustomer ?? customer?.value}
+            filterOption={() => true}
             onChange={value => setSelectedCustomer(value)}
             isError={errCustomer}
             errMess={dataLang?.sales_product_err_customer || 'sales_product_err_customer'}
@@ -1405,7 +1416,11 @@ const SalesOrderForm = props => {
             title='Bảng giá, chiết khấu'
             placeholderText='Chọn bảng giá, chiết khấu'
             options={dataValidPriceLists}
-            value={selectedValidPriceList ?? validPriceList?.value}
+            value={
+              selectedValidPriceList && selectedValidPriceList !== '0' && selectedValidPriceList !== 0
+                ? selectedValidPriceList
+                : validPriceList?.value ?? null
+            }
             onChange={value => handleOnChangeInput('validPriceList', value)}
             isError={errValidPriceList}
             errMess={'Vui lòng chọn bảng giá, chiết khấu'}

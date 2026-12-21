@@ -188,8 +188,17 @@ export const getNavbarDataByPath = (path, auth) => {
   }
 
   // Báo cáo tài chính
-  if (path.startsWith('/report-statistical/business-results') || path.startsWith('/report-statistical/balance-sheet')) {
+  if (
+    path.startsWith('/report-statistical/business-results') ||
+    path.startsWith('/report-statistical/balance-sheet') ||
+    path.startsWith('/report-statistical/trial-balance')
+  ) {
     return [
+      {
+        name: 'Bảng cân đối tài khoản',
+        path: '/report-statistical/trial-balance',
+        disabled: false,
+      },
       {
         name: 'Báo cáo kết quả hoạt động kinh doanh',
         path: '/report-statistical/business-results',
@@ -252,9 +261,9 @@ export const findFirstAccessiblePageFromNavbar = (targetPath, auth) => {
     }
     return targetPath; // Trả về path hiện tại nếu không tìm thấy navbar data
   }
-  
+
   const navbarData = getNavbarDataByPath(targetPath, auth);
-  
+
   if (!navbarData || navbarData.length === 0) {
     return null;
   }

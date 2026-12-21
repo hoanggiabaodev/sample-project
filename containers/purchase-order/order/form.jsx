@@ -73,6 +73,7 @@ const OrderForm = props => {
   const [optionType, sOptionType] = useState('0');
   const [dataItems, sDataItems] = useState([]);
   const [startDate, sStartDate] = useState(new Date());
+  const [paymentDueDate, sPaymentDueDate] = useState(null);
   const [code, sCode] = useState('');
   const [note, sNote] = useState('');
   const [tax, sTax] = useState();
@@ -210,6 +211,8 @@ const OrderForm = props => {
       });
 
       sStartDate(rResult?.date || !rResult?.date == '0000-00-00' ? moment(rResult?.date).toDate() : null);
+      const rawDueDate = rResult?.payment_date;
+      sPaymentDueDate(rawDueDate && rawDueDate !== '0000-00-00' ? moment(rawDueDate).toDate() : null);
 
       sOptionType(rResult?.order_type);
 
@@ -881,6 +884,9 @@ const OrderForm = props => {
     let formData = new FormData();
     formData.append('code', code);
     formData.append('date', formatMoment(startDate, FORMAT_MOMENT.DATE_TIME_LONG));
+    if (paymentDueDate) {
+      formData.append('payment_date', formatMoment(paymentDueDate, FORMAT_MOMENT.DATE_SLASH_LONG));
+    }
     formData.append('suppliers_id', idSupplier.value);
     formData.append('order_type ', optionType);
     formData.append('branch_id', idBranch.value);
@@ -910,6 +916,7 @@ const OrderForm = props => {
         isShow('success', dataLang[message] || message);
         sCode('');
         sStartDate(new Date());
+        sPaymentDueDate(null);
         sIdStaff(null);
         sIdSupplier(null);
         sIdBranch(null);
@@ -1302,6 +1309,18 @@ const OrderForm = props => {
                     sStartDate(date);
                     handleTimeChange(date);
                   }}
+                />
+
+                {/* Hạn thanh toán */}
+                <DocumentDate
+                  dataLang={dataLang}
+                  label='Hạn thanh toán'
+                  isRequired={false}
+                  placeholderText='Chọn hạn thanh toán'
+                  showTime={false}
+                  dateFormat='dd/MM/yyyy'
+                  value={paymentDueDate}
+                  onChange={date => sPaymentDueDate(date)}
                 />
 
                 {/* Nhà cung cấp */}

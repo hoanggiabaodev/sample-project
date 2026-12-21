@@ -173,6 +173,7 @@ const DiscountForm = (props) => {
   const clientOptions = (clientList || []).map((item) => ({
     value: item?.value,
     label: item?.label,
+    code: item?.code || '',
   }))
   const itemsVariantOptions = (itemsVariant?.result || []).map(s => ({
     value: s.id,

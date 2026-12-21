@@ -494,6 +494,7 @@ const ReturnSales = (props) => {
                                             onInputChange={(e) => {
                                                 handleSearchClientsApi(e);
                                             }}
+                                            filterOption={() => true}
                                             onChange={onChangeFilter.bind(this, "idClient")}
                                             value={isState.idClient}
                                             placeholder={

@@ -4,6 +4,7 @@ import ButtonAnimationNew from '@/components/common/button/ButtonAnimationNew';
 import { MobileIcon } from '@/components/icons';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import PopupCustom from '@/components/UI/popup';
+import { sanitizeHtml } from '@/utils/helpers/sanitizeHtml';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -114,7 +115,7 @@ const CustomContent = ({ htmlContent }) => {
 
   if (!processedHtml) return null;
 
-  return <div dangerouslySetInnerHTML={{ __html: processedHtml }} />;
+  return <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(processedHtml) }} />;
 };
 
 const PopupGuide = ({ open, onClose, selectedItem, stepsData, allStepsData, onItemSelect }) => {

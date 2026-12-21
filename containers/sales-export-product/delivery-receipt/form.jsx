@@ -1392,6 +1392,7 @@ const DeliveryReceiptForm = (props) => {
             placeholderText="Chọn khách hàng"
             options={dataClient}
             value={idClient}
+            filterOption={() => true}
             onChange={(value) => {
               const newValue = dataClient.find((item) => item.value === value)
               _HandleChangeInput('idClient', newValue)

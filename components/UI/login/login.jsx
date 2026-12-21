@@ -182,13 +182,14 @@ const LoginPage = React.memo(props => {
     const fnSetDataAuth = (value, res) => {
         const { isSuccess, message, token, database_app } = res;
         dispatch({ type: 'auth/update', payload: res.data?.data });
-        CookieCore.set('tokenFMRP', token, {
+        const cookieOptions = {
             expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-            sameSite: true,
-        });
-        CookieCore.set('databaseappFMRP', database_app, {
-            expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-        });
+            sameSite: 'lax',
+            secure: process.env.NODE_ENV === 'production',
+            path: '/',
+        };
+        CookieCore.set('tokenFMRP', token, cookieOptions);
+        CookieCore.set('databaseappFMRP', database_app, cookieOptions);
         showToat('success', message);
         if (isState.rememberMe) {
             localStorage.setItem('usernameFMRP', value.name);

@@ -498,7 +498,7 @@ const Order = (props) => {
                         </div>
                         <Customscrollbar className="h-full overflow-y-auto">
                             <div className="w-full">
-                                <HeaderTable gridCols={14.5}>
+                                <HeaderTable gridCols={15.5}>
                                     <ColumnTable colSpan={0.5} textAlign={"center"}>
                                         {dataLang?.stt || "STT"}
                                     </ColumnTable>
@@ -529,6 +529,9 @@ const Order = (props) => {
                                     <ColumnTable colSpan={1} textAlign={"right"}>
                                         {dataLang?.purchase_order_table_intoMoney || "purchase_order_table_intoMoney"}
                                     </ColumnTable>
+                                    <ColumnTable colSpan={1} textAlign="center">
+                                        Hạn thanh toán
+                                    </ColumnTable>
                                     <ColumnTable colSpan={1} textAlign={"center"}>
                                         {dataLang?.purchase_order_table_importStatus || "purchase_order_table_importStatus"}
                                     </ColumnTable>
@@ -547,7 +550,7 @@ const Order = (props) => {
                                 ) : data?.rResult?.length > 0 ? (
                                     <div className="divide-y divide-slate-200 min:h-[400px] h-[100%] max:h-[800px] ">
                                         {data?.rResult?.map((e, index) => (
-                                            <RowTable key={e?.id} gridCols={14.5}>
+                                            <RowTable key={e?.id} gridCols={15.5}>
                                                 <RowItemTable colSpan={0.5} textAlign={"center"}>
                                                     {index + 1}
                                                 </RowItemTable>
@@ -620,6 +623,9 @@ const Order = (props) => {
                                                 <RowItemTable colSpan={1} textAlign={"right"}>
                                                     {renderMoneyOrDash(e.total_amount)}
                                                 </RowItemTable>
+                                                <RowItemTable colSpan={1} textAlign="center">
+                                                    {(e?.payment_date != null && e?.payment_date != "0000-00-00") ? formatMoment(e?.payment_date, FORMAT_MOMENT.DATE_SLASH_LONG) : "-"}
+                                                </RowItemTable>
                                                 <RowItemTable
                                                     colSpan={1}
                                                     className="flex items-center justify-center text-center "
@@ -689,7 +695,7 @@ const Order = (props) => {
                 }
                 showTotal={true}
                 total={<>
-                    <ContainerTotal className="!grid-cols-29">
+                    <ContainerTotal className="!grid-cols-31">
                         <RowItemTable colSpan={6} textAlign={"end"} className="px-5">
                         </RowItemTable>
                         <RowItemTable colSpan={1.5} textAlign={"start"} className="px-5">
@@ -713,6 +719,7 @@ const Order = (props) => {
                         >
                             {renderMoneyOrDash(data?.rTotal?.total_amount)}
                         </RowItemTable>
+                        <RowItemTable colSpan={5} />
                     </ContainerTotal>
                 </>}
 

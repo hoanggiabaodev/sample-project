@@ -50,8 +50,6 @@ const Header = () => {
       Cookies.remove('customerTokenFMRP', { path: '/' });
       Cookies.remove('customerApiKeyFMRP', { path: '/' });
       localStorage.removeItem('customer_profile_fmrp');
-      localStorage.removeItem('customer_account_fmrp');
-      localStorage.removeItem('customer_remember_fmrp');
       router.replace('/customer/login');
     }
   };

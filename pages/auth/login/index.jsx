@@ -51,13 +51,14 @@ const Login = React.memo(() => {
     dispatch({ type: 'auth/update', payload: res.data?.data || res.data });
 
     // Set cookies
-    Cookies.set('tokenFMRP', token, {
+    const cookieOptions = {
       expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-      sameSite: true,
-    });
-    Cookies.set('databaseappFMRP', database_app, {
-      expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-    });
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+    };
+    Cookies.set('tokenFMRP', token, cookieOptions);
+    Cookies.set('databaseappFMRP', database_app, cookieOptions);
 
     // Ghi nhớ thông tin đăng nhập
     if (rememberMe && value) {

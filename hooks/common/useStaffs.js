@@ -110,6 +110,10 @@ export const useGroupMembers = (options = {}) => {
       params?.branch_id && Array.isArray(params.branch_id)
         ? params.branch_id
         : [],
+    stage_id:
+      params?.stage_id && Array.isArray(params.stage_id)
+        ? params.stage_id
+        : [],
     id_group_members:
       params?.id_group_members && Array.isArray(params.id_group_members)
         ? params.id_group_members

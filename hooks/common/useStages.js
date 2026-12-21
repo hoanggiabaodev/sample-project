@@ -109,3 +109,17 @@ export const useInfiniteStaffStageCalendar = (baseParams = {}, options = {}) => 
         ...options,
     });
 };
+
+export const useStageLookup = (params = {}) => {
+    return useQuery({
+        queryKey: ["api_stages_lookup_all", { ...params }],
+        queryFn: async () => {
+            const response = await apiStages.apiLookupAllStages(params);
+            const raw = response?.data?.stages || response?.data || response?.rResult || [];
+            return Array.isArray(raw)
+                ? raw.map(e => ({ label: e?.name || e?.label || "", value: e?.id ?? e?.value }))
+                : [];
+        },
+        ...optionsQuery,
+    });
+};

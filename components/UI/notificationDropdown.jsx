@@ -4,6 +4,7 @@ import moment from 'moment';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Tooltip } from 'react-tippy';
 import Popup from 'reactjs-popup';
+import { sanitizeHtml } from '@/utils/helpers/sanitizeHtml';
 import { BellSimpleIcon, ClockIcon } from '../icons';
 import { Customscrollbar } from './common/Customscrollbar';
 import Loading from './loading/loading';
@@ -163,7 +164,7 @@ const DropdownThongBao = ({ notiRead, position, children }) => {
                     <BellSimpleIcon className={`size-5 shrink-0 mt-0.5 ${ce.is_read == 0 ? 'text-[#0375F3]' : 'text-[#667085]'}`} />
                     <div className='flex flex-col gap-1'>
                       <h5 className={`responsive-text-base font-semibold ${ce.is_read == 0 ? 'text-[#0375F3]' : 'text-[#4E4E4E]'}`}>{ce?.title}</h5>
-                      <div className={`responsive-text-base ${ce.is_read == 0 ? 'text-[#141522]' : 'text-[#667085]'}`} dangerouslySetInnerHTML={{ __html: ce.content }} />
+                      <div className={`responsive-text-base ${ce.is_read == 0 ? 'text-[#141522]' : 'text-[#667085]'}`} dangerouslySetInnerHTML={{ __html: sanitizeHtml(ce.content) }} />
                       <div className='flex items-center gap-1 responsive-text-xs text-[#9295A4]'>
                         <ClockIcon className='size-3 shrink-0' />
                         <span>{moment(ce.date_created).isSame(moment(), 'day') ? `${moment(ce.date_created).format('HH:mm')} Hôm nay` : moment(ce.date_created).format('HH:mm DD/MM/YYYY')}</span>
