@@ -97,7 +97,15 @@ const SelectWithRadio = ({
             disabled={disabled}
             // open={true}
             filterOption={
-              sSearch ? false : (input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+              sSearch
+                ? false
+                : (input, option) => {
+                    const q = input.toLowerCase()
+                    return (
+                      (option?.label ?? '').toLowerCase().includes(q) ||
+                      (option?.code ?? '').toLowerCase().includes(q)
+                    )
+                  }
             }
             notFoundContent={<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={noDataMessage} />}
             popupRender={(menu) => (

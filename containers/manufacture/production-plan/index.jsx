@@ -303,6 +303,13 @@ const ProductionPlan = (props) => {
                         value={isValue.idClient}
                         onChange={onChangeValue("idClient")}
                         options={[...listClient]}
+                        filterOption={(candidate, input) => {
+                            const q = (input || "").toLowerCase();
+                            return (
+                                (candidate?.label ?? "").toLowerCase().includes(q) ||
+                                (candidate?.data?.code ?? "").toLowerCase().includes(q)
+                            );
+                        }}
                         placeholder={
                             dataLang?.production_plan_form_materials_client ||
                             "production_plan_form_materials_client"

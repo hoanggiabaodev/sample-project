@@ -441,6 +441,7 @@ const DeliveryReceipt = (props) => {
                   onInputChange={(e) => {
                     handleSearchApiClient(e)
                   }}
+                  filterOption={() => true}
                   placeholder={dataLang?.price_quote_customer || 'price_quote_customer'}
                   isClearable={true}
                   colSpan={1}

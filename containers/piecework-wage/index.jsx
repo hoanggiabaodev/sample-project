@@ -21,6 +21,7 @@ import PopupConfirmSimple from '@/components/UI/popupConfim/popupConfirmSimple';
 import { CONFIRM_DELETION, TITLE_DELETE } from '@/constants/delete/deleteTable';
 import { WARNING_ACTION_STATUS_ROLE } from '@/constants/warningStatus/warningStatus';
 import { useBranchList } from '@/hooks/common/useBranch';
+import { useStageLookup } from '@/hooks/common/useStages';
 import { useDeleteGroupMember, useGroupMembers } from '@/hooks/common/useStaffs';
 import { useLimitAndTotalItems } from '@/hooks/useLimitAndTotalItems';
 import usePagination from '@/hooks/usePagination';
@@ -39,6 +40,7 @@ import PopupGroupPiecework from './components/PopupGroupPiecework';
 const initialState = {
   keySearch: '',
   idBranch: [],
+  idStage: [],
   idGroup: [],
 };
 
@@ -75,10 +77,14 @@ const PieceworkWage = props => {
 
   const { checkExport, checkEdit, checkAdd, checkDelete } = useActionRole(auth, 'group_member');
 
-  // Danh sách chi nhánh
+  // Danh sách chi nhánh & công đoạn
+  const [stageSearch, setStageSearch] = useState('');
   const { data: listBranch = [] } = useBranchList();
+  const { data: listStage = [] } = useStageLookup(stageSearch ? { search: stageSearch } : {});
+  const handleSearchStage = useMemo(() => debounce(val => setStageSearch(val || ''), 300), []);
 
   const branchIds = useMemo(() => (isState.idBranch || []).map(item => item?.value).filter(v => v !== '' && v !== null && v !== undefined), [isState.idBranch]);
+  const stageIds = useMemo(() => (isState.idStage || []).map(item => item?.value).filter(v => v !== '' && v !== null && v !== undefined), [isState.idStage]);
 
   const groupIds = useMemo(() => (isState.idGroup || []).map(item => item?.value).filter(v => v !== '' && v !== null && v !== undefined), [isState.idGroup]);
 
@@ -89,12 +95,13 @@ const PieceworkWage = props => {
   const filterParams = useMemo(
     () => ({
       branch_id: branchIds,
+      stage_id: stageIds,
       id_group_members: groupIds,
       search: isState.keySearch || '',
       limit: effectiveLimit,
       page: currentPage,
     }),
-    [branchIds, groupIds, isState.keySearch, effectiveLimit, currentPage]
+    [branchIds, stageIds, groupIds, isState.keySearch, effectiveLimit, currentPage]
   );
 
   // Dữ liệu tổ nhóm theo bộ lọc (server pagination)
@@ -158,6 +165,9 @@ const PieceworkWage = props => {
         employees: employees,
         branch_name: firstBranch.name || '',
         branch_id: parseInt(firstBranch.id) || firstBranch.id,
+        stage_id: group.stage_id ?? null,
+        stage_name: group.stage_name || '',
+        stage_code: group.stage_code || '',
         // Giữ nguyên dữ liệu gốc từ API để dùng cho edit
         branch: group.branch, // Giữ nguyên branch array từ API
         staff: group.staff, // Giữ nguyên staff array từ API
@@ -399,11 +409,21 @@ const PieceworkWage = props => {
               <div className='flex gap-3 items-center w-full'>
                 <SearchComponent dataLang={dataLang} onChange={_HandleOnChangeKeySearch.bind(this)} colSpan={1} alwaysOpen={true} />
                 <SelectComponent
-                  options={branchOptions}
+                  options={listStage}
                   colSpan={1}
-                  onChange={selected => queryState({ idBranch: selected || [] })}
-                  value={isState.idBranch}
-                  placeholder={dataLang?.price_quote_branch || 'Chi nhánh'}
+                  onChange={selected => queryState({ idStage: selected || [] })}
+                  onInputChange={val => handleSearchStage(val)}
+                  filterOption={() => true}
+                  value={isState.idStage}
+                  placeholder='Công đoạn'
+                  styles={{
+                    control: base => ({
+                      ...base,
+                      minHeight: 42,
+                      height: 42,
+                      borderRadius: '8px',
+                    }),
+                  }}
                   isClearable={true}
                   isMulti={true}
                   closeMenuOnSelect={false}
@@ -456,14 +476,14 @@ const PieceworkWage = props => {
                     {dataLang?.piecework_wage_group_employees || 'Nhân viên'}
                   </ColumnTable>
                   <ColumnTable colSpan={2} textAlign={'left'}>
-                    {dataLang?.piecework_wage_group_branch || 'Chi nhánh'}
+                    Công đoạn
                   </ColumnTable>
                   <ColumnTable colSpan={2.5} textAlign={'center'}>
                     {dataLang?.branch_popup_properties || 'Tác vụ'}
                   </ColumnTable>
                 </HeaderTable>
 
-                {isRefetching || (isLoadingGroups && !data?.rResult) ? (
+                {isRefetching || isLoadingGroups || isFetchingGroups ? (
                   <Loading className='h-80' color='#0f4f9e' />
                 ) : data?.rResult?.length > 0 ? (
                   <>
@@ -529,7 +549,7 @@ const PieceworkWage = props => {
                               )}
                             </RowItemTable>
                             <RowItemTable colSpan={2} textAlign={'left'}>
-                              {e.branch_name || ''}
+                              {e.stage_name || e.stage?.name || ''}
                             </RowItemTable>
                             <RowItemTable colSpan={2.5} className='flex items-center justify-center space-x-2 text-center'>
                               {role == true || checkEdit ? (

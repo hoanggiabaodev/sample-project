@@ -11,7 +11,7 @@ import Zoom from '../zoomElement/zoomElement';
 const inter = Inter({ subsets: ['latin'] });
 
 const PopupConfim = props => {
-  const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
+  const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth) || {};
 
   const { checkBrowser: checkAuth, checkDelete } = useActionRole(auth, props?.nameModel);
 

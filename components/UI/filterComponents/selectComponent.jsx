@@ -100,6 +100,7 @@ const SelectComponent = ({
   icon = null,
   dropdownIcon = null,
   isDisabled = false,
+  filterOption,
 }) => {
   // const styles = {
   //     menuList: (base) => ({
@@ -201,6 +202,7 @@ const SelectComponent = ({
         dropdownIcon={dropdownIcon}
         maxShowMuti={maxShowMuti}
         noOptionsMessage={noOptionsMessage ? noOptionsMessage : configSelectFillter.noOptionsMessage}
+        filterOption={filterOption}
         closeMenuOnSelect={closeMenuOnSelect}
         formatOptionLabel={formatOptionLabel}
         classNamePrefix={classNamePrefix}

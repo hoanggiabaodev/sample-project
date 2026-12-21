@@ -1,8 +1,14 @@
 import apiComons from '@/Api/apiComon/apiComon'
 import { optionsQuery } from '@/configs/optionsQuery'
 import { useQuery } from '@tanstack/react-query'
-/// danh sách khách hàng đổ hết nhưng có ajax
 
+const mapClientOption = (e) => ({
+  label: e.name,
+  value: e.id,
+  code: e.code || '',
+})
+
+/// danh sách khách hàng đổ hết nhưng có ajax
 export const useClientCombobox = (search) => {
   return useQuery({
     queryKey: ['api_client_combobox', search],
@@ -13,7 +19,7 @@ export const useClientCombobox = (search) => {
           limit: 0,
         },
       })
-      return data?.clients?.map((e) => ({ label: e.name, value: e.id }))
+      return data?.clients?.map(mapClientOption) || []
     },
   })
 }
@@ -29,23 +35,30 @@ export const useClientComboboxWithBranch = (search, branch_id) => {
           branch_ids: branch_id,
         },
       })
-      return data?.clients?.map((e) => ({ label: e.name, value: e.id }))
+      return data?.clients?.map(mapClientOption) || []
     },
     enabled: !!branch_id,
     ...optionsQuery,
   })
 }
-/// danh sách khách hàng đổ hết nhưng không có ajax
 
+/// danh sách khách hàng đổ hết nhưng không có ajax
 export const useClientComboboxNoSearchToParams = (params) => {
   return useQuery({
     queryKey: ['api_client_combobox_no_search_to_params', { ...params }],
     queryFn: async () => {
-      const data = await apiComons.apiClientContact(params)
-      return data?.rResult?.map(({ name, id }) => ({ label: name, value: id })) || []
+      const { data } = await apiComons.apiSearchClient({
+        params: {
+          search: params?.search ?? params?.params?.search ?? '',
+          limit: 0,
+          ...(params?.params || params),
+        },
+      })
+      return data?.clients?.map(mapClientOption) || []
     },
   })
 }
+
 // danh sách khách hàng đổ hết nhưng có chi nhánh mới hiện sử dụng trong form đơn hàng bán
 export const useClientComboboxByBranch = (params) => {
   return useQuery({
@@ -55,7 +68,7 @@ export const useClientComboboxByBranch = (params) => {
 
       if (!params?.branch_id) return []
 
-      return data?.clients?.map((e) => ({ label: e.name, value: e.id }))
+      return data?.clients?.map(mapClientOption) || []
     },
     ...optionsQuery,
   })
@@ -66,9 +79,17 @@ export const useClientComboboxByFilterBranch = (id, params) => {
   return useQuery({
     queryKey: ['api_search_clients_by_branch_filter', { ...params }],
     queryFn: async () => {
-      const { rResult } = await apiComons.apiSearcClientFilterByBranch({ params })
+      if (!id) return []
+      const branchId = params?.['filter[branch_id]'] ?? id
+      const { data } = await apiComons.apiSearchClient({
+        params: {
+          search: params?.search ?? '',
+          limit: 0,
+          branch_id: branchId,
+        },
+      })
 
-      return id ? rResult?.map((e) => ({ label: e.name, value: e.id })) : []
+      return data?.clients?.map(mapClientOption) || []
     },
     ...optionsQuery,
   })
@@ -79,11 +100,15 @@ export const useClientByBranch = (value, search) => {
   return useQuery({
     queryKey: ['api_client_by_branch', value, search],
     queryFn: async () => {
-      const { rResult } = await apiComons.apiClientContact({
-        params: { 'filter[branch_id]': value != null ? value?.value : null, search },
+      const { data } = await apiComons.apiSearchClient({
+        params: {
+          branch_id: value != null ? value?.value : null,
+          search: search ?? '',
+          limit: 0,
+        },
       })
 
-      return rResult?.map((e) => ({ label: e?.name, value: e?.id })) || []
+      return data?.clients?.map(mapClientOption) || []
     },
     enabled: !!value,
     ...optionsQuery,

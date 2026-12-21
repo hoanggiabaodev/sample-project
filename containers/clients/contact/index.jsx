@@ -235,6 +235,13 @@ const Contact = (props) => {
                                                 ]}
                                                 onChange={(e) => queryState({ idClient: e })}
                                                 value={isState.idClient}
+                                                filterOption={(candidate, input) => {
+                                                    const q = (input || "").toLowerCase();
+                                                    return (
+                                                        (candidate?.label ?? "").toLowerCase().includes(q) ||
+                                                        (candidate?.data?.code ?? "").toLowerCase().includes(q)
+                                                    );
+                                                }}
                                                 placeholder={dataLang?.client_group_client || "client_group_client"}
                                                 colSpan={3}
                                                 components={{ MultiValue }}

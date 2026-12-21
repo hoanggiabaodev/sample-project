@@ -388,6 +388,7 @@ const Discount = (props) => {
                 />
                 <SelectComponent
                   options={listClient}
+                  filterOption={() => true}
                   onChange={(e) => queryState({ idCustomer: e })}
                   value={isState.idCustomer}
                   onInputChange={(e) => {

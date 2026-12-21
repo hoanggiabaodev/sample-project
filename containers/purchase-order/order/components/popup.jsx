@@ -56,14 +56,6 @@ const PopupDetail = (props) => {
                                             {data?.date != null ? formatMoment(data?.date, FORMAT_MOMENT.DATE_TIME_SLASH_LONG) : ""}
                                         </h3>
                                     </div>
-                                    {/* <div className="grid grid-cols-2 my-4 font-semibold">
-                                        <h3 className=" text-[13px] ">
-                                            {props.dataLang?.purchase_order_detail_delivery_date || "purchase_order_detail_delivery_date"}
-                                        </h3>
-                                        <h3 className=" text-[13px]  font-medium">
-                                            {(data?.delivery_date != null && data?.delivery_date != "0000-00-00") ? formatMoment(data?.delivery_date, FORMAT_MOMENT.DATE_SLASH_LONG) : ""}
-                                        </h3>
-                                    </div> */}
                                     <div className="grid grid-cols-2 my-4 font-semibold">
                                         <h3 className=" text-[13px] ">
                                             {props.dataLang?.purchase_order_detail_voucher_code || "purchase_order_detail_voucher_code"}
@@ -99,37 +91,50 @@ const PopupDetail = (props) => {
                                     </div>
                                 </div>
 
-                                <div className="col-span-2 mx-auto">
-                                    <div className="my-4 font-medium text-[13px]">
-                                        {"Trạng thái nhập hàng"}
-                                    </div>
-                                    <div className="flex items-center">
-                                        {(data?.import_status === "not_stocked" && (
-                                            <TagColorSky className={'!py-1'} name={props.dataLang?.not_stocked || "not_stocked"} />
-                                        )) ||
-                                            (data?.import_status === "stocked_part" && (
-                                                <TagColorOrange className={'!py-1'} name={props.dataLang[data?.import_status] || data?.import_status} />
+                                <div className="col-span-2">
+                                    <div className="grid grid-cols-2 my-4 font-semibold">
+                                        <h3 className="text-[13px]">
+                                            {"Trạng thái nhập hàng"}
+                                        </h3>
+                                        <div className="flex items-center">
+                                            {(data?.import_status === "not_stocked" && (
+                                                <TagColorSky className={'!py-1'} name={props.dataLang?.not_stocked || "not_stocked"} />
                                             )) ||
-                                            (data?.import_status === "stocked" && (
-                                                <TagColorLime className={'!py-0.5'} name={props.dataLang[data?.import_status] || data?.import_status} />
-                                            ))}
+                                                (data?.import_status === "stocked_part" && (
+                                                    <TagColorOrange className={'!py-1'} name={props.dataLang[data?.import_status] || data?.import_status} />
+                                                )) ||
+                                                (data?.import_status === "stocked" && (
+                                                    <TagColorLime className={'!py-0.5'} name={props.dataLang[data?.import_status] || data?.import_status} />
+                                                ))}
+                                        </div>
                                     </div>
-                                    <div className="my-4 font-medium text-[13px]">
-                                        Số kế hoạch
+                                    <div className="grid grid-cols-2 my-4 font-semibold">
+                                        <h3 className="text-[13px]">
+                                            Số kế hoạch
+                                        </h3>
+                                        <div className="flex flex-wrap gap-2 items-center justify-start text-[13px] font-medium">
+                                            {data?.list_production_plan
+                                                ?.reduce(
+                                                    (acc, cur) =>
+                                                        acc +
+                                                        (acc ? ", " : "") +
+                                                        cur?.reference_no,
+                                                    ""
+                                                )
+                                                .split("")
+                                                .join("")
+                                                .replace(/^,/, "") || "-"}
+                                        </div>
                                     </div>
-                                    <div className="flex flex-wrap  gap-2 items-center justify-start text-[13px]">
-                                        {data?.list_production_plan
-                                            ?.reduce(
-                                                (acc, cur) =>
-                                                    acc +
-                                                    (acc ? ", " : "") +
-                                                    cur?.reference_no,
-                                                ""
-                                            )
-                                            .split("")
-                                            .join("")
-                                            .replace(/^,/, "")}
-
+                                    <div className="grid grid-cols-2 my-4 font-semibold">
+                                        <h3 className=" text-[13px] ">
+                                            Hạn thanh toán
+                                        </h3>
+                                        <h3 className=" text-[13px] font-medium">
+                                            {data?.payment_date != null && data?.payment_date !== "0000-00-00"
+                                                ? formatMoment(data?.payment_date, FORMAT_MOMENT.DATE_SLASH_LONG)
+                                                : "-"}
+                                        </h3>
                                     </div>
                                 </div>
                                 <div className="col-span-3 ">

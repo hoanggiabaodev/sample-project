@@ -8,9 +8,11 @@ import NoData from '@/components/UI/noData/nodata';
 import PopupCustom from '@/components/UI/popup';
 import ResponsiblePersonComboBox from '@/components/UI/popup/ResponsiblePersonComboBox';
 import { useCreateGroupMember, useUpdateGroupMember, useSearchStaffs } from '@/hooks/common/useStaffs';
+import { useStageLookup } from '@/hooks/common/useStages';
 import PopupConfim from '@/components/UI/popupConfim/popupConfim';
 import useToast from '@/hooks/useToast';
 import { Lexend_Deca } from '@next/font/google';
+import { debounce } from 'lodash';
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -37,11 +39,16 @@ const PopupGroupPiecework = ({ dataLang, className, onRefresh, trigger, buttonCl
   // Xác định mode: edit nếu có editData, create nếu không
   const isEditMode = !!editData;
 
+  const [stageSearch, setStageSearch] = useState('');
+  const { data: listStage = [] } = useStageLookup(stageSearch ? { search: stageSearch } : {});
+  const handleSearchStage = useMemo(() => debounce(val => setStageSearch(val || ''), 300), []);
+
   const form = useForm({
     defaultValues: {
       groupName: '',
       code: '',
       branch: null,
+      stage: null,
     },
   });
 
@@ -136,6 +143,7 @@ const PopupGroupPiecework = ({ dataLang, className, onRefresh, trigger, buttonCl
     // Tạo payload theo format yêu cầu
     const idStaffArray = selectedPeople.map(person => person.id);
     const branchId = data.branch?.value;
+    const stageId = data.stage?.value;
 
     // Tạo payload object để gửi API
     const payload = {
@@ -143,6 +151,7 @@ const PopupGroupPiecework = ({ dataLang, className, onRefresh, trigger, buttonCl
       code: data.code,
       id_staff: idStaffArray,
       branch_id: branchId,
+      stage_id: stageId,
     };
 
     // Gửi dữ liệu qua hook tương ứng với mode
@@ -223,6 +232,18 @@ const PopupGroupPiecework = ({ dataLang, className, onRefresh, trigger, buttonCl
         if (branchOption) {
           form.setValue('branch', branchOption);
         }
+      }
+
+      // Điền công đoạn từ editData
+      if (editData.stage_id) {
+        const stageOption = listStage?.find(
+          s => String(s.value) === String(editData.stage_id)
+        ) || (editData.stage_name ? { value: editData.stage_id, label: editData.stage_name } : null);
+        if (stageOption) {
+          form.setValue('stage', stageOption);
+        }
+      } else {
+        form.setValue('stage', null);
       }
 
       // Điền danh sách nhân viên - ưu tiên từ staff, sau đó employees
@@ -414,30 +435,32 @@ const PopupGroupPiecework = ({ dataLang, className, onRefresh, trigger, buttonCl
                   />
                 </div>
               </div>
-              {/* Chi nhánh */}
+              {/* Công đoạn (ẩn Chi nhánh, vẫn giữ branch_id ngầm để lọc nhân viên) */}
               <div className='grid grid-cols-2 gap-4 items-end-'>
                 <div className='flex flex-col gap-2 '>
                   <label className='text-[16px] leading-5 font-semibold text-[#141522] flex items-center gap-1'>
-                    {dataLang?.price_quote_branch || 'Chi nhánh'}
+                    Công đoạn
                     <span className='text-[#EE1E1E]'>*</span>
                   </label>
                   <Controller
-                    name='branch'
+                    name='stage'
                     control={form.control}
                     rules={{
                       required: {
                         value: true,
-                        message: dataLang?.price_quote_branch_required || 'Vui lòng chọn chi nhánh',
+                        message: 'Vui lòng chọn công đoạn',
                       },
                     }}
                     render={({ field, fieldState }) => (
                       <div className='flex flex-col gap-1'>
                         <SelectComponent
-                          options={[...listBranch]}
+                          options={[...listStage]}
                           className='!rounded-lg'
                           value={field.value}
-                          onChange={option => handleChangeBranch(option, field.onChange)}
-                          placeholder={dataLang?.price_quote_branch || 'Chọn chi nhánh'}
+                          onChange={option => field.onChange(option)}
+                          onInputChange={val => handleSearchStage(val)}
+                          filterOption={() => true}
+                          placeholder='Chọn công đoạn'
                           isClearable={true}
                           styles={{
                             control: (provided, state) => ({

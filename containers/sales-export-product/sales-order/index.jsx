@@ -548,6 +548,7 @@ const SalesOrder = (props) => {
                     onInputChange={(e) => {
                       handleSearchApi(e)
                     }}
+                    filterOption={() => true}
                     onChange={onChangeFilter('idCustomer')}
                     value={valueChange.idCustomer}
                     placeholder={dataLang?.price_quote_customer || 'price_quote_customer'}

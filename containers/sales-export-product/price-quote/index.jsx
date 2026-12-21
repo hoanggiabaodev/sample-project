@@ -442,8 +442,9 @@ const PriceQuote = (props) => {
                                                         ...listCustomer,
                                                     ]}
                                                     onInputChange={(e) => {
-                                                        handleSearchClientsApi()
+                                                        handleSearchClientsApi(e)
                                                     }}
+                                                    filterOption={() => true}
                                                     onChange={(e) => queryState({ idCustomer: e })}
                                                     value={isState.idCustomer}
                                                     placeholder={

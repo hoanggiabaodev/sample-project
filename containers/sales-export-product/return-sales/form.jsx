@@ -1175,6 +1175,7 @@ const ReturnSalesForm = (props) => {
             placeholderText="Chọn khách hàng"
             options={dataClient}
             value={idChange.idClient}
+            filterOption={() => true}
             onChange={(value) => {
               const newValue = dataClient.find((item) => item.value === value)
               _HandleChangeInput('idClient', newValue)

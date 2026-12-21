@@ -325,6 +325,13 @@ const CustomerDebt = (props) => {
                   isClearable={true}
                   onChange={onchangFilter("idClient")}
                   value={valueChange.idClient}
+                  filterOption={(candidate, input) => {
+                    const q = (input || "").toLowerCase();
+                    return (
+                      (candidate?.label ?? "").toLowerCase().includes(q) ||
+                      (candidate?.data?.code ?? "").toLowerCase().includes(q)
+                    );
+                  }}
                   placeholder={
                     dataLang?.customerDebt_suppliert || "customerDebt_suppliert"
                   }

@@ -144,6 +144,73 @@ const apiCustomer = {
         const response = await axiosCustom("GET", `/api_web/client_api/debts/statement?csrf_protection=true`, { params });
         return response.data;
     },
+
+    // Quản lý tài khoản khách hàng (Client Portal)
+    async apiClientProfile() {
+        const response = await axiosCustom("GET", `/api_web/client_api/profile?csrf_protection=true`);
+        return response.data;
+    },
+
+    async apiClientUpdateProfile(data) {
+        const response = await axiosCustom("POST", `/api_web/client_api/profile/update?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    async apiClientAddresses() {
+        const response = await axiosCustom("GET", `/api_web/client_api/profile/addresses?csrf_protection=true`);
+        return response.data;
+    },
+
+    async apiClientCreateAddress(data) {
+        const response = await axiosCustom("POST", `/api_web/client_api/profile/addresses/create?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    async apiClientUpdateAddress(id, data) {
+        const response = await axiosCustom("POST", `/api_web/client_api/profile/addresses/update/${id}?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    async apiClientSetDefaultAddress(id) {
+        const response = await axiosCustom("POST", `/api_web/client_api/profile/addresses/set-default/${id}?csrf_protection=true`);
+        return response.data;
+    },
+
+    async apiClientDeleteAddress(id) {
+        const response = await axiosCustom("POST", `/api_web/client_api/profile/addresses/delete/${id}?csrf_protection=true`);
+        return response.data;
+    },
+
+    async apiClientChangePassword(data) {
+        const response = await axiosCustom("POST", `/api_web/client_api/profile/change-password?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    // Thông báo khách hàng (Client Portal Notifications)
+    async apiClientNotifications(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/notifications?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientNotificationDetail(id, params = { auto_read: 1 }) {
+        const response = await axiosCustom("GET", `/api_web/client_api/notifications/detail/${id}?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientMarkNotificationRead(id) {
+        const response = await axiosCustom("POST", `/api_web/client_api/notifications/mark-read/${id}?csrf_protection=true`);
+        return response.data;
+    },
+
+    async apiClientMarkAllNotificationsRead(data = {}) {
+        const response = await axiosCustom("POST", `/api_web/client_api/notifications/mark-all-read?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    async apiClientUnreadNotificationCount() {
+        const response = await axiosCustom("GET", `/api_web/client_api/notifications/unread-count?csrf_protection=true`);
+        return response.data;
+    },
 };
 
 export default apiCustomer;

@@ -210,6 +210,12 @@ const apiSatff = {
             });
         }
 
+        if (Array.isArray(params.stage_id) && params.stage_id.length > 0) {
+            params.stage_id.forEach((id, idx) => {
+                queryParams[`filter[stage_id][${idx}]`] = id;
+            });
+        }
+
         if (
             Array.isArray(params.id_group_members) &&
             params.id_group_members.length > 0
@@ -283,6 +289,10 @@ const apiSatff = {
         if (payload.branch_id) {
             formData.append('branch_id[0]', payload.branch_id.toString());
         }
+
+        if (payload.stage_id) {
+            formData.append('stage_id', payload.stage_id.toString());
+        }
         
         const response = await axiosCustom(
             'POST',
@@ -339,6 +349,10 @@ const apiSatff = {
         // Add branch ID as array
         if (payload.branch_id) {
             formData.append('branch_id[0]', payload.branch_id.toString());
+        }
+
+        if (payload.stage_id) {
+            formData.append('stage_id', payload.stage_id.toString());
         }
         
         const response = await axiosCustom(

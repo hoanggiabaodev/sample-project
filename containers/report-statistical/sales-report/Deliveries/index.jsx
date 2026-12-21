@@ -168,6 +168,7 @@ const Deliveries = props => {
               icon={<FaUsers color='#9295A4' className='size-4' />}
               options={dataClient || []}
               value={selectedCustomer}
+              filterOption={() => true}
               mode='multiple'
             />
             <SelectSearchReport
