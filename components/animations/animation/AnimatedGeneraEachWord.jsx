@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
-const AnimatedGeneraEachWord = ({
+const AnimatedGeneraEachWord = ({ 
     className = "",
     delay = 0,
     style = {},
