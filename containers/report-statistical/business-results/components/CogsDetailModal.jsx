@@ -1,6 +1,7 @@
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import Loading from '@/components/UI/loading/loading';
 import formatMoneyConfig from '@/utils/helpers/formatMoney';
+import { sanitizeHtml } from '@/utils/helpers/sanitizeHtml';
 import { Modal } from 'antd';
 import { Minus as IconMinus } from 'iconsax-react';
 import React, { useState } from 'react';
@@ -62,7 +63,7 @@ export const CogsDetailModal = ({ open, onClose, loading, data, dataSeting = DEF
         <Loading className='h-48' color='#0f4f9e' />
       ) : htmlContent ? (
         <Customscrollbar className='max-h-[75vh]'>
-          <div className='[&_*]:!overflow-visible' dangerouslySetInnerHTML={{ __html: htmlContent }} />
+          <div className='[&_*]:!overflow-visible' dangerouslySetInnerHTML={{ __html: sanitizeHtml(htmlContent) }} />
         </Customscrollbar>
       ) : (
         <>

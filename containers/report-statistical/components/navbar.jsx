@@ -261,6 +261,11 @@ const Navbar = props => {
   const isNavbarFinancialReport = [
     {
       id: uuidv4(),
+      name: 'Bảng cân đối tài khoản',
+      path: '/report-statistical/trial-balance',
+    },
+    {
+      id: uuidv4(),
       name: 'Báo cáo kết quả hoạt động kinh doanh',
       path: '/report-statistical/business-results',
     },
@@ -294,7 +299,9 @@ const Navbar = props => {
       case path.startsWith('/report-statistical/production-manager'):
         setNavbar(isNavbarProductionManager);
         break;
-      case path.startsWith('/report-statistical/business-results') || path.startsWith('/report-statistical/balance-sheet'):
+      case path.startsWith('/report-statistical/business-results') ||
+        path.startsWith('/report-statistical/balance-sheet') ||
+        path.startsWith('/report-statistical/trial-balance'):
         setNavbar(isNavbarFinancialReport);
         break;
       default:

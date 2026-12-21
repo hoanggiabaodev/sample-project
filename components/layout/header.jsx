@@ -522,6 +522,12 @@ const Header = () => {
               link: fundBalanceDefaultLink,
             },
             {
+              viewOwn: true,
+              view: true,
+              name: 'Bảng cân đối tài khoản',
+              link: '/report-statistical/trial-balance',
+            },
+            {
               viewOwn: !!Number(auth?.report_business_results?.is_view),
               view: !!Number(auth?.report_business_results?.is_view),
               name: 'Báo cáo KQKD',
