@@ -16,9 +16,34 @@ axios.interceptors.response.use(
   }
 );
 
+// Bật/tắt csrf_protection tập trung cho toàn bộ request qua axios để dễ test:
+// - 'keep': giữ nguyên URL như code hiện tại
+// - 'on': luôn gắn ?csrf_protection=true cho mọi API
+// - 'off': luôn gỡ csrf_protection khỏi URL & params
+const CSRF_PROTECTION_MODE = 'off'; // 'keep' | 'on' | 'off'
+
 axios.interceptors.request.use(
   config => {
-    // const token = document.cookie.replace(/(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/, '$1')
+    if (CSRF_PROTECTION_MODE === 'off') {
+      if (config.params && 'csrf_protection' in config.params) {
+        const nextParams = { ...config.params };
+        delete nextParams.csrf_protection;
+        config.params = nextParams;
+      }
+      if (typeof config.url === 'string' && config.url.includes('csrf_protection=')) {
+        config.url = config.url
+          .replace(/([?&])csrf_protection=[^&]*&?/g, '$1')
+          .replace(/[?&]$/, '');
+      }
+    } else if (CSRF_PROTECTION_MODE === 'on') {
+      const hasInUrl =
+        typeof config.url === 'string' && config.url.includes('csrf_protection=');
+      const hasInParams =
+        config.params && Object.prototype.hasOwnProperty.call(config.params, 'csrf_protection');
+      if (!hasInUrl && !hasInParams) {
+        config.params = { ...config.params, csrf_protection: 'true' };
+      }
+    }
     return config;
   },
   error => {

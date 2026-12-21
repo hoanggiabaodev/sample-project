@@ -8,6 +8,24 @@ const PageLayout = ({ title, children }) => {
     <>
       <Head>
         <title>{title}</title>
+        <meta
+          name="description"
+          content="Cổng khách hàng Viet Hung Auto - Theo dõi đơn hàng, công nợ và tiến độ giao hàng."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={title || 'Cổng khách hàng | Viet Hung Auto'} />
+        <meta
+          property="og:description"
+          content="Theo dõi đơn hàng, công nợ và tiến độ giao hàng."
+        />
+        <meta property="og:image" content="/images/customer-portal-thumbnail.jpg" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title || 'Cổng khách hàng | Viet Hung Auto'} />
+        <meta
+          name="twitter:description"
+          content="Theo dõi đơn hàng, công nợ và tiến độ giao hàng."
+        />
+        <meta name="twitter:image" content="/images/customer-portal-thumbnail.jpg" />
       </Head>
 
       <div className="flex h-full flex-col bg-[#F5F9FD] text-[#102A56]">
