@@ -5,7 +5,7 @@ import Sidebar from './Sidebar';
 
 const PageLayout = ({ title, children }) => {
   return (
-    <>
+    <> 
       <Head>
         <title>{title}</title>
         <meta
