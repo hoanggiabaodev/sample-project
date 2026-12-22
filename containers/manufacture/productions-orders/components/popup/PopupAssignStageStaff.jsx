@@ -101,10 +101,35 @@ const PopupAssignStageStaff = ({ open, onClose, poId, poCode, productCount = 0, 
     if (finishedStagesRes && !wasOpenRef.current) {
       const rawStages = finishedStagesRes?.data?.stages || [];
       const normalizedRows = rawStages.map(stage => {
-        const selectedStaff = transformStageStaff(stage);
+        const assigned = transformStageStaff(stage);
+        let selectedStaff = assigned;
+
+        // Chỉ bắt mặc định nhân viên từ stage_groups nếu công đoạn chưa có nhân viên được phân công
+        if (assigned.length === 0 && Array.isArray(stage.stage_groups) && stage.stage_groups.length > 0) {
+          const defaultMap = new Map();
+          stage.stage_groups.forEach(group => {
+            (group?.staffs || []).forEach(s => {
+              const sid = String(s?.staffid || s?.id || '');
+              if (sid && !defaultMap.has(sid)) {
+                defaultMap.set(sid, {
+                  id: sid,
+                  name: s?.full_name || s?.name || '',
+                  avatarUrl: s?.profile_image || '',
+                });
+              }
+            });
+          });
+          selectedStaff = Array.from(defaultMap.values());
+        }
+
+        const stageGroups = Array.isArray(stage.stage_groups)
+          ? stage.stage_groups.map(g => g?.name).filter(Boolean).join(', ')
+          : '';
+
         return {
           id: String(stage.stage_id),
           stageName: stage.stage_name || '-',
+          stageGroups,
           isProduct: Number(stage.is_product) === 1,
           isCompleted: Number(stage.active) === 1,
           hadInitialStaff: selectedStaff.length > 0,
@@ -295,6 +320,9 @@ const PopupAssignStageStaff = ({ open, onClose, poId, poCode, productCount = 0, 
                     <th className='w-[220px] px-4 py-3 text-left text-xs font-semibold text-[#0F4F9E] border-b border-r border-[#D7E6FA]'>
                       Công đoạn
                     </th>
+                    <th className='w-[180px] px-4 py-3 text-left text-xs font-semibold text-[#0F4F9E] border-b border-r border-[#D7E6FA]'>
+                      Nhóm/ Tổ
+                    </th>
                     <th className='min-w-[240px] px-4 py-3 text-left text-xs font-semibold text-[#0F4F9E] border-b border-r border-[#D7E6FA]'>
                       Nhân viên
                     </th>
@@ -310,13 +338,13 @@ const PopupAssignStageStaff = ({ open, onClose, poId, poCode, productCount = 0, 
                 <tbody className='divide-y divide-[#E4E7EC] bg-white'>
                   {isLoadingStages ? (
                     <tr>
-                      <td colSpan={4} className='px-4 py-8 text-center text-sm text-[#9295A4]'>
+                      <td colSpan={5} className='px-4 py-8 text-center text-sm text-[#9295A4]'>
                         Đang tải dữ liệu...
                       </td>
                     </tr>
                   ) : rows.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className='px-4 py-8 text-center text-sm text-[#9295A4]'>
+                      <td colSpan={5} className='px-4 py-8 text-center text-sm text-[#9295A4]'>
                         Không có công đoạn nào
                       </td>
                     </tr>
@@ -356,6 +384,13 @@ const PopupAssignStageStaff = ({ open, onClose, poId, poCode, productCount = 0, 
                             ) : null}
                           </div>
                         </div>
+                      </td>
+
+                      {/* Cột 2: Nhóm/ Tổ */}
+                      <td className='px-4 py-3 border-r border-[#E4E7EC] align-middle'>
+                        <span className='text-sm text-[#344054]'>
+                          {row.stageGroups || '-'}
+                        </span>
                       </td>
 
                       {/* Cột 2: Chọn nhân viên */}
