@@ -119,17 +119,6 @@ const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion, dataChar }
             className="focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1.5 border outline-none mb-2"
           />
 
-          <label className="text-[#344054] font-normal text-sm mb-1 ">
-            {dataLang?.client_popup_adress || 'client_popup_adress'}
-          </label>
-          <textarea
-            value={isState.address}
-            onChange={(e) => queryState({ address: e.target.value })}
-            placeholder={dataLang?.client_popup_adress || 'client_popup_adress'}
-            name="fname"
-            type="text"
-            className="focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full min-h-[40px] h-[40px] max-h-[200px] bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-2 border outline-none mb-2"
-          />
         </div>
         <div className="w-[48%]">
           <div>
@@ -322,29 +311,6 @@ const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion, dataChar }
           />
           <div>
             <label className="text-[#344054] font-normal text-sm mb-1 ">
-              {dataLang?.client_popup_days || 'client_popup_days'}
-            </label>
-            <InPutNumericFormat
-              value={isState.debt_limit_day || 0}
-              onValueChange={(e) => queryState({ debt_limit_day: e.floatValue })}
-              isAllowed={(values) => {
-                isAllowedNumberThanWarning(values, dataLang);
-                const { floatValue } = values;
-                if (floatValue == 0) {
-                  return true;
-                }
-                if (floatValue < 0) {
-                  isShow('error', 'Vui lòng nhập lớn hơn 0');
-                  return false
-                }
-                return true
-              }}
-              placeholder={dataLang?.client_popup_days || 'client_popup_days'}
-              className="focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-1.5 border outline-none mb-2"
-            />
-          </div>
-          <div>
-            <label className="text-[#344054] font-normal text-sm mb-1 ">
               {dataLang?.client_popup_city || 'Tỉnh / Thành phố'}
             </label>
             <Select
@@ -403,6 +369,19 @@ const Form = ({ dataLang, dataGroup, isState, queryState, dataRegion, dataChar }
                 }),
               }}
               className="rounded-[5.5px] py-0.5 bg-white border-none xl:text-base text-[14.5px] "
+            />
+          </div>
+          <div className="mt-1">
+            <label className="text-[#344054] font-normal text-sm mb-1 ">
+              {dataLang?.client_popup_adress || 'client_popup_adress'}
+            </label>
+            <textarea
+              value={isState.address}
+              onChange={(e) => queryState({ address: e.target.value })}
+              placeholder={dataLang?.client_popup_adress || 'client_popup_adress'}
+              name="fname"
+              type="text"
+              className="focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full min-h-[40px] h-[40px] max-h-[200px] bg-[#ffffff] rounded-[5.5px] text-[#52575E] font-normal p-2 border outline-none mb-2"
             />
           </div>
         </div>

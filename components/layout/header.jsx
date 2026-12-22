@@ -412,8 +412,8 @@ const Header = () => {
               link: '/piecework-wage/summary',
             },
             {
-              viewOwn: true,
-              view: true,
+              viewOwn: auth?.production_output_prices?.is_view_own,
+              view: auth?.production_output_prices?.is_view,
               name: 'Bảng đơn giá sản lượng',
               link: '/piecework-wage/unit-price',
             },

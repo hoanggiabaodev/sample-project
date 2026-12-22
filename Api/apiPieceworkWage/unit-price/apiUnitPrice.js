@@ -51,6 +51,15 @@ const apiUnitPrice = {
     });
     return response.data;
   },
+
+  async apiSyncZeroSalary(data = {}) {
+    const response = await axiosCustom(
+      'POST',
+      `/api_web/production-output-prices/sync-zero-salary`,
+      { data }
+    );
+    return response.data;
+  },
 };
 
 export default apiUnitPrice;

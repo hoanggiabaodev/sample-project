@@ -276,20 +276,6 @@ const Popup_chitiet = (props) => {
                                                 <span className="text-sm text-slate-400">
                                                     {
                                                         props.dataLang
-                                                            ?.client_popup_days
-                                                    }
-                                                    :
-                                                </span>{" "}
-                                                <span className="font-normal capitalize">
-                                                    {formatNumber(
-                                                        data?.debt_limit_day
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between p-2 mb-4">
-                                                <span className="text-sm text-slate-400">
-                                                    {
-                                                        props.dataLang
                                                             ?.client_popup_date
                                                     }
                                                     :

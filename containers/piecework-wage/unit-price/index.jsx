@@ -17,10 +17,12 @@ import NoData from '@/components/UI/noData/nodata';
 import Pagination from '@/components/UI/pagination';
 import PopupConfirmSimple from '@/components/UI/popupConfim/popupConfirmSimple';
 import { CONFIRM_DELETION, TITLE_DELETE } from '@/constants/delete/deleteTable';
+import { WARNING_ACTION_STATUS_ROLE, WARNING_STATUS_ROLE } from '@/constants/warningStatus/warningStatus';
 import { useStageLookup } from '@/hooks/common/useStages';
 import useSetingServer from '@/hooks/useConfigNumber';
 import { useLimitAndTotalItems } from '@/hooks/useLimitAndTotalItems';
 import usePagination from '@/hooks/usePagination';
+import useActionRole from '@/hooks/useRole';
 import useStatusExprired from '@/hooks/useStatusExprired';
 import useToast from '@/hooks/useToast';
 import formatMoneyConfig from '@/utils/helpers/formatMoney';
@@ -29,6 +31,8 @@ import { debounce } from 'lodash';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import EditIcon from '@/components/icons/common/EditIcon';
 import PopupFormUnitPrice from './components/PopupFormUnitPrice';
 import PopupImportUnitPrice from './components/PopupImportUnitPrice';
 
@@ -49,6 +53,15 @@ const PieceworkUnitPrice = props => {
   const isShow = useToast();
   const router = useRouter();
   const statusExprired = useStatusExprired();
+  const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
+  const { checkAdd, checkEdit, checkDelete } = useActionRole(auth, 'production_output_prices');
+  const modulePermission = auth?.production_output_prices || Object.values(auth || {}).find(item => item?.module === 'production_output_prices');
+  const hasPermissionConfig = Boolean(auth && Object.keys(auth).length > 0);
+  const canView = role == true || !hasPermissionConfig || Number(modulePermission?.is_view) === 1;
+  const canCreate = role == true || checkAdd || Number(modulePermission?.is_create) === 1;
+  const canEdit = role == true || checkEdit || Number(modulePermission?.is_edit) === 1;
+  const canDelete = role == true || checkDelete || Number(modulePermission?.is_delete) === 1;
+  const canImport = canCreate || canEdit;
   const { paginate } = usePagination();
   const { limit, updateLimit: sLimit } = useLimitAndTotalItems();
   const effectiveLimit = useMemo(() => (limit && Number(limit) > 0 ? Number(limit) : 15), [limit]);
@@ -94,6 +107,7 @@ const PieceworkUnitPrice = props => {
         type_products: activeTab,
       });
     },
+    enabled: canView,
     keepPreviousData: true,
   });
 
@@ -105,6 +119,7 @@ const PieceworkUnitPrice = props => {
         stage_id: stageIds.length > 0 ? stageIds : undefined,
       });
     },
+    enabled: canView,
     keepPreviousData: true,
   });
 
@@ -126,6 +141,10 @@ const PieceworkUnitPrice = props => {
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+    if (!canDelete) {
+      isShow('error', WARNING_ACTION_STATUS_ROLE);
+      return;
+    }
     setIsDeleting(true);
     try {
       const res = await apiUnitPrice.apiDelete(deleteTarget);
@@ -142,6 +161,20 @@ const PieceworkUnitPrice = props => {
       setDeleteTarget(null);
     }
   };
+
+  if (!canView) {
+    return (
+      <div className='min-h-screen relative p-5'>
+        <Breadcrumb items={BREADCRUMB_ITEMS} className='3xl:text-sm 2xl:text-xs xl:text-[10px] lg:text-[10px]' />
+        <h2 className='mt-3 text-title-section text-[#52575E] capitalize font-medium'>
+          Bảng đơn giá sản lượng
+        </h2>
+        <div className='mt-6 rounded-lg bg-white p-6 text-center text-[#667085]'>
+          {WARNING_STATUS_ROLE}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='min-h-screen relative'>
@@ -167,8 +200,28 @@ const PieceworkUnitPrice = props => {
               Bảng đơn giá sản lượng
             </h2>
             <div className='flex items-center justify-end gap-2'>
-              <PopupImportUnitPrice onSuccess={handleRefreshAll} />
-              <PopupFormUnitPrice onSuccess={handleRefreshAll} />
+              {canImport ? (
+                <PopupImportUnitPrice onSuccess={handleRefreshAll} />
+              ) : (
+                <button
+                  type='button'
+                  onClick={() => isShow('error', WARNING_ACTION_STATUS_ROLE)}
+                  className='!py-3 3xl:py-3 3xl:px-4 px-3 rounded-lg border border-blue-fmrp text-blue-fmrp responsive-text-sm font-medium'
+                >
+                  Import
+                </button>
+              )}
+              {canCreate ? (
+                <PopupFormUnitPrice onSuccess={handleRefreshAll} />
+              ) : (
+                <button
+                  type='button'
+                  onClick={() => isShow('error', WARNING_ACTION_STATUS_ROLE)}
+                  className='responsive-text-sm 3xl:py-3 3xl:px-4 py-2 px-3 text-sm font-normal rounded-md bg-blue-fmrp text-white'
+                >
+                  + Tạo mới
+                </button>
+              )}
             </div>
           </>
         }
@@ -303,10 +356,21 @@ const PieceworkUnitPrice = props => {
                           {formatMoneyConfig(Number(item?.price || 0), dataSeting)}
                         </RowItemTable>
                         <RowItemTable colSpan={1.5} className='flex items-center justify-center space-x-2 text-center'>
-                          <PopupFormUnitPrice editData={item} onSuccess={handleRefreshAll} />
+                          {canEdit ? (
+                            <PopupFormUnitPrice editData={item} onSuccess={handleRefreshAll} />
+                          ) : (
+                            <button
+                              type='button'
+                              onClick={() => isShow('error', WARNING_ACTION_STATUS_ROLE)}
+                              className='group rounded-lg p-1.5 border border-transparent flex items-center justify-center'
+                              title='Sửa'
+                            >
+                              <EditIcon className='size-4 text-[#003DA0]' />
+                            </button>
+                          )}
                           <button
                             type='button'
-                            onClick={() => setDeleteTarget(item?.id)}
+                            onClick={() => (canDelete ? setDeleteTarget(item?.id) : isShow('error', WARNING_ACTION_STATUS_ROLE))}
                             className='group hover:border-red-01 hover:bg-red-02 rounded-lg p-1.5 border border-transparent transition-all ease-in-out flex items-center justify-center'
                             title='Xóa'
                           >
