@@ -84,7 +84,14 @@ const PopupDetail = props => {
                 </div>
                 <div className='grid grid-cols-6 my-3 font-medium xl:my-4'>
                   <h3 className='3xl:text-[14px] 2xl:text-[13px] xl:text-[12px] text-[11px] col-span-2'>{props.dataLang?.price_quote_customer || 'price_quote_customer'}:</h3>
-                  <h3 className='3xl:text-[14px] 2xl:text-[13px] xl:text-[12px] text-[11px] font-medium col-span-4'>{data?.customer_name}</h3>
+                  <div className='col-span-4 flex flex-wrap items-center gap-2'>
+                    <h3 className='3xl:text-[14px] 2xl:text-[13px] xl:text-[12px] text-[11px] font-medium'>{data?.customer_name}</h3>
+                    {data?.is_over_debt_limit == 1 && data?.debt_approved != 1 && (
+                      <span className='inline-block rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-600'>
+                        Vượt hạn mức công nợ
+                      </span>
+                    )}
+                  </div>
                 </div>
                 {data?.person_contact_name != null ? (
                   <div className='grid grid-cols-6 my-3 font-medium xl:my-4'>

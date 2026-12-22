@@ -75,6 +75,8 @@ const DeliveryReceipt = (props) => {
 
   const [checkedWare, sCheckedWare] = useState({})
 
+  const [debtApprovalLoading, sDebtApprovalLoading] = useState({})
+
   const [isState, sIsState] = useState(initialState)
 
   const { handleTab: _HandleSelectTab } = useTab('-1')
@@ -87,6 +89,15 @@ const DeliveryReceipt = (props) => {
 
   const { is_admin: role, permissions_current: auth } = useSelector((state) => state.auth)
   const isAdmin = role == 1 || role === true || !!Number(auth?.deliveries?.is_view_cogs ?? auth?.deliveries?.view_cogs)
+  const canApproveDebt = role == 1 || role === true || auth?.deliveries?.is_price == 1 || auth?.deliveries?.price == 1
+  const tableColumnCount = 13 + (isAdmin ? 1 : 0) + (canApproveDebt ? 1.5 : 0)
+  const totalGridClass = canApproveDebt
+    ? isAdmin
+      ? 'grid-cols-31'
+      : 'grid-cols-29'
+    : isAdmin
+      ? 'grid-cols-28'
+      : 'grid-cols-26'
 
   const { checkAdd, checkExport } = useActionRole(auth, 'deliveryReceipt')
 
@@ -104,7 +115,7 @@ const DeliveryReceipt = (props) => {
 
   const { data: listBranch = [] } = useBranchList({})
 
-  const { data, isFetching, refetch } = useDeliveryReceiptList(params)
+  const { data, isLoading, refetch } = useDeliveryReceiptList(params)
 
   const { data: listClient = [] } = useClientCombobox(isState.keySearchClient)
 
@@ -271,10 +282,46 @@ const DeliveryReceipt = (props) => {
   }
 
   const _HandleChangeInput = (id, checkedUn, type, value) => {
+    if (type === 'browser' && value?.target?.value === '1') {
+      const delivery = data?.rResult?.find((item) => String(item?.id) === String(id))
+      if (delivery?.is_over_debt_limit == 1 && delivery?.debt_approved != 1) {
+        isShow('error', 'Không thể duyệt kho khi phiếu giao hàng vượt hạn mức công nợ chưa được duyệt')
+        return
+      }
+    }
+
     handleQueryId({
       status: true,
       initialKey: { id, checkedUn, type, value },
     })
+  }
+
+  const handleToggleDebtApproval = async (delivery) => {
+    const id = delivery?.id
+    const status = delivery?.debt_approved == 1 ? 0 : 1
+
+    if (status === 0 && Number(delivery?.warehouseman_id) > 0) {
+      isShow('error', 'Không thể bỏ duyệt công nợ khi phiếu giao hàng đã được duyệt kho')
+      return
+    }
+
+    sDebtApprovalLoading((current) => ({ ...current, [id]: true }))
+    try {
+      const response = await apiDeliveryReceipt.apiConfirmDebt({ id, status })
+      const message = response?.message
+      if (response?.isSuccess == 1 || response?.isSuccess === true) {
+        isShow(response?.alert_type || 'success', message ? dataLang?.[message] || message : 'Cập nhật duyệt công nợ thành công')
+        await refetch()
+        await refetchFilterBar()
+      } else {
+        isShow(response?.alert_type || 'error', message ? dataLang?.[message] || message : 'Cập nhật duyệt công nợ thất bại')
+      }
+    } catch (error) {
+      const message = error?.response?.data?.message || error?.message
+      isShow('error', message ? dataLang?.[message] || message : 'Cập nhật duyệt công nợ thất bại')
+    } finally {
+      sDebtApprovalLoading((current) => ({ ...current, [id]: false }))
+    }
   }
 
   const _ServerSending = async () => {
@@ -476,7 +523,7 @@ const DeliveryReceipt = (props) => {
             <Customscrollbar className="h-full overflow-y-auto">
               {/* className="min:h-[200px] 3xl:h-[82%] 2xl:h-[82%] xl:h-[72%] lg:h-[82%] max:h-[400px] overflow-auto pb-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100" */}
               <div className="w-full">
-                <HeaderTable gridCols={isAdmin ? 14 : 13}>
+                <HeaderTable gridCols={tableColumnCount}>
                   <ColumnTable colSpan={0.5} textAlign={'center'}>
                     {dataLang?.stt || 'stt'}
                   </ColumnTable>
@@ -506,6 +553,11 @@ const DeliveryReceipt = (props) => {
                   <ColumnTable textAlign="left">
                     {dataLang?.delivery_receipt_Creator || 'delivery_receipt_Creator'}
                   </ColumnTable>
+                  {canApproveDebt && (
+                    <ColumnTable textAlign="center" colSpan={1.5}>
+                      Duyệt hạn mức công nợ
+                    </ColumnTable>
+                  )}
                   <ColumnTable textAlign="left" colSpan={1.5}>
                     {dataLang?.delivery_receipt_BrowseStorekeepers || 'delivery_receipt_BrowseStorekeepers'}
                   </ColumnTable>
@@ -516,13 +568,13 @@ const DeliveryReceipt = (props) => {
                     {dataLang?.price_quote_operations || 'price_quote_operations'}
                   </ColumnTable>
                 </HeaderTable>
-                {isFetching && !isState.refreshing ? (
+                {isLoading ? (
                   <Loading className="h-80" color="#0f4f9e" />
                 ) : data?.rResult?.length > 0 ? (
                   <>
                     <div className="divide-y divide-slate-200 min:h-[400px] h-[100%] max:h-[800px] ">
                       {data?.rResult?.map((e, index) => (
-                        <RowTable key={e?.id} gridCols={isAdmin ? 14 : 13}>
+                        <RowTable key={e?.id} gridCols={tableColumnCount}>
                           <RowItemTable colSpan={0.5} textAlign={'center'}>
                             {index + 1}
                           </RowItemTable>
@@ -538,7 +590,14 @@ const DeliveryReceipt = (props) => {
                             />
                           </RowItemTable>
                           <RowItemTable colSpan={1.5} textAlign={'left'}>
-                            {e.name_client}
+                            <div className="flex flex-col items-start gap-1">
+                              <span>{e.name_client}</span>
+                              {e?.is_over_debt_limit == 1 && e?.debt_approved != 1 && (
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-600">
+                                  Vượt hạn mức công nợ
+                                </span>
+                              )}
+                            </div>
                           </RowItemTable>
 
                           <RowItemTable colSpan={1.5} textAlign={'left'}>
@@ -596,6 +655,26 @@ const DeliveryReceipt = (props) => {
                             />
                           </RowItemTable>
 
+                          {canApproveDebt && (
+                            <RowItemTable colSpan={1.5} className="flex flex-col items-center justify-center gap-1">
+                              {e?.is_over_debt_limit == 1 && (
+                                <>
+                                  <label className={`relative inline-flex items-center ${debtApprovalLoading[e?.id] ? 'cursor-wait opacity-60' : 'cursor-pointer'}`}>
+                                    <input
+                                      type="checkbox"
+                                      className="sr-only peer"
+                                      checked={e?.debt_approved == 1}
+                                      disabled={!!debtApprovalLoading[e?.id]}
+                                      onChange={() => handleToggleDebtApproval(e)}
+                                      aria-label={`Duyệt hạn mức công nợ phiếu ${e?.reference_no || e?.id}`}
+                                    />
+                                    <div className="w-11 h-6 bg-gray-200 rounded-full peer-focus:ring-2 peer-focus:ring-blue-300 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:bg-blue-600" />
+                                  </label>
+                                </>
+                              )}
+                            </RowItemTable>
+                          )}
+
                           <RowItemTable colSpan={1.5}>
                             <ButtonWarehouse
                               warehouseman_id={e?.warehouseman_id}
@@ -647,7 +726,7 @@ const DeliveryReceipt = (props) => {
         }
         showTotal={true}
         total={
-          <ContainerTotal className={isAdmin ? 'grid-cols-28' : 'grid-cols-26'}>
+          <ContainerTotal className={totalGridClass}>
             <RowItemTable colSpan={5.5} textAlign={'end'} className="px-5">
               {/* {dataLang?.total_outside || "total_outside"} */}
             </RowItemTable>
