@@ -16,7 +16,7 @@ import InfoTooltip from '@/components/UI/common/InfoTooltip';
 import DateToDateComponent from '@/components/UI/filterComponents/dateTodateComponent';
 import Loading from '@/components/UI/loading/loading';
 import MultiValue from '@/components/UI/mutiValue/multiValue';
-import NoData from '@/components/UI/noData/nodata'; 
+import NoData from '@/components/UI/noData/nodata';
 import PopupConfim from '@/components/UI/popupConfim/popupConfim';
 import { CONFIRM_DELETION, TITLE_DELETE_COMMAND, TITLE_DELETE_PRODUCTIONS_ORDER } from '@/constants/delete/deleteTable';
 import { FORMAT_MOMENT } from '@/constants/formatDate/formatDate';
@@ -49,9 +49,9 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { useDispatch, useSelector } from 'react-redux';
 import { v4 as uddid } from 'uuid';
+import { useDeleteStage } from '../../hooks/useProductionOrders';
 import { useProductionOrdersCombobox } from '../../hooks/useProductionOrdersCombobox';
 import { useProductionOrdersComboboxDetail } from '../../hooks/useProductionOrdersComboboxDetail';
-import { useDeleteStage } from '../../hooks/useProductionOrders';
 import { printProductionsOrderPDF } from '../../utils/printProductionsOrderPDF';
 import PopupCompleteCommand from '../popup/PopupCompleteCommand';
 import PopupPrintTemProduct from '../popup/PopupPrintTemProduct';
@@ -117,6 +117,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
   });
 
   const queryValue = key => sIsValue(prve => ({ ...prve, ...key }));
+  const searchInputRef = useRef(null);
 
   const fetchDataTable = async (page = 1, type) => {
     try {
@@ -1399,44 +1400,26 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
         </h2>
 
         <div className='flex items-center gap-2 xl:max-w-[70%]'>
-          <div className='relative flex items-center justify-end'>
-            {/* Animated Search Input */}
-            <AnimatePresence>
-              {isOpenSearch && (
-                <motion.div
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: '100%', opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={{ duration: 0.3, ease: 'easeInOut' }}
-                  className='overflow-hidden'
-                >
-                  <form className='relative flex items-center w-full'>
-                    <input
-                      onChange={e => onChangeSearch(e)}
-                      className={`${isOpenSearch ? 'rounded-l-lg border-r-0 border-[#D0D5DD] focus:border-[#3276FA]' : 'rounded-lg border-[#D0D5DD]'
-                        } relative border  bg-white pl-2 3xl:h-10 h-9 text-base-default 3xl:w-[300px] w-[280px] focus:outline-none placeholder:text-[#3A3E4C] 3xl:placeholder:text-base placeholder:text-sm placeholder:font-normal`}
-                      type='text'
-                      // value={isStateProvider?.productionsOrders.search}
-                      placeholder={dataLang?.productions_orders_find || 'productions_orders_find'}
-                    />
-                  </form>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <motion.div layout transition={{ duration: 0.3, ease: 'easeInOut' }}>
-              <ButtonAnimationNew
-                icon={
-                  <div className='3xl:size-6 size-5'>
-                    <MagnifyingGlassIcon className='size-full' />
-                  </div>
-                }
-                hideTitle={true}
-                className={`${isOpenSearch ? 'rounded-r-lg bg-[#1760B9] text-white border-[#3276FA]' : 'rounded-lg text-[#9295A4] border-[#D0D5DD]'
-                  } flex items-center justify-center 3xl:w-12 w-10 3xl:h-10 h-9 shrink-0 border`}
-                onClick={toggleSearch}
+          <div className='relative flex items-center'>
+            <form className='relative flex items-center'>
+              <input
+                ref={searchInputRef}
+                onChange={e => onChangeSearch(e)}
+                className='relative h-9 w-[340px] 2xl:h-10 2xl:w-[400px] 3xl:w-[460px] rounded-l-lg border border-r-0 border-[#D0D5DD] bg-white pl-3 pr-2 text-base-default focus:border-[#3276FA] focus:outline-none placeholder:text-[#3A3E4C] placeholder:text-sm placeholder:font-normal'
+                type='text'
+                placeholder='Tìm kiếm mã lệnh sản xuất'
               />
-            </motion.div>
+            </form>
+            <ButtonAnimationNew
+              icon={
+                <div className='3xl:size-6 size-5'>
+                  <MagnifyingGlassIcon className='size-full' />
+                </div>
+              }
+              hideTitle={true}
+              className='flex h-9 w-10 shrink-0 items-center justify-center rounded-r-lg border border-[#3276FA] bg-[#1760B9] text-white 2xl:h-10 3xl:w-12'
+              onClick={() => searchInputRef.current?.focus()}
+            />
           </div>
 
           <DateToDateComponent
