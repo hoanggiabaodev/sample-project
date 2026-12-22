@@ -6,9 +6,15 @@ import PopupCustom from '@/components/UI/popup';
 import { useStageLookup } from '@/hooks/common/useStages';
 import useToast from '@/hooks/useToast';
 import { useQuery } from '@tanstack/react-query';
-import InPutMoneyFormat from '@/components/UI/inputNumericFormat/inputMoneyFormat';
 import { debounce } from 'lodash';
 import { useEffect, useMemo, useState } from 'react';
+
+const formatPriceDisplay = val => {
+  if (val === '' || val === null || val === undefined) return '';
+  const digits = String(val).replace(/[^\d]/g, '');
+  if (!digits) return '';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+};
 
 const PopupFormUnitPrice = ({ editData = null, onSuccess }) => {
   const isShow = useToast();
@@ -188,13 +194,14 @@ const PopupFormUnitPrice = ({ editData = null, onSuccess }) => {
           <label className='text-sm font-semibold text-[#141522]'>
             Đơn giá sản lượng <span className='text-[#EE1E1E]'>*</span>
           </label>
-          <InPutMoneyFormat
-            value={price === '' ? '' : price}
-            thousandSeparator=','
-            decimalSeparator='.'
-            allowNegative={false}
-            isNumericString
-            onValueChange={values => setPrice(values.value)}
+          <input
+            type='text'
+            inputMode='numeric'
+            value={formatPriceDisplay(price)}
+            onChange={e => {
+              const raw = e.target.value.replace(/[^\d]/g, '');
+              setPrice(raw);
+            }}
             placeholder='Nhập đơn giá sản lượng'
             className='h-[40px] w-full rounded-lg border border-[#D0D5DD] px-3 text-sm text-[#171717] outline-none focus:border-blue-fmrp'
           />
