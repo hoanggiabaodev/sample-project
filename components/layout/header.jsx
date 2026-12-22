@@ -411,6 +411,12 @@ const Header = () => {
               name: 'Tổng hợp lương sản lượng',
               link: '/piecework-wage/summary',
             },
+            {
+              viewOwn: true,
+              view: true,
+              name: 'Bảng đơn giá sản lượng',
+              link: '/piecework-wage/unit-price',
+            },
           ],
         },
       ],
