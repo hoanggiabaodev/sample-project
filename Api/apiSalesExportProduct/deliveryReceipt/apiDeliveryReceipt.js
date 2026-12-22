@@ -16,6 +16,10 @@ const apiDeliveryReceipt = {
         const response = await axiosCustom('POST', `/api_web/Api_delivery/confirmWarehouse?csrf_protection=true`, data);
         return response.data
     },
+    async apiConfirmDebt(payload) {
+        const response = await axiosCustom('POST', `/api_web/Api_delivery/confirmDebt?csrf_protection=true`, { data: payload });
+        return response.data
+    },
     async apiDetail(id) {
         const response = await axiosCustom('GET', `/api_web/Api_delivery/get/${id}?csrf_protection=true`);
         return response.data
