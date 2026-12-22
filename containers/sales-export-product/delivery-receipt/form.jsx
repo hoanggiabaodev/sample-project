@@ -82,6 +82,8 @@ const DeliveryReceiptForm = (props) => {
 
   const [onSending, sOnSending] = useState(false)
 
+  const [debtLimitConfirmation, sDebtLimitConfirmation] = useState(null)
+
   const [generalTax, sThuetong] = useState()
 
   const [generalDiscount, sChietkhautong] = useState(0)
@@ -267,17 +269,17 @@ const DeliveryReceiptForm = (props) => {
               // Nếu không match được kho thì để null để validate bắt lỗi đúng (warehouse === null)
               warehouse: warehouse
                 ? {
-                    label: warehouse?.location_name,
-                    value: warehouse?.id,
-                    warehouse_name: warehouse?.warehouse_name,
-                    qty: warehouse?.quantity,
-                    lot: warehouse?.lot,
-                    date: warehouse?.expiration_date,
-                    serial: warehouse?.serial,
-                    value_1: warehouse?.value_1,
-                    value_2: warehouse?.value_2,
-                    value_3: warehouse?.value_3,
-                  }
+                  label: warehouse?.location_name,
+                  value: warehouse?.id,
+                  warehouse_name: warehouse?.warehouse_name,
+                  qty: warehouse?.quantity,
+                  lot: warehouse?.lot,
+                  date: warehouse?.expiration_date,
+                  serial: warehouse?.serial,
+                  value_1: warehouse?.value_1,
+                  value_2: warehouse?.value_2,
+                  value_3: warehouse?.value_3,
+                }
                 : null,
               dataWarehouse: e?.item?.warehouseList?.map((s) => ({
                 label: s?.location_name,
@@ -310,9 +312,8 @@ const DeliveryReceiptForm = (props) => {
             idParenBackend: e?.item?.id,
             matHang: {
               e: e?.item,
-              label: `${e.item?.name} <span style={{display: none}}>${
-                e.item?.code + e.item?.product_variation + e.item?.text_type + e.item?.unit_name
-              }</span>`,
+              label: `${e.item?.name} <span style={{display: none}}>${e.item?.code + e.item?.product_variation + e.item?.text_type + e.item?.unit_name
+                }</span>`,
               value: e.item?.id,
             },
             child: child,
@@ -377,7 +378,7 @@ const DeliveryReceiptForm = (props) => {
       sDataAddress(rResult?.map((e) => ({ label: e.address, value: e.id })))
 
       sOnFetchingAddress(false)
-    } catch (error) {}
+    } catch (error) { }
   }
 
   const handleSaveStatus = () => {
@@ -629,10 +630,10 @@ const DeliveryReceiptForm = (props) => {
       tax: generalTax
         ? generalTax
         : {
-            label: value?.e?.tax_name == null ? 'Miễn thuế' : value?.e?.tax_name,
-            value: value?.e?.tax_id_item,
-            tax_rate: value?.e?.tax_rate_item,
-          },
+          label: value?.e?.tax_name == null ? 'Miễn thuế' : value?.e?.tax_name,
+          value: value?.e?.tax_id_item,
+          tax_rate: value?.e?.tax_rate_item,
+        },
       note: value?.e?.note_item,
     }
     return {
@@ -942,10 +943,11 @@ const DeliveryReceiptForm = (props) => {
         isShow('error', `${dataLang?.required_field_null}`)
       }
     } else {
-      sOnSending(true)
+      _ServerSending()
     }
   }
-  const _ServerSending = async () => {
+  const _ServerSending = async (confirmOverDebtLimit = false) => {
+    sOnSending(true)
     let formData = new FormData()
     formData.append('code', code ? code : '')
     formData.append(
@@ -959,6 +961,9 @@ const DeliveryReceiptForm = (props) => {
     formData.append('staff_id', idStaff?.value ? idStaff?.value : '')
     formData.append('product_order_id', idProductOrder?.value ? idProductOrder?.value : '')
     formData.append('note', note ? note : '')
+    if (confirmOverDebtLimit) {
+      formData.append('confirm_over_debt_limit', '1')
+    }
 
     const firstChild = listData?.[0]?.child[0]
 
@@ -976,25 +981,34 @@ const DeliveryReceiptForm = (props) => {
       })
     })
     try {
-      const { isSuccess, message } = await apiDeliveryReceipt.apiHangdingDeliveryReceipt(id, formData)
+      const response = await apiDeliveryReceipt.apiHangdingDeliveryReceipt(id, formData)
+      if (response?.require_confirm_debt_limit) {
+        sDebtLimitConfirmation(response)
+        sOnSending(false)
+        return
+      }
+
+      const { isSuccess, message } = response || {}
       if (isSuccess) {
         isShow('success', `${dataLang[message] || message}`)
         resetAllStates()
         sListData([])
         router.push(routerDeliveryReceipt.home)
-        sOnSending(false)
       } else {
         isShow('error', `${dataLang[message] || message}`)
-        sOnSending(false)
       }
     } catch (error) {
+      const errorResponse = error?.response?.data
+      if (errorResponse?.require_confirm_debt_limit) {
+        sDebtLimitConfirmation(errorResponse)
+      } else {
+        const message = errorResponse?.message || error?.message
+        if (message) isShow('error', `${dataLang?.[message] || message}`)
+      }
+    } finally {
       sOnSending(false)
     }
   }
-
-  useEffect(() => {
-    onSending && _ServerSending()
-  }, [onSending])
 
   const breadcrumbItems = [
     {
@@ -1005,11 +1019,10 @@ const DeliveryReceiptForm = (props) => {
       href: routerDeliveryReceipt.home,
     },
     {
-      label: `${
-        id
-          ? dataLang?.delivery_receipt_edit || 'delivery_receipt_edit'
-          : dataLang?.delivery_receipt_add || 'delivery_receipt_add'
-      }`,
+      label: `${id
+        ? dataLang?.delivery_receipt_edit || 'delivery_receipt_edit'
+        : dataLang?.delivery_receipt_add || 'delivery_receipt_add'
+        }`,
     },
   ]
 
@@ -1083,9 +1096,8 @@ const DeliveryReceiptForm = (props) => {
                         return (
                           <div
                             key={e?.id?.toString()}
-                            className={`grid items-center grid-cols-[minmax(0,2fr)_minmax(0,7fr)] gap-4 2xl:gap-5 my-1 py-4 ${
-                              isLast ? '' : 'border-b border-[#F3F3F4]'
-                            }`}
+                            className={`grid items-center grid-cols-[minmax(0,2fr)_minmax(0,7fr)] gap-4 2xl:gap-5 my-1 py-4 ${isLast ? '' : 'border-b border-[#F3F3F4]'
+                              }`}
                           >
                             {/* Mặt hàng */}
                             <div className="h-full p-2">
@@ -1167,23 +1179,21 @@ const DeliveryReceiptForm = (props) => {
                                           (id && (ce?.warehouse?.label == null || ce?.warehouse?.warehouse_name == null))
                                         )
                                       ) && (
-                                        <span className="text-red-500 text-xs mt-1">Vui lòng chọn kho</span>
-                                      )}
+                                          <span className="text-red-500 text-xs mt-1">Vui lòng chọn kho</span>
+                                        )}
                                     </div>
                                     {/* Số lượng */}
                                     <div className="flex items-center justify-center">
                                       <div
-                                        className={`relative flex items-center justify-center 3xl:p-1 xl:p-[2px] p-[1px] border rounded-3xl ${
-                                          errQuantity &&
+                                        className={`relative flex items-center justify-center 3xl:p-1 xl:p-[2px] p-[1px] border rounded-3xl ${errQuantity &&
                                           (ce?.quantity == null || ce?.quantity == '' || ce?.quantity == 0)
-                                            ? 'border-red-500'
-                                            : errSurvive
+                                          ? 'border-red-500'
+                                          : errSurvive
                                             ? ' border-red-500'
                                             : 'focus:border-brand-color hover:border-brand-color border-neutral-N400'
-                                        }  ${
-                                          (ce?.quantity == 0 && 'border-red-500') ||
+                                          }  ${(ce?.quantity == 0 && 'border-red-500') ||
                                           (ce?.quantity == '' && 'border-red-500')
-                                        } `}
+                                          } `}
                                       >
                                         <button
                                           disabled={
@@ -1266,13 +1276,12 @@ const DeliveryReceiptForm = (props) => {
                                     </div>
                                     {/* Đơn giá */}
                                     <div
-                                      className={`flex items-center justify-center py-2 px-2 2xl:px-3 rounded-lg border ${
-                                        errPrice && (ce?.price === null || ce?.price === '')
-                                          ? 'border-red-500'
-                                          : errSurvivePrice && (ce?.price === null || ce?.price === '')
+                                      className={`flex items-center justify-center py-2 px-2 2xl:px-3 rounded-lg border ${errPrice && (ce?.price === null || ce?.price === '')
+                                        ? 'border-red-500'
+                                        : errSurvivePrice && (ce?.price === null || ce?.price === '')
                                           ? 'border-red-500'
                                           : 'focus:border-brand-color hover:border-brand-color border-neutral-N400'
-                                      } ${ce?.price === '' || (ce?.price === null && 'border-red-500')} `}
+                                        } ${ce?.price === '' || (ce?.price === null && 'border-red-500')} `}
                                     >
                                       <InPutMoneyFormat
                                         className={`appearance-none text-center responsive-text-sm font-semibold w-full focus:outline-none `}
@@ -1308,9 +1317,8 @@ const DeliveryReceiptForm = (props) => {
                                         onChange={(value) => _HandleChangeChild(e?.id, ce?.id, 'tax', value)}
                                         renderOption={(option, isLabel) => (
                                           <div
-                                            className={`flex items-center justify-start gap-1 text-[#1C252E] ${
-                                              isLabel ? 'py-1 2xl:py-2' : ''
-                                            }`}
+                                            className={`flex items-center justify-start gap-1 text-[#1C252E] ${isLabel ? 'py-1 2xl:py-2' : ''
+                                              }`}
                                           >
                                             <h2 className="responsive-text-sm leading-normal">{option?.label}</h2>
                                             {option?.tax_rate !== '0' && option?.tax_rate !== '5' && (
@@ -1328,9 +1336,9 @@ const DeliveryReceiptForm = (props) => {
                                     <ItemTotalAndDelete
                                       total={formatNumber(
                                         ce?.price *
-                                          (1 - Number(ce?.discount) / 100) *
-                                          (1 + Number(ce?.tax?.tax_rate) / 100) *
-                                          Number(ce?.quantity)
+                                        (1 - Number(ce?.discount) / 100) *
+                                        (1 + Number(ce?.tax?.tax_rate) / 100) *
+                                        Number(ce?.quantity)
                                       )}
                                       onDelete={_HandleDeleteChild.bind(this, e?.id, ce?.id)}
                                     />
@@ -1547,16 +1555,42 @@ const DeliveryReceiptForm = (props) => {
       onSave={_HandleSubmit.bind(this)}
       onSending={onSending}
       popupConfim={
-        <PopupConfim
-          dataLang={dataLang}
-          type="warning"
-          title={TITLE_DELETE_ITEMS}
-          subtitle={CONFIRMATION_OF_CHANGES}
-          isOpen={isOpen}
-          nameModel={'change_item'}
-          save={handleSaveStatus}
-          cancel={handleCancleStatus}
-        />
+        <>
+          <PopupConfim
+            dataLang={dataLang}
+            type="warning"
+            title={TITLE_DELETE_ITEMS}
+            subtitle={CONFIRMATION_OF_CHANGES}
+            isOpen={isOpen}
+            nameModel={'change_item'}
+            save={handleSaveStatus}
+            cancel={handleCancleStatus}
+          />
+          <PopupConfim
+            type='warning'
+            title='Xác nhận tạo phiếu giao hàng'
+            subtitle={
+              <p>
+                Công nợ khách hàng này đã vượt hạn mức
+                {debtLimitConfirmation?.debt_info?.over_amount != null
+                  ? ` ${formatMoney(debtLimitConfirmation.debt_info.over_amount)} đ`
+                  : ''}
+                . Bạn có muốn tiếp tục tạo phiếu giao hàng không?
+              </p>
+            }
+            isOpen={!!debtLimitConfirmation}
+            forceConfirm
+            confirmLabel={onSending ? 'Đang xử lý...' : 'Tiếp tục'}
+            cancelLabel='Không'
+            save={() => {
+              if (onSending) return
+              sDebtLimitConfirmation(null)
+              _ServerSending(true)
+            }}
+            cancel={() => sDebtLimitConfirmation(null)}
+            onClose={() => sDebtLimitConfirmation(null)}
+          />
+        </>
       }
     />
   )

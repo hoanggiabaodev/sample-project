@@ -9,7 +9,10 @@ import SelectSearchReport from '@/components/common/select/SelectSearchReport'
 import ReportLayout from '@/components/layout/ReportLayout'
 import TableSection from '@/components/layout/ReportLayout/TableSection'
 import { useLanguageContext } from '@/context/ui/LanguageContext'
+import { usePersistedBranches } from '@/hooks/common/usePersistedBranches'
+import { useProductCategoryOption } from '@/hooks/common/useProductCategoryOption'
 import { useGetWarehouse } from '@/hooks/common/useWarehouses'
+import { useGetItemsWithBranch } from '@/hooks/useComboBoxReport'
 import usePagination from '@/hooks/usePagination'
 import useStatusExprired from '@/hooks/useStatusExprired'
 import formatMoneyOrDash from '@/utils/helpers/formatMoneyOrDash'
@@ -21,8 +24,6 @@ import { useDebounce } from 'use-debounce'
 import { useExportExcel } from './hooks/useExportExcel'
 import { useGetListReportStock } from './hooks/useGetListReportStock'
 import PopupWarehouseDetail from './popup/popupWarehouseDetail'
-import { usePersistedBranches } from '@/hooks/common/usePersistedBranches'
-import { useGetItemsWithBranch } from '@/hooks/useComboBoxReport'
 
 const breadcrumbItems = [
   {
@@ -49,6 +50,8 @@ const EntryAndExist = (props) => {
     endDate: undefined,
   })
   const [selectedWarehouse, setSelectedWarehouse] = useState(null)
+  const [selectedCategory, setSelectedCategory] = useState(null)
+  const { data: categoryOptions = [] } = useProductCategoryOption()
   const [isInitialized, setIsInitialized] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [debouncedSearchTerm] = useDebounce(searchTerm, 500)
@@ -85,6 +88,7 @@ const EntryAndExist = (props) => {
     filter: {
       branch_ids: selectedBranches?.length > 0 ? selectedBranches : null,
       warehouses_id: selectedWarehouse?.value,
+      ...(selectedCategory?.value && { category_id: selectedCategory.value }),
       ...(dateRange?.startDate !== undefined && { start_date: dateRange.startDate }),
       ...(dateRange?.endDate !== undefined && { end_date: dateRange.endDate }),
       ...(selectedProducts.length > 0 && { items: selectedProducts.map((product) => product.value) }),
@@ -95,7 +99,7 @@ const EntryAndExist = (props) => {
     if (refetchReportImport && isInitialized) {
       refetchReportImport()
     }
-  }, [limit, dateRange, selectedWarehouse, selectedProducts, debouncedSearchValue, currentPage, refetchReportImport, isInitialized])
+  }, [limit, dateRange, selectedWarehouse, selectedCategory, selectedProducts, debouncedSearchValue, currentPage, refetchReportImport, isInitialized])
 
   useEffect(() => {
     // Cập nhật options khi dataProduct thay đổi
@@ -109,13 +113,13 @@ const EntryAndExist = (props) => {
       // Giữ lại các options đã được chọn
       const selectedOptionValues = selectedProducts.map((p) => p.value)
       const existingSelectedOptions = productOptions.filter((opt) => selectedOptionValues.includes(opt.value))
-      
+
       // Kết hợp options mới với các options đã chọn, loại bỏ trùng lặp
       const combinedOptions = [...existingSelectedOptions, ...newOptions]
       const uniqueOptions = combinedOptions.filter(
         (option, index, self) => index === self.findIndex((o) => o.value === option.value)
       )
-      
+
       setProductOptions(uniqueOptions)
     } else if (!dataProduct && selectedProducts.length > 0) {
       // Nếu không có dữ liệu mới nhưng có sản phẩm đã chọn, giữ lại chúng
@@ -266,6 +270,21 @@ const EntryAndExist = (props) => {
               />
 
               <SelectSearchReport
+                placeholder="Nhóm thành phẩm"
+                onChange={(value) => {
+                  const selected = categoryOptions.find((item) => item.value === value) || null
+                  setSelectedCategory(selected)
+                }}
+                onClear={() => {
+                  setSelectedCategory(null)
+                }}
+                icon={<PiPackage color="#9295A4" className="size-4" />}
+                className="w-[200px] 2xl:w-[250px]"
+                options={categoryOptions}
+                value={selectedCategory}
+              />
+
+              <SelectSearchReport
                 placeholder="Mặt hàng"
                 onSearch={(value) => {
                   setSearchTerm(value)
@@ -286,7 +305,7 @@ const EntryAndExist = (props) => {
                 value={searchValue}
                 classNameBox="!py-2 2xl:!p-2.5"
               />
-              <OnResetData sOnFetching={() => {}} onClick={refetchReportImport} className="!py-3" />
+              <OnResetData sOnFetching={() => { }} onClick={refetchReportImport} className="!py-3" />
               <ExcelFileComponent
                 dataLang={dataLang}
                 filename="Báo cáo xuất nhập tồn"

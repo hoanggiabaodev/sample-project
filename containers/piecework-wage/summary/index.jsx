@@ -14,7 +14,11 @@ import { useProductionOrdersCombobox } from '@/containers/manufacture/production
 import { useExportExcel } from '@/containers/piecework-wage/summary/hooks/useExportExcel';
 import { useItemsVariantSearchCombobox } from '@/hooks/common/useItems';
 import { useSearchStaffs } from '@/hooks/common/useStaffs';
+import apiUnitPrice from '@/Api/apiPieceworkWage/unit-price/apiUnitPrice';
+import PopupConfim from '@/components/UI/popupConfim/popupConfim';
+import { WARNING_ACTION_STATUS_ROLE } from '@/constants/warningStatus/warningStatus';
 import useToast from '@/hooks/useToast';
+import useActionRole from '@/hooks/useRole';
 import { useLookupGroupMembers } from '@/managers/api/piecework-wage/useImportOutput';
 import { useSummary, useSummaryDetail } from '@/managers/api/piecework-wage/useSummary';
 import formatNumber from '@/utils/helpers/formatnumber';
@@ -25,6 +29,7 @@ import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { PiClipboardTextLight } from 'react-icons/pi';
 import { useDebounce } from 'use-debounce';
+import { useSelector } from 'react-redux';
 
 const breadcrumbItems = [
   { label: 'Lương sản lượng', },
@@ -45,6 +50,11 @@ const normalizeTop = (pinned, options) => {
 };
 
 const Summary = () => {
+  const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
+  const { checkEdit } = useActionRole(auth, 'production_output_prices');
+  const modulePermission = auth?.production_output_prices || Object.values(auth || {}).find(item => item?.module === 'production_output_prices');
+  const hasPermissionConfig = Boolean(auth && Object.keys(auth).length > 0);
+  const canEditUnitPrice = role == true || checkEdit || Number(modulePermission?.is_edit) === 1 || !hasPermissionConfig;
   const [activeTab, setActiveTab] = useState(tabs[0]);
   const [selectedStaffIds, setSelectedStaffIds] = useState([]);
   const [selectedGroup, setSelectedGroup] = useState([]);
@@ -58,6 +68,9 @@ const Summary = () => {
   const [debouncedSearchProduct] = useDebounce(searchProduct, 300);
   const [search, setSearch] = useState('');
   const [debouncedSearch] = useDebounce(search, 300);
+  const [isSyncPriceOpen, setIsSyncPriceOpen] = useState(false);
+  const [isSyncingPrice, setIsSyncingPrice] = useState(false);
+  const [syncUpdateType, setSyncUpdateType] = useState('zero');
   const showToast = useToast();
   const [dateFilter, setDateFilter] = useState({
     startDate: moment().startOf('month').toDate(),
@@ -265,14 +278,14 @@ const Summary = () => {
   const handleProductionOrderChange = (values) => {
     const selectedValues = Array.isArray(values) ? values : [];
     setSelectedProductionOrder(selectedValues);
-    
+
     // Cập nhật pinned items: giữ lại các item cũ nếu vẫn còn trong selectedValues, thêm item mới
     setPinnedProductionOrders(prev => {
       const selectedKeys = new Set(selectedValues.map(v => String(v)));
-      
+
       // Giữ lại các pinned items cũ nếu vẫn còn được chọn
       const keptPinned = prev.filter(p => selectedKeys.has(String(p.value)));
-      
+
       // Tìm các item mới được chọn nhưng chưa có trong pinned
       const existingKeys = new Set(keptPinned.map(p => String(p.value)));
       const newPinned = selectedValues
@@ -285,7 +298,7 @@ const Summary = () => {
           return prev.find(p => String(p.value) === String(val));
         })
         .filter(Boolean);
-      
+
       return [...keptPinned, ...newPinned];
     });
   };
@@ -299,14 +312,14 @@ const Summary = () => {
   const handleProductChange = (values) => {
     const selectedValues = Array.isArray(values) ? values : [];
     setSelectedProduct(selectedValues);
-    
+
     // Cập nhật pinned items: giữ lại các item cũ nếu vẫn còn trong selectedValues, thêm item mới
     setPinnedProducts(prev => {
       const selectedKeys = new Set(selectedValues.map(v => String(v)));
-      
+
       // Giữ lại các pinned items cũ nếu vẫn còn được chọn
       const keptPinned = prev.filter(p => selectedKeys.has(String(p.value)));
-      
+
       // Tìm các item mới được chọn nhưng chưa có trong pinned
       const existingKeys = new Set(keptPinned.map(p => String(p.value)));
       const newPinned = selectedValues
@@ -319,7 +332,7 @@ const Summary = () => {
           return prev.find(p => String(p.value) === String(val));
         })
         .filter(Boolean);
-      
+
       return [...keptPinned, ...newPinned];
     });
   };
@@ -476,6 +489,106 @@ const Summary = () => {
               {isExporting ? 'Đang xuất...' : 'Xuất file excel'}
             </span>
           </button>
+
+          <button
+            type='button'
+            disabled={isSyncingPrice}
+            onClick={() => {
+              if (!canEditUnitPrice) {
+                showToast('error', WARNING_ACTION_STATUS_ROLE);
+                return;
+              }
+              if (!dateFilter.startDate || !dateFilter.endDate) {
+                showToast('error', 'Vui lòng chọn khoảng ngày');
+                return;
+              }
+              setSyncUpdateType('zero');
+              setIsSyncPriceOpen(true);
+            }}
+            className={`ml-auto h-[42px] flex items-center justify-center gap-2 py-2 px-4 rounded-lg bg-white border border-blue-fmrp text-blue-fmrp text-sm font-medium transition hover:bg-[#E7F2FE] whitespace-nowrap ${isSyncingPrice ? 'opacity-60 cursor-not-allowed' : ''
+              }`}
+          >
+            {isSyncingPrice ? 'Đang cập nhật...' : 'Cập nhật giá sản lượng'}
+          </button>
+
+          <PopupConfim
+            type='warning'
+            isOpen={isSyncPriceOpen}
+            forceConfirm
+            title='Cập nhật giá sản lượng'
+            subtitle={
+              <div className='mt-3 flex flex-col gap-2.5 text-left'>
+                <p className='text-sm text-[#667085] text-left mb-1'>
+                  Khoảng thời gian:{' '}
+                  <span className='font-semibold text-[#171717]'>
+                    {dateFilter.startDate ? moment(dateFilter.startDate).format('DD/MM/YYYY') : ''} -{' '}
+                    {dateFilter.endDate ? moment(dateFilter.endDate).format('DD/MM/YYYY') : ''}
+                  </span>
+                </p>
+                {[
+                  {
+                    key: 'zero',
+                    label: 'Chỉ cập nhật giá = 0',
+                    desc: 'Chỉ cập nhật các mặt hàng chưa có đơn giá',
+                  },
+                  {
+                    key: 'all',
+                    label: 'Cập nhật tất cả',
+                    desc: 'Cập nhật cả mặt hàng chưa có đơn giá lẫn mặt hàng đã có đơn giá.',
+                  },
+                ].map(opt => (
+                  <label
+                    key={opt.key}
+                    onClick={() => setSyncUpdateType(opt.key)}
+                    className={`flex items-start gap-2.5 rounded-lg border p-3 cursor-pointer transition ${syncUpdateType === opt.key
+                      ? 'border-blue-fmrp bg-[#F4F8FE]'
+                      : 'border-[#E4E7EC] bg-white hover:bg-[#F9FAFB]'
+                      }`}
+                  >
+                    <input
+                      type='radio'
+                      name='syncUpdateType'
+                      checked={syncUpdateType === opt.key}
+                      onChange={() => setSyncUpdateType(opt.key)}
+                      className='mt-0.5 size-4 accent-blue-fmrp'
+                    />
+                    <div className='flex flex-col'>
+                      <span className='text-sm font-medium text-[#171717]'>{opt.label}</span>
+                      <span className='text-xs text-[#667085]'>{opt.desc}</span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            }
+            cancel={() => setIsSyncPriceOpen(false)}
+            onClose={() => setIsSyncPriceOpen(false)}
+            save={async () => {
+              if (!canEditUnitPrice) {
+                showToast('error', WARNING_ACTION_STATUS_ROLE);
+                return;
+              }
+              setIsSyncPriceOpen(false);
+              setIsSyncingPrice(true);
+              try {
+                const res = await apiUnitPrice.apiSyncZeroSalary({
+                  start_date: moment(dateFilter.startDate).format('YYYY-MM-DD'),
+                  end_date: moment(dateFilter.endDate).format('YYYY-MM-DD'),
+                  update_type: syncUpdateType,
+                });
+                if (Number(res?.isSuccess) === 1 || Number(res?.result) === 1) {
+                  showToast('success', res?.message || 'Cập nhật giá thành công');
+                  refetchSummary?.();
+                  refetchSummaryDetail?.();
+                } else {
+                  showToast('error', res?.message || 'Cập nhật giá thất bại');
+                }
+              } catch (error) {
+                showToast('error', error?.response?.data?.message || 'Có lỗi xảy ra khi cập nhật giá');
+              } finally {
+                setIsSyncingPrice(false);
+              }
+            }}
+          />
         </div>
         {activeTab.id === 'summary' ? (
           <div className='bg-white overflow-hidden flex flex-col flex-1 min-h-0'>
