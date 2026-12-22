@@ -83,6 +83,7 @@ const OrderForm = props => {
   const [idPurchases, sIdPurchases] = useState([]);
   const [idBranch, sIdBranch] = useState(null);
   const [errSupplier, sErrSupplier] = useState(false);
+  const [errPaymentDueDate, sErrPaymentDueDate] = useState(false);
   const [errStaff, sErrStaff] = useState(false);
   const [errPurchase, sErrPurchase] = useState(false);
   const [errBranch, sErrBranch] = useState(false);
@@ -661,8 +662,9 @@ const OrderForm = props => {
     const checkDeliveryDate = newDataOption.some(e => !e?.delivery_date);
 
     if (optionType == '0') {
-      if (idSupplier == null || idStaff == null || idBranch == null || check || checkDeliveryDate) {
+      if (idSupplier == null || idStaff == null || idBranch == null || !paymentDueDate || check || checkDeliveryDate) {
         idSupplier == null && sErrSupplier(true);
+        !paymentDueDate && sErrPaymentDueDate(true);
         idStaff == null && sErrStaff(true);
         idBranch == null && sErrBranch(true);
         checkDeliveryDate && sErrDeliveryDate(true);
@@ -674,8 +676,9 @@ const OrderForm = props => {
         sOnSending(true);
       }
     } else {
-      if (idSupplier == null || idStaff == null || idBranch == null || check || checkDeliveryDate) {
+      if (idSupplier == null || idStaff == null || idBranch == null || !paymentDueDate || check || checkDeliveryDate) {
         idSupplier == null && sErrSupplier(true);
+        !paymentDueDate && sErrPaymentDueDate(true);
         idStaff == null && sErrStaff(true);
         idBranch == null && sErrBranch(true);
         checkDeliveryDate && sErrDeliveryDate(true);
@@ -1312,16 +1315,24 @@ const OrderForm = props => {
                 />
 
                 {/* Hạn thanh toán */}
-                <DocumentDate
-                  dataLang={dataLang}
-                  label='Hạn thanh toán'
-                  isRequired={false}
-                  placeholderText='Chọn hạn thanh toán'
-                  showTime={false}
-                  dateFormat='dd/MM/yyyy'
-                  value={paymentDueDate}
-                  onChange={date => sPaymentDueDate(date)}
-                />
+                <div className='flex flex-col gap-1'>
+                  <DocumentDate
+                    dataLang={dataLang}
+                    label='Hạn thanh toán'
+                    isRequired={true}
+                    placeholderText='Chọn hạn thanh toán'
+                    showTime={false}
+                    dateFormat='dd/MM/yyyy'
+                    value={paymentDueDate}
+                    onChange={date => {
+                      sPaymentDueDate(date);
+                      sErrPaymentDueDate(false);
+                    }}
+                  />
+                  {errPaymentDueDate && (
+                    <label className='text-sm text-red-500'>Vui lòng chọn hạn thanh toán</label>
+                  )}
+                </div>
 
                 {/* Nhà cung cấp */}
                 <SelectWithRadio
