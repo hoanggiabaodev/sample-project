@@ -45,6 +45,27 @@ const SELECT_42_STYLES = {
     minHeight: '42px',
     height: '42px',
   }),
+  valueContainer: base => ({
+    ...base,
+    flexWrap: 'nowrap',
+    overflow: 'hidden',
+  }),
+  multiValue: base => ({
+    ...base,
+    minWidth: 0,
+    maxWidth: 'calc(100% - 40px)',
+    flexShrink: 1,
+  }),
+  multiValueLabel: base => ({
+    ...base,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  }),
+  input: base => ({
+    ...base,
+    minWidth: '2px',
+  }),
 };
 
 const OrderBom = () => {
@@ -325,7 +346,7 @@ const OrderBom = () => {
                     styles={SELECT_42_STYLES}
                   />
                 </div>
-                {/* <div className='w-64'>
+                {/* <div className='w-72'>
                   <SelectComponentNew
                     isClearable={true}
                     value={selectedOrderItems}
@@ -341,7 +362,7 @@ const OrderBom = () => {
                     closeMenuOnSelect={false}
                     formatOptionLabel={(option, { context }) =>
                       context === 'value' ? (
-                        <span className='truncate'>{option?.raw?.item_name || option?.label}</span>
+                        <span className='block truncate'>{option?.raw?.item_name || option?.label}</span>
                       ) : (
                         <div className='flex items-center gap-2 py-0.5'>
                           <img
@@ -350,7 +371,7 @@ const OrderBom = () => {
                             className='size-8 rounded object-cover border border-gray-200 shrink-0'
                           />
                           <div className='flex flex-col min-w-0'>
-                            <span className='text-xs font-medium text-neutral-07 truncate'>
+                            <span className='text-xs font-medium text-neutral-07 line-clamp-2 whitespace-normal break-words leading-snug'>
                               {option?.raw?.item_name || option?.label}
                             </span>
                             {option?.raw?.item_variation &&
@@ -368,12 +389,13 @@ const OrderBom = () => {
                         </div>
                       )
                     }
+                    styles={SELECT_42_STYLES}
                   />
                 </div> */}
                 <SearchComponent
                   placeholder='Tìm kiếm mã/tên ...'
                   onChange={handleItemSearchChange}
-                  openWidth={420}
+                  openWidth={320}
                   className='shrink-0'
                   alwaysOpen
                 />
