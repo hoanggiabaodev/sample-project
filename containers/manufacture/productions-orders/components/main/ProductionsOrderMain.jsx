@@ -42,7 +42,6 @@ import { formatMoment } from '@/utils/helpers/formatMoment';
 import { FnlocalStorage } from '@/utils/helpers/localStorage';
 import { CookieCore } from '@/utils/lib/cookie';
 import dayjs from 'dayjs';
-import { AnimatePresence, motion } from 'framer-motion';
 import { debounce } from 'lodash';
 import { useRouter } from 'next/router';
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -1407,7 +1406,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
                 onChange={e => onChangeSearch(e)}
                 className='relative h-9 w-[340px] 2xl:h-10 2xl:w-[400px] 3xl:w-[460px] rounded-l-lg border border-r-0 border-[#D0D5DD] bg-white pl-3 pr-2 text-base-default focus:border-[#3276FA] focus:outline-none placeholder:text-[#3A3E4C] placeholder:text-sm placeholder:font-normal'
                 type='text'
-                placeholder='Tìm kiếm mã lệnh sản xuất'
+                placeholder='Tìm kiếm mã lsx, lsx chi tiết, mã đơn hàng'
               />
             </form>
             <ButtonAnimationNew
