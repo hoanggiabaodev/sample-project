@@ -50,7 +50,11 @@ export const useObjectList = (dataLang, idBranch, idObject) => {
                     ...buildBranchParams(),
                 }
             });
-            return rResult?.map((e) => ({ label: dataLang[e?.name] || e?.name, value: e?.staffid || e?.id })) || []
+            return rResult?.map((e) => ({
+                label: dataLang[e?.name] || e?.name,
+                value: e?.staffid || e?.id,
+                code: e?.code || e?.client_code || '',
+            })) || []
         },
         enabled: !!idObject,
         ...optionsQuery
@@ -87,7 +91,11 @@ export const useObjectListPaySlipCombobox = (params, dataLang) => {
         queryFn: async () => {
             const { rResult } = await apiComons.apiObjectListPaySlipCombobox({ params });
 
-            return rResult?.map(({ name, id }) => ({ label: name, value: id }))
+            return rResult?.map((e) => ({
+                label: e?.name,
+                value: e?.id,
+                code: e?.code || e?.client_code || '',
+            })) || []
         },
         ...optionsQuery
     })

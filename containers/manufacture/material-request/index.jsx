@@ -509,6 +509,8 @@ const MaterialRequest = (props) => {
                                                             id={e?.id}
                                                             canBrowser={role || checkBrowser}
                                                             onDenied={() => isShow("error", WARNING_STATUS_ROLE)}
+                                                            unapprovedLabel="Chưa cấp"
+                                                            approvedLabel="Đã cấp"
                                                         />
                                                     </RowItemTable>
 

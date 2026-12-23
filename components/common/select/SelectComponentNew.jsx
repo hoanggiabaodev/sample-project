@@ -32,6 +32,7 @@ const SelectComponentNew = ({
   value,
   onChange,
   onInputChange,
+  filterOption,
   placeholder,
   colSpan,
   isMulti,
@@ -121,6 +122,7 @@ const SelectComponentNew = ({
         value={value}
         onInputChange={onInputChange ? onInputChange : ''}
         onChange={onChange}
+        {...(filterOption ? { filterOption } : {})}
         placeholder={placeholder}
         onMenuOpen={onMenuOpen}
         {...configSelectFillter}
