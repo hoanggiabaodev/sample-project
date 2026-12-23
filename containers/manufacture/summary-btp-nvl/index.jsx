@@ -753,16 +753,13 @@ const SummaryBtpNvl = () => {
                 )}
               />
             </div>
-            {/* <div className='w-full'> */}
             <SearchComponent
               onChange={e => setSearchMaterial(e?.target?.value || '')}
               value={searchMaterial}
-              classNameBox='!py-2 2xl:!p-2.5 w-1/2'
               placeholder='Tìm kiếm mã/tên ...'
-              classInput='w-full'
               alwaysOpen={true}
+              openWidth={420}
             />
-            {/* </div> */}
           </div>
 
           {selectedOrders?.length === 0 ? (
