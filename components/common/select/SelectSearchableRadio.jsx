@@ -47,7 +47,10 @@ const SelectSearchableRadio = ({
     if (!searchValue) return options;
 
     return (options || []).filter(opt => {
-      return searchWithoutDiacritics(opt?.label, searchValue);
+      return (
+        searchWithoutDiacritics(opt?.label, searchValue) ||
+        searchWithoutDiacritics(opt?.code, searchValue)
+      );
     });
   }, [options, searchValue]);
 

@@ -182,6 +182,12 @@ const Header = () => {
               link: '/sales-export-product/sales-order',
             },
             {
+              viewOwn: auth?.order_bom?.is_view_own,
+              view: auth?.order_bom?.is_view,
+              name: 'Kế hoạch NVL đơn hàng',
+              link: '/sales-export-product/order-bom',
+            },
+            {
               viewOwn: auth?.deliveries?.is_view_own,
               view: auth?.deliveries?.is_view,
               name: 'Phiếu giao hàng',

@@ -17,6 +17,7 @@ import useActionRole from "@/hooks/useRole";
 import useToast from "@/hooks/useToast";
 import { formatMoment } from "@/utils/helpers/formatMoment";
 import formatMoneyConfig from "@/utils/helpers/formatMoney";
+import { searchWithoutDiacritics } from "@/utils/helpers/stringHelper";
 import { CreatableSelectCore } from "@/utils/lib/CreatableSelect";
 import { SelectCore } from "@/utils/lib/Select";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -805,6 +806,13 @@ console.log(currentFloatValue)
                                         options={dataObjectList}
                                         onChange={_HandleChangeInput.bind(this, "listObject")}
                                         value={listValue.listObject}
+                                        filterOption={(option, inputValue) => {
+                                            if (!inputValue) return true;
+                                            return (
+                                                searchWithoutDiacritics(String(option?.label || ""), inputValue) ||
+                                                searchWithoutDiacritics(String(option?.data?.code || ""), inputValue)
+                                            );
+                                        }}
                                         {...configSelectPopup}
                                         menuPortalTarget={document.body}
                                         onMenuOpen={handleMenuOpen}

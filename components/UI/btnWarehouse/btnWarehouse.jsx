@@ -1,7 +1,16 @@
 import DropdownFilledIcon from "@/components/icons/common/DropdownFilledIcon";
 import { useEffect, useRef, useState } from "react";
 
-const ButtonWarehouse = ({ _HandleChangeInput, _HandleUnapprove, warehouseman_id, id, canBrowser = true, onDenied }) => {
+const ButtonWarehouse = ({
+  _HandleChangeInput,
+  _HandleUnapprove,
+  warehouseman_id,
+  id,
+  canBrowser = true,
+  onDenied,
+  unapprovedLabel = "Chưa duyệt",
+  approvedLabel = "Đã duyệt",
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -59,7 +68,7 @@ const ButtonWarehouse = ({ _HandleChangeInput, _HandleUnapprove, warehouseman_id
             border rounded-lg px-1.5 py-1 2xl:px-2 2xl:py-1.5 3xl:px-3 3xl:py-2 flex items-center gap-2 ease-in-out transition-all`}
       >
         <span className="3xl:text-sm 2xl:text-13 xl:text-xs text-11 font-medium whitespace-nowrap">
-          {warehouseman_id == "0" ? "Chưa duyệt" : "Đã duyệt"}
+          {warehouseman_id == "0" ? unapprovedLabel : approvedLabel}
         </span>
         <DropdownFilledIcon
           className={`w-3 h-3 transition-transform duration-300 ${warehouseman_id == "0" ? "text-neutral-02" : "text-green-01"} ${isOpen ? 'rotate-180' : ''}`}
@@ -74,7 +83,7 @@ const ButtonWarehouse = ({ _HandleChangeInput, _HandleUnapprove, warehouseman_id
                 ${warehouseman_id == "0" ? "bg-primary-05" : ""}`}
               onClick={() => handleSelect("0")}
             >
-              <span>Chưa duyệt</span>
+              <span>{unapprovedLabel}</span>
               {warehouseman_id == "0" && (
                 <svg
                   className="h-4 w-4 ml-2"
@@ -94,7 +103,7 @@ const ButtonWarehouse = ({ _HandleChangeInput, _HandleUnapprove, warehouseman_id
                 ${warehouseman_id != "0" ? "bg-primary-05" : ""}`}
               onClick={() => handleSelect("1")}
             >
-              <span>Đã duyệt</span>
+              <span>{approvedLabel}</span>
               {warehouseman_id != "0" && (
                 <svg
                   className="h-4 w-4 ml-2"
