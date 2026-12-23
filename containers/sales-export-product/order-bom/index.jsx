@@ -408,7 +408,14 @@ const OrderBom = () => {
                     <div className='flex flex-col'>
                       <span className='text-xs text-[#667085]'>Đủ kho</span>
                       <span className='text-base font-semibold text-[#1A7526]'>
-                        {formatNumber(currentSummary?.enough_items || 0)} / {formatNumber(currentSummary?.total_items || 0)} mặt hàng
+                        {formatNumber(currentSummary?.enough_items || 0)} / {formatNumber(currentSummary?.total_items || 0)} mặt hàng (
+                        {Number(
+                          (Number(currentSummary?.total_items || 0) > 0
+                            ? (Number(currentSummary?.enough_items || 0) / Number(currentSummary?.total_items)) * 100
+                            : 0
+                          ).toFixed(2)
+                        )}
+                        %)
                       </span>
                     </div>
                   </div>
@@ -416,7 +423,7 @@ const OrderBom = () => {
                     <div className='flex flex-col'>
                       <span className='text-xs text-[#667085]'>Thiếu kho</span>
                       <span className='text-base font-semibold text-[#EE1E1E]'>
-                        {formatNumber(currentSummary?.shortage_items || 0)} mặt hàng ({Number(currentSummary?.shortage_item_percent || 0).toFixed(1)}%)
+                        {formatNumber(currentSummary?.shortage_items || 0)} mặt hàng ({Number(Number(currentSummary?.shortage_item_percent || 0).toFixed(2))}%)
                       </span>
                     </div>
                   </div>
@@ -424,7 +431,7 @@ const OrderBom = () => {
                     <div className='flex flex-col'>
                       <span className='text-xs text-[#667085]'>Còn lại (thiếu)</span>
                       <span className='text-base font-semibold text-[#C25705]'>
-                        {formatNumber(currentSummary?.total_quantity_shortage || 0)} / {formatNumber(currentSummary?.total_quota_primary || 0)} ({Number(currentSummary?.shortage_quantity_percent || 0).toFixed(1)}%)
+                        {formatNumber(currentSummary?.total_quantity_shortage || 0)} / {formatNumber(currentSummary?.total_quota_primary || 0)} ({Number(Number(currentSummary?.shortage_quantity_percent || 0).toFixed(2))}%)
                       </span>
                     </div>
                   </div>
