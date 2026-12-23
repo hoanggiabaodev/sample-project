@@ -503,7 +503,7 @@ const MaterialRequest = (props) => {
                                                     <RowItemTable colSpan={1} textAlign={"center"}>
                                                         {/* {e?.status?.name} */}
                                                         <ButtonWarehouse
-                                                            warehouseman_id={e?.status?.name === 'Đã duyệt' ? '1' : '0'}
+                                                            warehouseman_id={Number(e?.status?.id) === 1 ? '1' : '0'}
                                                             _HandleChangeInput={_HandleChangeInput}
                                                             _HandleUnapprove={_HandleUnapprove}
                                                             id={e?.id}
