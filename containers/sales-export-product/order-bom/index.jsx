@@ -395,7 +395,7 @@ const OrderBom = () => {
                 <SearchComponent
                   placeholder='Tìm kiếm mã/tên ...'
                   onChange={handleItemSearchChange}
-                  openWidth={320}
+                  openWidth={420}
                   className='shrink-0'
                   alwaysOpen
                 />
