@@ -313,7 +313,7 @@ const OrderBom = () => {
                 className='!w-fit shrink-0'
               />
               <div className='flex items-center gap-2 shrink-0'>
-                <div className='w-64'>
+                <div className='w-52 2xl:w-64'>
                   <SelectComponentNew
                     isClearable={true}
                     value={selectedCustomers?.[0] || null}
@@ -328,7 +328,7 @@ const OrderBom = () => {
                     styles={SELECT_42_STYLES}
                   />
                 </div>
-                <div className='w-64'>
+                <div className='w-52 2xl:w-64'>
                   <SelectComponentNew
                     isClearable={true}
                     value={orderSelectValue}
@@ -346,7 +346,7 @@ const OrderBom = () => {
                     styles={SELECT_42_STYLES}
                   />
                 </div>
-                {/* <div className='w-72'>
+                <div className='w-60 2xl:w-72'>
                   <SelectComponentNew
                     isClearable={true}
                     value={selectedOrderItems}
@@ -391,11 +391,11 @@ const OrderBom = () => {
                     }
                     styles={SELECT_42_STYLES}
                   />
-                </div> */}
+                </div>
                 <SearchComponent
                   placeholder='Tìm kiếm mã/tên ...'
                   onChange={handleItemSearchChange}
-                  openWidth={420}
+                  openWidth={300}
                   className='shrink-0'
                   alwaysOpen
                 />
