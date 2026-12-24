@@ -111,7 +111,7 @@ const PopupDetail = (props) => {
                                                 {props?.dataLang?.production_warehouse_Total_value || "production_warehouse_Total_value"}
                                             </h3>
                                             <h3 className="text-[13px] font-medium capitalize">
-                                                {formatNumber(data?.grand_total)}
+                                                {formatNumber(data?.grand_total) != 0 ? formatNumber(data?.grand_total) : "-"}
                                             </h3>
                                         </div>
                                         <div className="grid grid-cols-2 my-2 font-medium">
@@ -269,12 +269,12 @@ const PopupDetail = (props) => {
                                                                 <>
                                                                     <h6 className="text-[13px] py-2 col-span-2 font-medium text-center">
                                                                         {e?.unit_name_manufacture
-                                                                            ? `${formatNumber(e?.quantity_manufacture)}${e?.unit_name_manufacture ? `/${e?.unit_name_manufacture}` : ""}`
+                                                                            ? `${formatNumber(e?.quantity_real)}${e?.unit_name_manufacture ? `/${e?.unit_name_manufacture}` : ""}`
                                                                             : "-"}
                                                                     </h6>
                                                                     <h6 className="text-[13px] py-2 col-span-2 font-medium text-center">
                                                                         {e?.unit_name_manufacture
-                                                                            ? `${formatNumber(e?.quantity_real)}${e?.unit_name_manufacture ? `/${e?.unit_name_manufacture}` : ""}`
+                                                                            ? `${formatNumber(e?.quantity_manufacture)}${e?.unit_name_manufacture ? `/${e?.unit_name_manufacture}` : ""}`
                                                                             : "-"}
                                                                     </h6>
                                                                 </>
@@ -298,9 +298,36 @@ const PopupDetail = (props) => {
                                         <NoData />
                                     )}
                                 </div>
-                                <h2 className="font-medium p-2 text-[13px]  border-[#E7EAEE] border-opacity-70 border-y-[1px]  z-10">
-                                    {props.dataLang?.purchase_total || "purchase_total"}
-                                </h2>
+                                <div className={`grid ${hasManufactureQty ? "grid-cols-13" : "grid-cols-10"} items-center py-2 text-[13px] font-medium border-[#E7EAEE] border-opacity-70 border-y-[1px] z-10`}>
+                                    <span className="col-span-3 px-2">
+                                        {props.dataLang?.purchase_total || "Tổng cộng"}
+                                    </span>
+                                    <span className="col-span-2"></span>
+                                    {!hasManufactureQty && <span className="col-span-1"></span>}
+                                    {hasManufactureQty && (
+                                        <>
+                                            <span className="col-span-2 text-center">
+                                                {formatNumber(data?.items?.reduce((total, item) => total + (Number(item?.quantity_real) || 0), 0))}
+                                                {data?.items?.find((item) => item?.unit_name_manufacture)?.unit_name_manufacture
+                                                    ? `/${data.items.find((item) => item?.unit_name_manufacture).unit_name_manufacture}`
+                                                    : ""}
+                                            </span>
+                                            <span className="col-span-2 text-center">
+                                                {formatNumber(data?.items?.reduce((total, item) => total + (Number(item?.quantity_manufacture) || 0), 0))}
+                                                {data?.items?.find((item) => item?.unit_name_manufacture)?.unit_name_manufacture
+                                                    ? `/${data.items.find((item) => item?.unit_name_manufacture).unit_name_manufacture}`
+                                                    : ""}
+                                            </span>
+                                        </>
+                                    )}
+                                    <span className="col-span-2 text-center">
+                                        {formatNumber(data?.items?.reduce((total, item) => total + (Number(item?.quantity) || 0), 0))}
+                                        {data?.items?.find((item) => item?.unit_name_parent)?.unit_name_parent
+                                            ? ` /${data.items.find((item) => item?.unit_name_parent).unit_name_parent}`
+                                            : ""}
+                                    </span>
+                                    <span className="col-span-2"></span>
+                                </div>
                                 <div className="sticky bottom-0 z-10 grid flex-col justify-between grid-cols-12 mt-2 ">
                                     <div className="col-span-7">
                                         <h3 className="text-[13px] p-1">

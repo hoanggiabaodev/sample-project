@@ -94,10 +94,10 @@ const PopupDetail = props => {
                       </div>
                     </div>
                     {data?.material_request_code && (
-                    <div className='grid grid-cols-2 my-2 font-medium'>
-                      <h3 className=' text-[13px] '>Số yêu cầu cấp NVL</h3>
-                      <h3 className='text-[13px]'>{data?.material_request_code}</h3>
-                    </div>
+                      <div className='grid grid-cols-2 my-2 font-medium'>
+                        <h3 className=' text-[13px] '>Số yêu cầu cấp NVL</h3>
+                        <h3 className='text-[13px]'>{data?.material_request_code}</h3>
+                      </div>
                     )}
                     {/* <div className="grid grid-cols-2 my-2 font-medium">
                                             <h3 className="text-[13px]">
@@ -115,7 +115,7 @@ const PopupDetail = props => {
                   <div className='col-span-3 '>
                     <div className='grid grid-cols-2 my-2 font-medium'>
                       <h3 className='text-[13px]'>{props?.dataLang?.production_warehouse_Total_value || 'production_warehouse_Total_value'}</h3>
-                      <h3 className='text-[13px] font-medium capitalize'>{formatNumber(data?.grand_total)}</h3>
+                      <h3 className='text-[13px] font-medium capitalize'>{formatNumber(data?.grand_total) != 0 ? formatNumber(data?.grand_total) : "-"}</h3>
                     </div>
                     <div className='grid grid-cols-2 my-2 font-medium'>
                       <h3 className='text-[13px]'>{props.dataLang?.import_branch || 'import_branch'}</h3>
@@ -132,8 +132,8 @@ const PopupDetail = props => {
                     </ColumnTablePopup>
                     <ColumnTablePopup>{props.dataLang?.production_warehouse_inventory || 'production_warehouse_inventory'}</ColumnTablePopup>
                     <ColumnTablePopup>{'ĐVT'}</ColumnTablePopup>
-                    <ColumnTablePopup>{props.dataLang?.production_warehouse_export_sl || 'production_warehouse_export_sl'}</ColumnTablePopup>
-                    <ColumnTablePopup>SL thực tế</ColumnTablePopup>
+                    <ColumnTablePopup>SL cấp</ColumnTablePopup>
+                    <ColumnTablePopup>SL thực nhận</ColumnTablePopup>
                     <ColumnTablePopup>{props?.dataLang?.production_warehouse_conversion_gt || 'production_warehouse_conversion_gt'}</ColumnTablePopup>
                     <ColumnTablePopup>{props.dataLang?.production_warehouse_conversion_sl || 'production_warehouse_conversion_sl'}</ColumnTablePopup>
                     <ColumnTablePopup colSpan={2}>{props.dataLang?.import_from_note || 'import_from_note'}</ColumnTablePopup>
@@ -216,8 +216,8 @@ const PopupDetail = props => {
                             </h6>
                             <h6 className='text-[13px] py-2 col-span-1 font-medium text-center break-words'>{formatNumber(e?.warehouse_location?.quantity)}</h6>
                             <h6 className='text-[13px] py-2 col-span-1 font-medium text-center break-words'>{e?.unit_data?.unit}</h6>
-                            <h6 className='text-[13px] py-2 col-span-1 font-medium text-center mr-1'>{formatNumber(e?.quantity)}</h6>
                             <h6 className='text-[13px] py-2 col-span-1 font-medium text-center mr-1'>{formatNumber(e?.quantity_real)}</h6>
+                            <h6 className='text-[13px] py-2 col-span-1 font-medium text-center mr-1'>{formatNumber(e?.quantity)}</h6>
                             <h6 className='text-[13px] py-2 col-span-1 font-medium text-center '>{formatNumber(e?.coefficient)}</h6>
                             <h6 className='text-[13px] py-2 col-span-1 font-medium text-center '>
                               {formatNumber(e?.quantity_exchange)} {e?.unit_data?.unit}

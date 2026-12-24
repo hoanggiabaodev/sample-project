@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useSelector } from 'react-redux';
 import { Call, MessageText1 } from 'iconsax-react';
 import { MENU } from './data';
 import Image from 'next/image';
 import { IMAGES } from '@/constants/images';
+import useCompanyInfo from './hooks/useCompanyInfo';
 
 const isActivePath = (pathname, path) => {
   if (pathname === path) return true;
@@ -13,6 +15,20 @@ const isActivePath = (pathname, path) => {
 
 const Sidebar = () => {
   const router = useRouter();
+  const dataSetting = useSelector(state => state.setings) || {};
+  const { data: companyInfo } = useCompanyInfo();
+  const supportPhone =
+    companyInfo?.company_phone_number ||
+    companyInfo?.representative_phone_number ||
+    dataSetting?.company_phone_number ||
+    dataSetting?.representative_phone_number ||
+    '';
+  const supportEmail =
+    companyInfo?.company_email ||
+    companyInfo?.representative_email ||
+    dataSetting?.company_email ||
+    dataSetting?.representative_email ||
+    '';
 
   return (
     <aside className="hidden h-full w-[220px] shrink-0 flex-col justify-between overflow-y-auto border-r border-[#E4EBF3] bg-white lg:flex">
@@ -96,21 +112,25 @@ const Sidebar = () => {
             Kinh Doanh
           </p>
 
-          <a
-            href="tel:02812345678"
-            className="mt-2 flex items-center gap-2 text-xs text-[#0875F5]"
-          >
-            <Call size={14} />
-            028 1234 5678
-          </a>
+          {supportPhone && (
+            <a
+              href={`tel:${supportPhone.replace(/\s+/g, '')}`}
+              className="mt-2 flex items-center gap-2 text-xs text-[#0875F5]"
+            >
+              <Call size={14} />
+              {supportPhone}
+            </a>
+          )}
 
-          <a
-            href="mailto:support@viethungauto.vn"
-            className="mt-1 flex items-center gap-2 text-xs text-[#0875F5]"
-          >
-            <MessageText1 size={14} />
-            support@viethungauto.vn
-          </a>
+          {supportEmail && (
+            <a
+              href={`mailto:${supportEmail}`}
+              className="mt-1 flex items-center gap-2 text-xs text-[#0875F5] break-all"
+            >
+              <MessageText1 size={14} className="shrink-0" />
+              {supportEmail}
+            </a>
+          )}
         </div>
       </div>
     </aside>

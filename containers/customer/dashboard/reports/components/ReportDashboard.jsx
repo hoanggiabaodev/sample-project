@@ -1,276 +1,203 @@
 import {
-    ArrowDown2,
     Box,
-    Calendar,
     Coin,
     DocumentText,
-    ExportCurve,
     ShoppingCart,
-    TickCircle,
     TruckFast,
 } from 'iconsax-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import * as XLSX from 'xlsx-js-style';
 
+import apiCustomer from '@/Api/apiCustomer/apiCustomer';
+import ExcelIcon from '@/components/icons/common/Excel';
+import DateToDateReport from '@/components/UI/filterComponents/dateTodateReport';
+import SelectComponent from '@/components/UI/filterComponents/selectComponent';
+import Loading from '@/components/UI/loading/loading';
 import { IMAGES } from '@/constants/images';
+
+const GROUP_BY_OPTIONS = [
+    { value: 'day', label: 'Theo ngày' },
+    { value: 'week', label: 'Theo tuần' },
+    { value: 'month', label: 'Theo tháng' },
+];
+
+const TOP_SORT_OPTIONS = [
+    { value: 'quantity', label: 'Theo số lượng' },
+    { value: 'amount', label: 'Theo giá trị' },
+];
 
 import Image from 'next/image';
 
 const tabs = [
-    'Tổng quan',
-    'Đơn hàng',
-    'Sản phẩm',
-    'Giao hàng',
-    'Công nợ',
+    { key: 'overview', label: 'Tổng quan' },
+    { key: 'orders', label: 'Đơn hàng' },
+    { key: 'products', label: 'Sản phẩm' },
+    { key: 'deliveries', label: 'Giao hàng' },
 ];
 
-const revenueData = [
-    {
-        date: '01/09/2026',
-        label: '01/09',
-        value: 3200000,
-        x: 0,
-        y: 118,
-    },
-    {
-        date: '02/09/2026',
-        label: '02/09',
-        value: 4500000,
-        x: 38,
-        y: 107,
-    },
-    {
-        date: '03/09/2026',
-        label: '03/09',
-        value: 5800000,
-        x: 77,
-        y: 98,
-    },
-    {
-        date: '04/09/2026',
-        label: '04/09',
-        value: 7200000,
-        x: 115,
-        y: 85,
-    },
-    {
-        date: '05/09/2026',
-        label: '05/09',
-        value: 9200000,
-        x: 154,
-        y: 72,
-    },
-    {
-        date: '06/09/2026',
-        label: '06/09',
-        value: 6800000,
-        x: 192,
-        y: 92,
-    },
-    {
-        date: '07/09/2026',
-        label: '07/09',
-        value: 8500000,
-        x: 231,
-        y: 78,
-    },
-    {
-        date: '08/09/2026',
-        label: '08/09',
-        value: 5600000,
-        x: 269,
-        y: 101,
-    },
-    {
-        date: '09/09/2026',
-        label: '09/09',
-        value: 4800000,
-        x: 308,
-        y: 110,
-    },
-    {
-        date: '10/09/2026',
-        label: '10/09',
-        value: 8100000,
-        x: 346,
-        y: 82,
-    },
-    {
-        date: '11/09/2026',
-        label: '11/09',
-        value: 12100000,
-        x: 385,
-        y: 50,
-    },
-    {
-        date: '12/09/2026',
-        label: '12/09',
-        value: 16250000,
-        x: 423,
-        y: 25,
-    },
-    {
-        date: '13/09/2026',
-        label: '13/09',
-        value: 9200000,
-        x: 462,
-        y: 75,
-    },
-    {
-        date: '14/09/2026',
-        label: '14/09',
-        value: 7100000,
-        x: 500,
-        y: 88,
-    },
-    {
-        date: '15/09/2026',
-        label: '15/09',
-        value: 10500000,
-        x: 520,
-        y: 65,
-    },
-];
+const toDateInput = date => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
 
-const recentOrders = [
-    {
-        code: 'DH250916001',
-        date: '16/09/2026',
-        total: 3840000,
-        status: 'Đã giao',
-    },
-    {
-        code: 'DH250915030',
-        date: '15/09/2026',
-        total: 2150000,
-        status: 'Đã giao',
-    },
-    {
-        code: 'DH250914022',
-        date: '14/09/2026',
-        total: 4320000,
-        status: 'Đã giao',
-    },
-    {
-        code: 'DH250912018',
-        date: '12/09/2026',
-        total: 1680000,
-        status: 'Đã giao',
-    },
-    {
-        code: 'DH250910015',
-        date: '10/09/2026',
-        total: 5200000,
-        status: 'Đã giao',
-    },
-];
-
-const carriers = [
-    {
-        name: 'Giao Hàng Nhanh',
-        short: 'GHN',
-        orders: 28,
-        rate: '50.0%',
-    },
-    {
-        name: 'Viettel Post',
-        short: 'viettel',
-        orders: 12,
-        rate: '21.4%',
-    },
-    {
-        name: 'Nhất Tín Express',
-        short: 'NTX',
-        orders: 8,
-        rate: '14.3%',
-    },
-    {
-        name: 'J&T Express',
-        short: 'J&T',
-        orders: 6,
-        rate: '10.7%',
-    },
-    {
-        name: 'Khác',
-        short: 'K',
-        orders: 2,
-        rate: '3.6%',
-    },
-];
-
-const regions = [
-    {
-        name: 'TP. Hồ Chí Minh',
-        orders: 18,
-        rate: '32.1%',
-    },
-    {
-        name: 'Hà Nội',
-        orders: 10,
-        rate: '17.9%',
-    },
-    {
-        name: 'Bình Dương',
-        orders: 8,
-        rate: '14.3%',
-    },
-    {
-        name: 'Đồng Nai',
-        orders: 6,
-        rate: '10.7%',
-    },
-    {
-        name: 'Các tỉnh khác',
-        orders: 14,
-        rate: '25.0%',
-    },
-];
-
-const topProducts = [
-    {
-        name: 'Lọc gió động cơ',
-        value: 120,
-        width: '100%',
-    },
-    {
-        name: 'Lọc nhớt',
-        value: 95,
-        width: '79%',
-    },
-    {
-        name: 'Lọc dầu',
-        value: 80,
-        width: '67%',
-    },
-    {
-        name: 'Bugi',
-        value: 65,
-        width: '54%',
-    },
-    {
-        name: 'Má phanh',
-        value: 42,
-        width: '35%',
-    },
-];
+const toNumber = value => Number(String(value ?? 0).replace(/[^\d.-]/g, '')) || 0;
+const formatNumber = value => toNumber(value).toLocaleString('vi-VN');
+const getMetric = (cards, key) => {
+    const card = cards?.[key] ?? (Array.isArray(cards) ? cards.find(item => item.key === key || item.id === key) : null);
+    return typeof card === 'object' && card !== null
+        ? { value: card.formatted_value ?? card.value_formatted ?? card.value ?? card.total ?? 0, growth: card.growth_percent ?? card.growth }
+        : { value: card ?? 0 };
+};
 
 const ReportDashboard = () => {
-    const [activeTab, setActiveTab] =
-        useState('Tổng quan');
+    const today = useMemo(() => new Date(), []);
+    const [activeTab, setActiveTab] = useState('overview');
+    const [fromDate, setFromDate] = useState(() => {
+        const from = new Date(today);
+        from.setDate(from.getDate() - 29);
+        return toDateInput(from);
+    });
+    const [toDate, setToDate] = useState(() => toDateInput(today));
+    const [groupBy, setGroupBy] = useState('day');
+    const [topSort, setTopSort] = useState('quantity');
+    const [report, setReport] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [loadingScope, setLoadingScope] = useState('all'); // 'all' | 'chart' | 'top_products'
+    const [error, setError] = useState('');
+    const [exporting, setExporting] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
+
+    useEffect(() => {
+        let isCurrent = true;
+        const params = { from_date: fromDate, to_date: toDate };
+        const request = activeTab === 'overview'
+            ? apiCustomer.apiClientReportOverview({ ...params, group_by: groupBy, top_sort: topSort })
+            : activeTab === 'orders'
+                ? apiCustomer.apiClientReportOrders({ ...params, group_by: groupBy, page: 1, limit: 10 })
+                : activeTab === 'products'
+                    ? apiCustomer.apiClientReportProducts({ ...params, sort_by: topSort, page: 1, limit: 10 })
+                    : apiCustomer.apiClientReportDeliveries({ ...params, group_by: groupBy, page: 1, limit: 10 });
+
+        setLoading(true);
+        setError('');
+        request.then(response => {
+            if (isCurrent) setReport(response?.data ?? response ?? {});
+        }).catch(requestError => {
+            if (isCurrent) {
+                setReport(null);
+                setError(requestError?.response?.data?.message || requestError?.message || 'Không thể tải dữ liệu báo cáo.');
+            }
+        }).finally(() => {
+            if (isCurrent) {
+                setLoading(false);
+                setLoadingScope('all');
+            }
+        });
+
+        return () => { isCurrent = false; };
+    }, [activeTab, fromDate, toDate, groupBy, topSort, reloadKey]);
+
+    const exportReport = async () => {
+        setExporting(true);
+        setError('');
+        try {
+            const response = await apiCustomer.apiClientExportReport({ tab: activeTab, from_date: fromDate, to_date: toDate });
+            const rawText = response instanceof Blob ? await response.text() : typeof response === 'string' ? response : '';
+            const cleanText = rawText.replace(/^\uFEFF/, '');
+            const parsedWb = XLSX.read(cleanText, { type: 'string', raw: true });
+            const firstSheet = parsedWb.Sheets[parsedWb.SheetNames[0]];
+            const aoaRaw = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+            const borderStyle = {
+                top: { style: 'thin', color: { rgb: 'D9D9D9' } },
+                bottom: { style: 'thin', color: { rgb: 'D9D9D9' } },
+                left: { style: 'thin', color: { rgb: 'D9D9D9' } },
+                right: { style: 'thin', color: { rgb: 'D9D9D9' } },
+            };
+            const headerStyle = {
+                fill: { fgColor: { rgb: 'C7DFFB' } },
+                font: { bold: true, color: { rgb: '000000' } },
+                alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+                border: borderStyle,
+            };
+            const textStyle = {
+                alignment: { horizontal: 'left', vertical: 'center', wrapText: true },
+                border: borderStyle,
+            };
+            const numberStyle = {
+                alignment: { horizontal: 'right', vertical: 'center' },
+                numFmt: '#,##0.##',
+                border: borderStyle,
+            };
+
+            const colCount = aoaRaw.reduce((max, row) => Math.max(max, row.length), 0);
+            const colWidths = Array(colCount).fill(12);
+
+            const styledAoa = aoaRaw.map((row, rowIdx) =>
+                Array.from({ length: colCount }, (_, colIdx) => {
+                    const rawVal = row[colIdx] ?? '';
+                    const strVal = String(rawVal);
+                    if (strVal.length + 4 > colWidths[colIdx]) {
+                        colWidths[colIdx] = Math.min(40, strVal.length + 4);
+                    }
+                    if (rowIdx === 0) {
+                        return { v: strVal, t: 's', s: headerStyle };
+                    }
+                    const trimmed = strVal.trim();
+                    const isNum = trimmed !== '' && !isNaN(Number(trimmed)) && /^-?\d+(\.\d+)?$/.test(trimmed);
+                    if (isNum) {
+                        return { v: Number(trimmed), t: 'n', s: numberStyle };
+                    }
+                    return { v: strVal, t: 's', s: textStyle };
+                })
+            );
+
+            const ws = XLSX.utils.aoa_to_sheet(styledAoa);
+            ws['!cols'] = colWidths.map(wch => ({ wch }));
+            ws['!rows'] = styledAoa.map((_, idx) => ({ hpt: idx === 0 ? 28 : 22 }));
+
+            const wb = XLSX.utils.book_new();
+            const tabLabel = tabs.find(t => t.key === activeTab)?.label || 'Báo cáo';
+            XLSX.utils.book_append_sheet(wb, ws, tabLabel.slice(0, 31));
+            XLSX.writeFile(wb, `bao-cao-${activeTab}-${fromDate}-${toDate}.xlsx`);
+        } catch (requestError) {
+            setError(requestError?.response?.data?.message || requestError?.message || 'Không thể xuất báo cáo.');
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    const kpiCards = report?.kpi_cards || {};
+    const metrics = activeTab === 'overview'
+        ? [['total_orders', 'Tổng đơn hàng', <DocumentText size={25} />], ['total_quantity', 'Tổng số lượng', <ShoppingCart size={25} />], ['total_amount', 'Tổng giá trị đơn hàng', <Coin size={25} />], ['delivered_orders', 'Đã giao hàng', <TruckFast size={25} />]]
+        : activeTab === 'orders'
+            ? [['total_orders', 'Tổng đơn hàng', <DocumentText size={25} />], ['total_amount', 'Tổng giá trị đơn hàng', <Coin size={25} />], ['avg_order_value', 'Giá trị TB / đơn', <ShoppingCart size={25} />], ['in_progress_orders', 'Đơn đang xử lý', <TruckFast size={25} />]]
+            : activeTab === 'products'
+                ? [['unique_products', 'Mã sản phẩm đã mua', <Box size={25} />], ['total_quantity_ordered', 'Tổng SL đặt', <ShoppingCart size={25} />], ['total_quantity_delivered', 'Tổng SL đã nhận', <TruckFast size={25} />], ['total_amount', 'Tổng giá trị hàng hóa', <Coin size={25} />]]
+                : [['total_deliveries', 'Tổng phiếu giao', <DocumentText size={25} />], ['total_quantity_delivered', 'Tổng SL đã giao', <ShoppingCart size={25} />], ['on_time_rate_percent', 'Tỷ lệ đúng hạn', <TruckFast size={25} />], ['late_deliveries', 'Phiếu giao trễ', <Calendar size={25} />]];
+
+    const revenueChart = activeTab === 'overview' ? report?.revenue_chart : activeTab === 'orders' ? report?.orders_trend_chart : activeTab === 'deliveries' ? report?.delivery_volume_chart : report?.top_products_chart;
+    const statusChart = activeTab === 'deliveries' ? report?.timeliness_chart : report?.order_status_chart;
+    const productsChart = report?.top_products_chart;
 
     return (
         <>
             {/* HERO */}
-            <section className="relative min-h-[100px] overflow-hidden border-b border-[#E4EBF3] bg-[#EFF8FF]">
-                <div className="absolute right-6 top-1/2 hidden h-[120px] w-[500px] -translate-y-1/2 xl:block">
-                    <Image
-                        src={IMAGES.dashboardBg}
-                        alt="Viet Hung Auto"
-                        fill
-                        className="object-contain object-right"
-                    />
-                </div>
+            <section className="relative z-[999] min-h-[100px] overflow-visible border-b border-[#E4EBF3] bg-[#EFF8FF]">
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className="absolute right-6 top-1/2 hidden h-[120px] w-[500px] -translate-y-1/2 xl:block">
+                        <Image
+                            src={IMAGES.dashboardBg}
+                            alt="Viet Hung Auto"
+                            fill
+                            className="object-contain object-right"
+                        />
+                    </div>
 
-                <div className="absolute inset-0 bg-gradient-to-r from-[#F7FBFF] via-[#F7FBFF]/90 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#F7FBFF] via-[#F7FBFF]/90 to-transparent" />
+                </div>
 
                 <div className="relative z-10 flex min-h-[100px] items-center justify-between px-6 py-4">
                     <div>
@@ -283,30 +210,32 @@ const ReportDashboard = () => {
                         </p>
                     </div>
 
-                    <div className="hidden items-center gap-3 pr-[430px] xl:flex">
-                        <button type="button" className="flex h-10 min-w-[255px] items-center justify-between rounded-md border border-[#D8E2ED] bg-white px-4 text-[12px] font-medium text-[#26486D]">
-                            <div className="flex items-center gap-2">
-                                <Calendar
-                                    size={17}
-                                    color="#315A92"
-                                />
+                    <div className="flex flex-wrap items-center gap-2 xl:pr-[390px]">
+                        <DateToDateReport
+                            placeholder='dd/mm/yyyy - dd/mm/yyyy'
+                            value={{
+                                startDate: fromDate || undefined,
+                                endDate: toDate || undefined,
+                            }}
+                            onChange={val => {
+                                if (val?.startDate && val?.endDate) {
+                                    setFromDate(val.startDate);
+                                    setToDate(val.endDate);
+                                }
+                            }}
+                            className='w-[310px] !h-10 bg-white'
+                        />
 
-                                <span>01/09/2026</span>
-
-                                <span className="text-[#94A3B8]">
-                                    -
-                                </span>
-
-                                <span>16/09/2026</span>
-                            </div>
-
-                            <ArrowDown2 size={14} />
-                        </button>
-
-                        <button type="button" className="flex h-10 items-center gap-2 rounded-md border border-[#0875F5] bg-white px-5 text-[12px] font-medium text-[#0875F5] hover:bg-[#F4F9FF]">
-                            <ExportCurve size={17} />
-
-                            Xuất báo cáo
+                        <button
+                            type="button"
+                            onClick={exportReport}
+                            disabled={exporting}
+                            className="flex h-10 items-center space-x-2 rounded-lg border border-blue-fmrp bg-white px-4 text-blue-fmrp transition hover:bg-primary-07 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <ExcelIcon className="size-4 text-blue-fmrp" />
+                            <span className="whitespace-nowrap responsive-text-sm font-medium">
+                                {exporting ? 'Đang xuất…' : 'Xuất Excel'}
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -316,40 +245,64 @@ const ReportDashboard = () => {
                 {/* TABS */}
                 <div className="mt-0 flex max-w-full overflow-x-auto">
                     {tabs.map(tab => (
-                        <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`h-10 min-w-[120px] border border-[#E8EEF4] px-5 text-[12px] font-medium transition ${activeTab === tab ? 'border-[#0875F5] bg-[#0875F5] text-white' : 'bg-white text-[#536F8E] hover:bg-[#F7FAFD]'}`}>
-                            {tab}
+                        <button key={tab.key} type="button" onClick={() => setActiveTab(tab.key)} className={`h-10 min-w-[120px] border border-[#E8EEF4] px-5 text-[12px] font-medium transition ${activeTab === tab.key ? 'border-[#0875F5] bg-[#0875F5] text-white' : 'bg-white text-[#536F8E] hover:bg-[#F7FAFD]'}`}>
+                            {tab.label}
                         </button>
                     ))}
                 </div>
 
-            {/* KPI */}
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
-                <KpiCard icon={<DocumentText size={25} />} title="Tổng đơn hàng" value="56" growth="12%" note="So với kỳ trước" />
+                {error && <div role="alert" className="mt-3 flex items-center justify-between rounded-md bg-red-50 px-4 py-3 text-sm text-red-700"><span>{error}</span><button type="button" onClick={() => setReloadKey(value => value + 1)} className="font-semibold underline">Thử tải lại</button></div>}
+                {loading && loadingScope === 'all' && (
+                    <div className="mt-3 rounded-lg border border-[#E3EAF2] bg-white p-8 flex items-center justify-center">
+                        <Loading className="h-48" color="#0f4f9e" />
+                    </div>
+                )}
 
-                <KpiCard icon={<ShoppingCart size={25} />} title="Tổng số lượng" value="320" growth="8%" note="So với kỳ trước" />
+                {/* KPI */}
+                {!(loading && loadingScope === 'all') && report && <>
+                    <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
+                        {metrics.map(([key, title, icon]) => {
+                            const metric = getMetric(kpiCards, key);
+                            const value = typeof metric.value === 'number' ? formatNumber(metric.value) : metric.value;
+                            return <KpiCard key={key} icon={icon} title={title} value={value} growth={metric.growth} note="So với kỳ trước" />;
+                        })}
+                    </div>
 
-                <KpiCard icon={<Coin size={25} />} title="Tổng giá trị đơn hàng" value="86.420.000 đ" growth="15%" note="So với kỳ trước" />
+                    {/* CHARTS */}
+                    <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr_1fr]">
+                        <RevenueChart
+                            chart={revenueChart}
+                            title={activeTab === 'overview' ? 'Doanh số theo thời gian' : activeTab === 'deliveries' ? 'Sản lượng giao hàng' : activeTab === 'orders' ? 'Xu hướng đơn hàng' : 'Sản phẩm nổi bật'}
+                            groupBy={groupBy}
+                            loading={loading && loadingScope === 'chart'}
+                            onGroupByChange={val => {
+                                setLoadingScope('chart');
+                                setGroupBy(val);
+                            }}
+                        />
 
-                <DeliveryCard />
-            </div>
+                        <OrderStatusChart chart={statusChart} title={activeTab === 'deliveries' ? 'Tình trạng giao hàng' : 'Tỷ lệ đơn hàng theo trạng thái'} />
 
-            {/* CHARTS */}
-            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr_1fr]">
-                <RevenueChart />
+                        <TopProducts
+                            chart={productsChart}
+                            sort={topSort}
+                            loading={loading && loadingScope === 'top_products'}
+                            onSortChange={val => {
+                                setLoadingScope('top_products');
+                                setTopSort(val);
+                            }}
+                        />
+                    </div>
 
-                <OrderStatusChart />
+                    {/* TABLES */}
+                    <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.25fr_1fr_1fr]">
+                        <RecentOrders orders={report.recent_orders || report.orders_table?.orders || report.deliveries_table?.deliveries || []} />
 
-                <TopProducts />
-            </div>
+                        <CategoryTable items={report.category_breakdown?.items || report.category_chart?.items || []} />
 
-            {/* TABLES */}
-            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.25fr_1fr_1fr]">
-                <RecentOrders />
-
-                <CarrierTable />
-
-                <RegionTable />
-            </div>
+                        <PaymentSummary summary={report.payment_summary} />
+                    </div>
+                </>}
             </div>
         </>
     );
@@ -377,487 +330,280 @@ const KpiCard = ({
                     {value}
                 </p>
 
-                <p className="mt-1 text-[11px] font-semibold text-[#16B43B]">
-                    ↑ {growth}
-                </p>
-
-                <p className="mt-0.5 text-xs text-[#91A1B3]">
-                    {note}
-                </p>
+                {growth !== undefined && growth !== null && <p className="mt-1 text-[11px] font-semibold text-[#16B43B]">{Number(growth) > 0 ? '↑ ' : ''}{growth}%</p>}
+                {note && <p className="mt-0.5 text-xs text-[#91A1B3]">{note}</p>}
             </div>
         </div>
     );
 };
 
-const DeliveryCard = () => {
-    return (
-        <div className="flex min-h-[105px] items-center justify-between rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-            <div className="flex items-center gap-4">
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-[#EAF4FF] text-[#0875F5]">
-                    <TruckFast size={25} />
-                </div>
+const RevenueChart = ({ chart, title, groupBy, loading = false, onGroupByChange }) => {
+    const [activeIndex, setActiveIndex] = useState(null);
+    const points = Array.isArray(chart?.points) ? chart.points : [];
+    const values = points.map(point => toNumber(point.amount ?? point.quantity ?? point.order_count));
+    const rawMax = Math.max(0, ...values);
+    const maxVal = rawMax > 0 ? rawMax : 1;
 
-                <div>
-                    <p className="text-[12px] text-[#6F839A]">
-                        Đã giao hàng
-                    </p>
+    // Chọn scale Y dễ đọc (4 khoảng = 5 mốc)
+    const tickCount = 4;
+    const stepRaw = maxVal / tickCount;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(stepRaw || 1)));
+    const niceStep = Math.ceil(stepRaw / magnitude) * magnitude || 1;
+    const axisMax = niceStep * tickCount;
+    const yTicks = Array.from({ length: tickCount + 1 }, (_, i) => axisMax - i * niceStep);
 
-                    <p className="mt-0.5 text-[21px] font-bold text-[#102A56]">
-                        48
-                    </p>
+    const chartWidth = 520;
+    const chartHeight = 145;
+    const plotPoints = points.map((point, index) => {
+        const x = points.length <= 1 ? chartWidth / 2 : (index / (points.length - 1)) * chartWidth;
+        const y = chartHeight - (values[index] / axisMax) * (chartHeight - 15);
+        return {
+            ...point,
+            value: values[index],
+            x,
+            y,
+            displayDate: point.full_date || point.date || point.label,
+        };
+    });
 
-                    <p className="mt-1 text-[11px] font-semibold text-[#16B43B]">
-                        ↑ 20%
-                    </p>
+    const safeActiveIndex =
+        activeIndex !== null && activeIndex < plotPoints.length
+            ? activeIndex
+            : plotPoints.length > 0
+            ? plotPoints.length - 1
+            : null;
+    const activePoint = safeActiveIndex !== null ? plotPoints[safeActiveIndex] : null;
 
-                    <p className="mt-0.5 text-xs text-[#91A1B3]">
-                        Tỷ lệ giao hàng: 85.7%
-                    </p>
-                </div>
-            </div>
+    const linePoints = plotPoints.map(item => `${item.x},${item.y}`).join(' ');
+    const areaPath = plotPoints.length
+        ? `M ${plotPoints[0].x},${plotPoints[0].y} ${plotPoints
+              .slice(1)
+              .map(item => `L ${item.x},${item.y}`)
+              .join(' ')} L ${plotPoints[plotPoints.length - 1].x},${chartHeight} L ${plotPoints[0].x},${chartHeight} Z`
+        : '';
 
-            <div className="relative flex size-[78px] items-center justify-center rounded-full" style={{ background: 'conic-gradient(#1687F8 0deg 308deg, #E7EEF6 308deg 360deg)' }}>
-                <div className="flex size-[58px] items-center justify-center rounded-full bg-white text-[15px] font-bold text-[#143D76]">
-                    85.7%
-                </div>
-            </div>
-        </div>
-    );
-};
+    const tooltipLeft = activePoint
+        ? Math.min(Math.max((activePoint.x / chartWidth) * 100, 12), 82)
+        : 50;
+    const tooltipTop = activePoint ? Math.max((activePoint.y / 150) * 100 - 26, 0) : 0;
 
-const RevenueChart = () => {
-    const [activeIndex, setActiveIndex] =
-        useState(11);
+    const formatAxisTick = val => {
+        if (val >= 1000000) return `${formatNumber(+(val / 1000000).toFixed(1))}M`;
+        if (val >= 1000) return `${formatNumber(+(val / 1000).toFixed(0))}k`;
+        return formatNumber(val);
+    };
 
-    const activePoint =
-        revenueData[activeIndex];
-
-    const linePoints = revenueData
-        .map(item => `${item.x},${item.y}`)
-        .join(' ');
-
-    const areaPath = `M ${revenueData[0].x},${revenueData[0].y} ${revenueData
-        .slice(1)
-        .map(
-            item =>
-                `L ${item.x},${item.y}`
-        )
-        .join(' ')} L 520,145 L 0,145 Z`;
-
-    const tooltipLeft = Math.min(
-        Math.max(
-            (activePoint.x / 520) * 100,
-            12
-        ),
-        82
-    );
-
-    const tooltipTop = Math.max(
-        (activePoint.y / 150) * 100 - 22,
-        0
-    );
+    const xLabelStep = plotPoints.length > 10 ? Math.ceil(plotPoints.length / 8) : 1;
 
     return (
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
             <div className="flex items-center justify-between">
                 <div>
-                    <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
-                        Doanh số theo thời gian
-                    </h3>
-
-                    <p className="mt-1 text-xs text-[#8193A7]">
-                        Triệu (VND)
-                    </p>
+                    <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">{title}</h3>
+                    <p className="mt-1 text-xs text-[#8193A7]">{chart?.unit || 'VND'}</p>
                 </div>
-
-                <button type="button" className="flex h-8 items-center gap-3 rounded-md border border-[#DCE5EE] px-3 text-xs font-medium text-[#466481]">
-                    Theo ngày
-
-                    <ArrowDown2 size={12} />
-                </button>
+                <SelectComponent
+                    options={GROUP_BY_OPTIONS}
+                    value={GROUP_BY_OPTIONS.find(o => o.value === groupBy) || GROUP_BY_OPTIONS[0]}
+                    onChange={selected => onGroupByChange(selected?.value || 'day')}
+                    isClearable={false}
+                    className="!min-w-[130px]"
+                    styles={{
+                        control: base => ({ ...base, minHeight: 34, height: 34, borderRadius: '8px' }),
+                    }}
+                />
             </div>
-
-            <div className="relative mt-2 h-[170px]">
-                {/* GRID */}
-                <div className="absolute inset-x-0 top-0 flex h-[140px] flex-col justify-between">
-                    {[20, 15, 10, 5, 0].map(
-                        item => (
-                            <div key={item} className="flex items-center">
-                                <span className="w-7 shrink-0 text-[9px] text-[#91A2B4]">
-                                    {item}
+            {loading ? (
+                <div className="mt-2 flex h-[170px] items-center justify-center">
+                    <Loading className="h-32" color="#0f4f9e" />
+                </div>
+            ) : plotPoints.length ? (
+                <div className="relative mt-2 h-[170px]">
+                    {/* GRID */}
+                    <div className="absolute inset-x-0 top-0 flex h-[145px] flex-col justify-between">
+                        {yTicks.map((tick, idx) => (
+                            <div key={idx} className="flex items-center">
+                                <span className="w-9 shrink-0 text-[9px] text-[#91A2B4]">
+                                    {formatAxisTick(tick)}
                                 </span>
-
                                 <span className="h-px flex-1 bg-[#EDF2F7]" />
                             </div>
-                        )
-                    )}
-                </div>
-
-                {/* CHART */}
-                <div className="absolute bottom-[22px] left-7 right-0 top-0">
-                    <svg viewBox="0 0 520 150" preserveAspectRatio="none" className="h-full w-full overflow-visible">
-                        <defs>
-                            <linearGradient id="revenueArea" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#1687F8" stopOpacity="0.20" />
-
-                                <stop offset="100%" stopColor="#1687F8" stopOpacity="0.02" />
-                            </linearGradient>
-                        </defs>
-
-                        {/* AREA */}
-                        <path d={areaPath} fill="url(#revenueArea)" />
-
-                        {/* LINE */}
-                        <polyline points={linePoints} fill="none" stroke="#1687F8" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-
-                        {/* ACTIVE LINE */}
-                        <line x1={activePoint.x} y1={activePoint.y} x2={activePoint.x} y2="145" stroke="#1687F8" strokeWidth="1" strokeDasharray="3 3" opacity="0.35" vectorEffect="non-scaling-stroke" />
-
-                        {/* POINTS */}
-                        {revenueData.map(
-                            (item, index) => (
-                                <g key={item.date}>
-                                    <circle cx={item.x} cy={item.y} r="14" fill="transparent" className="cursor-pointer" onMouseEnter={() => setActiveIndex(index)} />
-
-                                    <circle cx={item.x} cy={item.y} r={activeIndex === index ? 4.5 : 3} fill="#FFFFFF" stroke="#1687F8" strokeWidth={activeIndex === index ? 3 : 2} className="pointer-events-none" vectorEffect="non-scaling-stroke" />
-                                </g>
-                            )
-                        )}
-                    </svg>
-
-                    {/* TOOLTIP */}
-                    <div className="pointer-events-none absolute z-20 min-w-[145px] -translate-x-1/2 rounded-md border border-[#D8E3EF] bg-white px-3 py-2 shadow-[0_4px_12px_rgba(16,42,86,0.12)] transition-all duration-150" style={{ left: `${tooltipLeft}%`, top: `${tooltipTop}%` }}>
-                        <p className="text-[9px] text-[#63809E]">
-                            {activePoint.date}
-                        </p>
-
-                        <p className="mt-0.5 whitespace-nowrap text-xs font-medium text-[#264B78]">
-                            Doanh số:{' '}
-                            {activePoint.value.toLocaleString(
-                                'vi-VN'
-                            )}{' '}
-                            đ
-                        </p>
-                    </div>
-                </div>
-
-                {/* X AXIS */}
-                <div className="absolute bottom-0 left-7 right-0 flex justify-between text-[9px] text-[#8295A9]">
-                    {revenueData
-                        .filter(
-                            (_, index) =>
-                                index % 2 === 0
-                        )
-                        .map(item => (
-                            <span key={item.date}>
-                                {item.label}
-                            </span>
                         ))}
-                </div>
-            </div>
-        </div>
-    );
-};
+                    </div>
 
-const OrderStatusChart = () => {
-    const statuses = [
-        {
-            label: 'Đã giao',
-            value: '48 (85.7%)',
-            color: '#42CE82',
-        },
-        {
-            label: 'Đang giao',
-            value: '5 (8.9%)',
-            color: '#328CF6',
-        },
-        {
-            label: 'Chờ giao',
-            value: '2 (3.6%)',
-            color: '#F6C72F',
-        },
-        {
-            label: 'Đã hủy',
-            value: '1 (1.8%)',
-            color: '#F04438',
-        },
-    ];
+                    {/* CHART */}
+                    <div className="absolute bottom-[22px] left-9 right-0 top-0">
+                        <svg
+                            viewBox={`0 0 ${chartWidth} 150`}
+                            preserveAspectRatio="none"
+                            className="h-full w-full overflow-visible"
+                        >
+                            <defs>
+                                <linearGradient id="revenueArea" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#1687F8" stopOpacity="0.20" />
+                                    <stop offset="100%" stopColor="#1687F8" stopOpacity="0.02" />
+                                </linearGradient>
+                            </defs>
 
-    return (
-        <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-            <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
-                Tỷ lệ đơn hàng theo trạng thái
-            </h3>
+                            {/* AREA */}
+                            {plotPoints.length > 1 && <path d={areaPath} fill="url(#revenueArea)" />}
 
-            <div className="mt-4 flex items-center justify-center gap-5">
-                <div className="relative flex size-[145px] shrink-0 items-center justify-center rounded-full" style={{ background: 'conic-gradient(#42CE82 0deg 308deg, #328CF6 308deg 340deg, #F6C72F 340deg 353deg, #F04438 353deg 360deg)' }}>
-                    <div className="flex size-[90px] flex-col items-center justify-center rounded-full bg-white">
-                        <span className="text-[22px] font-bold text-[#173A69]">
-                            56
-                        </span>
+                            {/* LINE */}
+                            {plotPoints.length > 1 && (
+                                <polyline
+                                    points={linePoints}
+                                    fill="none"
+                                    stroke="#1687F8"
+                                    strokeWidth="2"
+                                    vectorEffect="non-scaling-stroke"
+                                />
+                            )}
 
-                        <span className="text-[11px] text-[#526E8A]">
-                            đơn hàng
-                        </span>
+                            {/* ACTIVE LINE */}
+                            {activePoint && (
+                                <line
+                                    x1={activePoint.x}
+                                    y1={activePoint.y}
+                                    x2={activePoint.x}
+                                    y2={chartHeight}
+                                    stroke="#1687F8"
+                                    strokeWidth="1"
+                                    strokeDasharray="3 3"
+                                    opacity="0.35"
+                                    vectorEffect="non-scaling-stroke"
+                                />
+                            )}
+
+                            {/* POINTS */}
+                            {plotPoints.map((item, index) => (
+                                <g key={`${item.displayDate}-${index}`}>
+                                    <circle
+                                        cx={item.x}
+                                        cy={item.y}
+                                        r="14"
+                                        fill="transparent"
+                                        className="cursor-pointer"
+                                        onMouseEnter={() => setActiveIndex(index)}
+                                    />
+                                    <circle
+                                        cx={item.x}
+                                        cy={item.y}
+                                        r={safeActiveIndex === index ? 4.5 : 3}
+                                        fill="#FFFFFF"
+                                        stroke="#1687F8"
+                                        strokeWidth={safeActiveIndex === index ? 3 : 2}
+                                        className="pointer-events-none"
+                                        vectorEffect="non-scaling-stroke"
+                                    />
+                                </g>
+                            ))}
+                        </svg>
+
+                        {/* TOOLTIP */}
+                        {activePoint && (
+                            <div
+                                className="pointer-events-none absolute z-20 min-w-[145px] -translate-x-1/2 rounded-md border border-[#D8E3EF] bg-white px-3 py-2 shadow-[0_4px_12px_rgba(16,42,86,0.12)] transition-all duration-150"
+                                style={{ left: `${tooltipLeft}%`, top: `${tooltipTop}%` }}
+                            >
+                                <p className="text-[9px] text-[#63809E]">{activePoint.displayDate}</p>
+                                <p className="mt-0.5 whitespace-nowrap text-xs font-medium text-[#264B78]">
+                                    Doanh số: {formatNumber(activePoint.value)}
+                                    {chart?.unit?.toUpperCase().includes('VND') ? ' đ' : ''}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* X AXIS */}
+                    <div className="absolute bottom-0 left-9 right-0 flex justify-between text-[9px] text-[#8295A9]">
+                        {plotPoints
+                            .filter((_, index) => index % xLabelStep === 0 || index === plotPoints.length - 1)
+                            .map((item, index) => (
+                                <span key={`${item.displayDate}-lbl-${index}`}>{item.label}</span>
+                            ))}
                     </div>
                 </div>
+            ) : (
+                <p className="flex h-[170px] items-center justify-center text-xs text-[#8193A7]">Chưa có dữ liệu.</p>
+            )}
+        </div>
+    );
+};
 
-                <div className="space-y-3">
-                    {statuses.map(status => (
-                        <div key={status.label} className="flex items-center gap-2 text-xs">
-                            <span className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
+const OrderStatusChart = ({ chart, title }) => {
+    const items = Array.isArray(chart?.items) ? chart.items : [];
+    const colors = ['#22C55E', '#3B82F6', '#6366F1', '#F59E0B'];
+    let totalPercent = 0;
+    const segments = items.map((item, index) => {
+        const start = totalPercent;
+        totalPercent += toNumber(item.percent);
+        return `${item.color || colors[index % colors.length]} ${start}% ${totalPercent}%`;
+    });
+    const total = chart?.total ?? items.reduce((sum, item) => sum + toNumber(item.count), 0);
+    return (
+        <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+            <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">{title}</h3>
+            {items.length ? <div className="mt-4 flex flex-wrap items-center justify-center gap-5"><div className="relative flex size-[145px] shrink-0 items-center justify-center rounded-full" style={{ background: `conic-gradient(${segments.join(', ')})` }}><div className="flex size-[90px] flex-col items-center justify-center rounded-full bg-white"><span className="text-[22px] font-bold text-[#173A69]">{formatNumber(total)}</span><span className="text-[11px] text-[#526E8A]">đơn hàng</span></div></div><div className="space-y-3">{items.map((item, index) => <div key={item.key || item.label || index} className="flex items-center gap-2 text-xs"><span className="size-2 rounded-full" style={{ backgroundColor: item.color || colors[index % colors.length] }} /><span className="text-[#526E8A]">{item.label}</span><span className="font-medium text-[#315A92]">{item.count ?? `${formatNumber(item.percent)}%`}</span></div>)}</div></div> : <p className="flex h-[170px] items-center justify-center text-xs text-[#8193A7]">Chưa có dữ liệu.</p>}
+        </div>
+    );
+};
 
-                            <span className="min-w-[52px] text-[#526E8A]">
-                                {status.label}
-                            </span>
-
-                            <span className="font-medium text-[#315A92]">
-                                {status.value}
-                            </span>
-                        </div>
-                    ))}
+const TopProducts = ({ chart, sort, loading = false, onSortChange }) => {
+    const products = Array.isArray(chart?.items) ? chart.items : [];
+    const max = Math.max(1, ...products.map(item => toNumber(item[sort] ?? item.value)));
+    return (
+        <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+            <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">Top sản phẩm</h3>
+                <SelectComponent
+                    options={TOP_SORT_OPTIONS}
+                    value={TOP_SORT_OPTIONS.find(o => o.value === sort) || TOP_SORT_OPTIONS[0]}
+                    onChange={selected => onSortChange(selected?.value || 'quantity')}
+                    isClearable={false}
+                    className="!min-w-[145px]"
+                    styles={{
+                        control: base => ({ ...base, minHeight: 34, height: 34, borderRadius: '8px' }),
+                    }}
+                />
+            </div>
+            {loading ? (
+                <div className="flex h-[150px] items-center justify-center">
+                    <Loading className="h-32" color="#0f4f9e" />
                 </div>
-            </div>
+            ) : products.length ? <div className="mt-4 space-y-4">{products.map((product, index) => { const value = toNumber(product[sort] ?? product.value); const width = toNumber(product.percent_of_max) || value / max * 100; return <div key={product.code || product.name || index} className="grid grid-cols-[30px_95px_1fr_auto] items-center gap-2"><div className="flex size-7 items-center justify-center rounded bg-[#F4F6F8]"><Box size={16} color="#806844" /></div><p title={product.name} className="truncate text-xs text-[#315A92]">{product.name || product.code}</p><div className="h-3 overflow-hidden rounded-full bg-[#EDF2F7]"><div className="h-full rounded-full bg-[#3D9CF5]" style={{ width: `${Math.min(100, width)}%` }} /></div><span className="text-right text-xs font-medium text-[#315A92]">{sort === 'amount' ? `${formatNumber(value)} đ` : formatNumber(value)}</span></div>; })}</div> : <p className="flex h-[150px] items-center justify-center text-xs text-[#8193A7]">Chưa có dữ liệu.</p>}
         </div>
     );
 };
 
-const TopProducts = () => {
+const RecentOrders = ({ orders }) => {
+    const rows = Array.isArray(orders) ? orders.slice(0, 5) : [];
     return (
-        <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-            <div className="flex items-center justify-between">
-                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
-                    Top 5 sản phẩm bán chạy
-                </h3>
-
-                <button type="button" className="flex h-8 items-center gap-3 rounded-md border border-[#DCE5EE] px-3 text-xs font-medium text-[#466481]">
-                    Theo số lượng
-
-                    <ArrowDown2 size={12} />
-                </button>
-            </div>
-
-            <div className="mt-4 space-y-4">
-                {topProducts.map(
-                    (product, index) => (
-                        <div key={product.name} className="grid grid-cols-[30px_95px_1fr_30px] items-center gap-2">
-                            <div className="flex size-7 items-center justify-center rounded bg-[#F4F6F8]">
-                                <Box
-                                    size={16}
-                                    color={
-                                        index === 3
-                                            ? '#6F5A4B'
-                                            : '#806844'
-                                    }
-                                />
-                            </div>
-
-                            <p className="truncate text-xs text-[#315A92]">
-                                {product.name}
-                            </p>
-
-                            <div className="h-3 overflow-hidden rounded-full bg-[#EDF2F7]">
-                                <div className="h-full rounded-full bg-[#3D9CF5]" style={{ width: product.width }} />
-                            </div>
-
-                            <span className="text-right text-xs font-medium text-[#315A92]">
-                                {product.value}
-                            </span>
-                        </div>
-                    )
-                )}
-            </div>
+        <div className="overflow-hidden rounded-[10px] border border-[#E3EAF2] bg-white p-4">
+            <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">Đơn hàng gần đây</h3>
+            <div className="overflow-x-auto"><table className="mt-3 w-full min-w-[420px] table-fixed border-collapse text-left"><thead><tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]"><th className="px-3">Mã đơn hàng</th><th className="px-3">Ngày đặt</th><th className="px-3 text-right">Tổng tiền</th><th className="px-3">Trạng thái</th></tr></thead><tbody>{rows.map((order, index) => <tr key={order.id || order.reference_no || order.code || index} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]"><td className="px-3 font-medium">{order.reference_no || order.code || '-'}</td><td className="px-3">{order.date_formatted || order.date || '-'}</td><td className="px-3 text-right">{order.grand_total_formatted || `${formatNumber(order.grand_total ?? order.total)} đ`}</td><td className="px-3">{order.status_label || order.status || '-'}</td></tr>)}{!rows.length && <tr><td colSpan="4" className="py-8 text-center text-xs text-[#8193A7]">Không có dữ liệu.</td></tr>}</tbody></table></div>
         </div>
     );
 };
 
-const RecentOrders = () => {
+const CategoryTable = ({ items }) => (
+    <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4"><h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">Danh mục sản phẩm</h3><table className="mt-3 w-full text-left"><thead><tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]"><th className="px-3">Danh mục</th><th className="px-3 text-right">Số lượng</th><th className="px-3 text-right">Tỷ trọng</th></tr></thead><tbody>{items.slice(0, 5).map((item, index) => <tr key={item.category_id || item.category_name || index} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]"><td className="px-3">{item.category_name || item.label || '-'}</td><td className="px-3 text-right">{formatNumber(item.quantity)}</td><td className="px-3 text-right">{formatNumber(item.percent)}%</td></tr>)}{!items.length && <tr><td colSpan="3" className="py-8 text-center text-xs text-[#8193A7]">Không có dữ liệu.</td></tr>}</tbody></table></div>
+);
+
+const PaymentSummary = ({ summary }) => {
+    const payment = summary || {};
+    const paidRate = Math.max(0, Math.min(100, toNumber(payment.paid_rate_percent)));
+    const payments = Array.isArray(payment.recent_payments) ? payment.recent_payments.slice(0, 3) : [];
     return (
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-            <div className="flex items-center justify-between">
-                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
-                    Đơn hàng gần đây
-                </h3>
-
-                <button type="button" className="text-xs font-medium text-[#0875F5]">
-                    Xem tất cả
-                </button>
+            <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">Thanh toán trong kỳ</h3>
+            <div className="mt-4 flex justify-between text-xs text-[#536F8E]"><span>Đã thanh toán</span><strong>{formatNumber(paidRate)}%</strong></div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#EDF2F7]"><div className="h-full rounded-full bg-[#22C55E]" style={{ width: `${paidRate}%` }} /></div>
+            <div className="mt-3 space-y-2 text-xs text-[#536F8E]">
+                <p className="flex justify-between"><span>Tổng mua</span><b>{formatNumber(payment.total_order_amount)} đ</b></p>
+                <p className="flex justify-between"><span>Đã thanh toán</span><b>{formatNumber(payment.total_paid_amount)} đ</b></p>
+                <p className="flex justify-between"><span>Còn lại</span><b>{formatNumber(payment.remaining_amount)} đ</b></p>
             </div>
-
-            <table className="mt-3 w-full table-fixed border-collapse text-left">
-                <colgroup>
-                    <col className="w-[24%]" />
-
-                    <col className="w-[18%]" />
-
-                    <col className="w-[30%]" />
-
-                    <col className="w-[28%]" />
-                </colgroup>
-
-                <thead>
-                    <tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]">
-                        <th className="px-3">
-                            Mã đơn hàng
-                        </th>
-
-                        <th className="px-3">
-                            Ngày đặt
-                        </th>
-
-                        <th className="px-3 text-right">
-                            Tổng tiền (VNĐ)
-                        </th>
-
-                        <th className="px-3">
-                            Trạng thái
-                        </th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {recentOrders.map(order => (
-                        <tr key={order.code} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]">
-                            <td className="px-3 font-medium">
-                                {order.code}
-                            </td>
-
-                            <td className="px-3">
-                                {order.date}
-                            </td>
-
-                            <td className="px-3 text-right">
-                                {order.total.toLocaleString(
-                                    'vi-VN'
-                                )}
-                            </td>
-
-                            <td className="px-3">
-                                <span className="inline-flex items-center gap-1 text-[#16A34A]">
-                                    <TickCircle
-                                        size={12}
-                                        variant="Bold"
-                                    />
-
-                                    {order.status}
-                                </span>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
-};
-
-const CarrierTable = () => {
-    return (
-        <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-            <div className="flex items-center justify-between">
-                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
-                    Đơn vị vận chuyển
-                </h3>
-
-                <button type="button" className="text-xs font-medium text-[#0875F5]">
-                    Xem tất cả
-                </button>
-            </div>
-
-            <table className="mt-3 w-full text-left">
-                <thead>
-                    <tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]">
-                        <th className="px-3">
-                            Đơn vị vận chuyển
-                        </th>
-
-                        <th className="px-3 text-center">
-                            Số đơn
-                        </th>
-
-                        <th className="px-3 text-right">
-                            Tỷ lệ
-                        </th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {carriers.map(carrier => (
-                        <tr key={carrier.name} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]">
-                            <td className="px-3">
-                                <div className="flex items-center gap-2">
-                                    <span className="min-w-[30px] font-bold text-[#0875F5]">
-                                        {carrier.short}
-                                    </span>
-
-                                    <span>
-                                        {carrier.name}
-                                    </span>
-                                </div>
-                            </td>
-
-                            <td className="px-3 text-center font-medium">
-                                {carrier.orders}
-                            </td>
-
-                            <td className="px-3 text-right font-medium">
-                                {carrier.rate}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
-};
-
-const RegionTable = () => {
-    return (
-        <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
-            <div className="flex items-center justify-between">
-                <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">
-                    Khu vực giao hàng
-                </h3>
-
-                <button type="button" className="text-xs font-medium text-[#0875F5]">
-                    Xem tất cả
-                </button>
-            </div>
-
-            <table className="mt-3 w-full text-left">
-                <thead>
-                    <tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]">
-                        <th className="px-3">
-                            Tỉnh/Thành phố
-                        </th>
-
-                        <th className="px-3 text-center">
-                            Số đơn
-                        </th>
-
-                        <th className="px-3 text-right">
-                            Tỷ lệ
-                        </th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {regions.map(region => (
-                        <tr key={region.name} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]">
-                            <td className="px-3 font-medium">
-                                {region.name}
-                            </td>
-
-                            <td className="px-3 text-center">
-                                {region.orders}
-                            </td>
-
-                            <td className="px-3 text-right">
-                                {region.rate}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            {payments.map((item, index) => <p key={item.code || index} className="mt-2 flex justify-between gap-2 border-t border-[#EDF1F5] pt-2 text-[11px] text-[#536F8E]"><span>{item.code} · {item.date_formatted}</span><b>{item.total_formatted || `${formatNumber(item.total)} đ`}</b></p>)}
         </div>
     );
 };

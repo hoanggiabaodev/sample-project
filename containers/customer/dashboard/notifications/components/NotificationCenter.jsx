@@ -10,11 +10,15 @@ import {
     TruckFast,
 } from 'iconsax-react';
 
+import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
 
 import apiCustomer from '@/Api/apiCustomer/apiCustomer';
+import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import SearchComponent from '@/components/UI/filterComponents/searchComponent';
 import SelectComponent from '@/components/UI/filterComponents/selectComponent';
+import Loading from '@/components/UI/loading/loading';
+import NoData from '@/components/UI/noData/nodata';
 import configSelectFillter from '@/configs/configSelectFillter';
 import useToast from '@/hooks/useToast';
 
@@ -165,7 +169,7 @@ const NotificationCenter = () => {
     const selectedStatusOption = STATUS_OPTIONS.find(o => o.value === statusFilter) || STATUS_OPTIONS[0];
 
     return (
-        <div className="p-3">
+        <div className="p-3 xl:h-[calc(100vh-64px)] flex flex-col xl:overflow-hidden">
             {/* HEADER */}
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -198,11 +202,10 @@ const NotificationCenter = () => {
                             setActiveTab(tab.key);
                             setSelectedId(null);
                         }}
-                        className={`h-10 min-w-[125px] border border-[#E8EEF4] px-5 text-[12px] font-medium transition ${
-                            activeTab === tab.key
+                        className={`h-10 min-w-[125px] border border-[#E8EEF4] px-5 text-[12px] font-medium transition ${activeTab === tab.key
                                 ? 'border-[#0875F5] bg-[#0875F5] text-white'
                                 : 'bg-white text-[#536F8E] hover:bg-[#F7FAFD]'
-                        }`}
+                            }`}
                     >
                         {tab.name} ({tab.count})
                     </button>
@@ -210,9 +213,9 @@ const NotificationCenter = () => {
             </div>
 
             {/* CONTENT */}
-            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.05fr_0.85fr]">
+            <div className="mt-3 grid grid-cols-1 gap-3 flex-1 min-h-0 xl:grid-cols-[1.05fr_0.85fr]">
                 {/* LEFT */}
-                <section className="flex min-h-[600px] min-w-0 flex-col rounded-[10px] border border-[#E3EAF2] bg-white p-3">
+                <section className="flex h-full min-h-0 min-w-0 flex-col rounded-[10px] border border-[#E3EAF2] bg-white p-3">
                     {/* FILTER */}
                     <div className="flex shrink-0 items-center gap-2">
                         <SearchComponent
@@ -221,6 +224,7 @@ const NotificationCenter = () => {
                             onChange={event => setKeyword(event.target.value)}
                             classInput="!text-[14px]"
                             openWidth={420}
+                            alwaysOpen
                         />
                         <SelectComponent
                             options={STATUS_OPTIONS}
@@ -234,10 +238,10 @@ const NotificationCenter = () => {
                     </div>
 
                     {/* LIST */}
-                    <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+                    <Customscrollbar className="mt-3 min-h-0 flex-1 pr-1">
                         {loadingList ? (
-                            <div className="flex min-h-[400px] items-center justify-center text-[13px] text-[#8193A7]">
-                                Đang tải thông báo...
+                            <div className="flex min-h-[400px] items-center justify-center">
+                                <Loading className="h-60" color="#0f4f9e" />
                             </div>
                         ) : notifications.length > 0 ? (
                             <div className="space-y-1">
@@ -251,18 +255,18 @@ const NotificationCenter = () => {
                                 ))}
                             </div>
                         ) : (
-                            <div className="flex min-h-[400px] items-center justify-center text-[13px] text-[#8193A7]">
-                                Không có thông báo phù hợp
+                            <div className="flex min-h-[400px] items-center justify-center">
+                                <NoData titleText="Không có thông báo phù hợp" />
                             </div>
                         )}
-                    </div>
+                    </Customscrollbar>
                 </section>
 
                 {/* RIGHT */}
-                <section className="min-h-[600px] min-w-0 rounded-[10px] border border-[#E3EAF2] bg-white p-5">
+                <section className="h-full min-h-0 min-w-0 rounded-[10px] border border-[#E3EAF2] bg-white p-5 flex flex-col overflow-y-auto">
                     {loadingDetail ? (
-                        <div className="flex h-full items-center justify-center text-[13px] text-[#8193A7]">
-                            Đang tải chi tiết...
+                        <div className="flex h-full items-center justify-center">
+                            <Loading className="h-60" color="#0f4f9e" />
                         </div>
                     ) : selectedSummary || detail ? (
                         <NotificationDetail
@@ -270,8 +274,8 @@ const NotificationCenter = () => {
                             detail={detail}
                         />
                     ) : (
-                        <div className="flex h-full items-center justify-center text-[13px] text-[#8193A7]">
-                            Chọn một thông báo để xem chi tiết
+                        <div className="flex h-full items-center justify-center">
+                            <NoData titleText="Chọn một thông báo để xem chi tiết" />
                         </div>
                     )}
                 </section>
@@ -288,9 +292,8 @@ const NotificationItem = ({ item, active, onClick }) => {
         <button
             type="button"
             onClick={onClick}
-            className={`flex w-full items-center gap-3 rounded-[8px] border px-3 py-3 text-left transition ${
-                active ? 'border-[#8EC5FF] bg-[#F0F7FF]' : 'border-transparent bg-white hover:bg-[#F8FBFE]'
-            }`}
+            className={`flex w-full items-center gap-3 rounded-[8px] border px-3 py-3 text-left transition ${active ? 'border-[#8EC5FF] bg-[#F0F7FF]' : 'border-transparent bg-white hover:bg-[#F8FBFE]'
+                }`}
         >
             <div className={`flex size-10 shrink-0 items-center justify-center rounded-full ${config.wrapper}`}>
                 {config.icon}
@@ -315,12 +318,106 @@ const NotificationItem = ({ item, active, onClick }) => {
     );
 };
 
+const normalizeText = value =>
+    String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase();
+
+const getReferenceId = (action, data) =>
+    action?.order_id ??
+    action?.reference_id ??
+    action?.target_id ??
+    data?.reference_id ??
+    data?.order_id ??
+    null;
+
+const resolveNotificationAction = (action, data) => {
+    const rawExplicitUrl =
+        typeof action === 'object' && action !== null
+            ? action.url || action.href || action.link || action.path || action.route
+            : null;
+    const explicitUrl = typeof rawExplicitUrl === 'string' ? rawExplicitUrl.trim() : '';
+
+    if (
+        explicitUrl &&
+        explicitUrl !== '#' &&
+        (/^https?:\/\//i.test(explicitUrl) || explicitUrl.startsWith('/customer/dashboard'))
+    ) {
+        return explicitUrl;
+    }
+
+    const label =
+        typeof action === 'string'
+            ? action
+            : action?.label || action?.name || action?.text || action?.title || '';
+    const actionKey =
+        typeof action === 'object' && action !== null
+            ? action.type || action.key || action.action || action.code || ''
+            : '';
+    const category = data?.reference_type || data?.category || data?.event_type || '';
+    const text = normalizeText(`${label} ${actionKey}`);
+    const orderId = getReferenceId(action, data);
+
+    if (/(mua lai|repurchase|buy_again|reorder|mua hang)/.test(text)) {
+        return orderId
+            ? `/customer/dashboard/create-order?order_id=${encodeURIComponent(orderId)}`
+            : '/customer/dashboard/create-order';
+    }
+
+    if (/(cong no|debt)/.test(text)) {
+        return '/customer/dashboard/debt';
+    }
+
+    if (/(giao hang|delivery|van chuyen|tracking)/.test(text)) {
+        return '/customer/dashboard/delivery-history';
+    }
+
+    if (/(don hang|order|chi tiet don)/.test(text)) {
+        return orderId
+            ? `/customer/dashboard/my-orders?order_id=${encodeURIComponent(orderId)}`
+            : '/customer/dashboard/my-orders';
+    }
+
+    if (/(san pham|product)/.test(text)) {
+        return '/customer/dashboard/create-order';
+    }
+
+    const categoryKey = normalizeText(category);
+
+    if (categoryKey === 'order') return '/customer/dashboard/my-orders';
+    if (categoryKey === 'delivery') return '/customer/dashboard/delivery-history';
+    if (categoryKey === 'payment' || categoryKey === 'debt') return '/customer/dashboard/debt';
+    if (categoryKey === 'product') return '/customer/dashboard/create-order';
+
+    return null;
+};
+
 const NotificationDetail = ({ summary, detail }) => {
+    const router = useRouter();
     const data = detail || summary || {};
     const config = getNotificationConfig(data?.category || data?.event_type);
     const isRead = Number(data?.is_read ?? summary?.is_read) === 1;
     const infoRows = Array.isArray(detail?.info_rows) ? detail.info_rows : [];
     const actions = Array.isArray(detail?.actions) ? detail.actions : [];
+
+    const handleActionClick = action => {
+        const target = resolveNotificationAction(action, {
+            ...(summary || {}),
+            ...(detail || {}),
+        });
+
+        if (!target) return;
+
+        if (/^https?:\/\//i.test(target)) {
+            window.open(target, '_blank', 'noopener,noreferrer');
+            return;
+        }
+
+        router.push(target);
+    };
 
     return (
         <div className="flex h-full flex-col">
@@ -334,9 +431,8 @@ const NotificationDetail = ({ summary, detail }) => {
                     <div className="flex items-start justify-between gap-3">
                         <h2 className="text-[16px] font-semibold text-[#102A56]">{data?.title}</h2>
                         <span
-                            className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-medium ${
-                                isRead ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-[#EAF4FF] text-[#0875F5]'
-                            }`}
+                            className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-medium ${isRead ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-[#EAF4FF] text-[#0875F5]'
+                                }`}
                         >
                             {data?.status_label || (isRead ? 'Đã đọc' : 'Chưa đọc')}
                         </span>
@@ -376,14 +472,14 @@ const NotificationDetail = ({ summary, detail }) => {
                             <button
                                 key={idx}
                                 type="button"
-                                className={`flex h-10 items-center justify-center gap-2 rounded-md text-[12px] font-medium ${
-                                    idx === 0 && actions.length > 1
+                                onClick={() => handleActionClick(action)}
+                                className={`flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md text-[12px] font-medium ${idx === 0 && actions.length > 1
                                         ? 'border border-[#0875F5] bg-white text-[#0875F5] hover:bg-[#F4F9FF]'
                                         : 'bg-[#0875F5] text-white hover:bg-[#0069DF]'
-                                }`}
+                                    }`}
                             >
                                 {idx === 0 ? <ShoppingCart size={16} /> : <Box size={16} />}
-                                {action?.label || action?.name || action}
+                                {action?.label || action?.name || action?.text || action?.title || action}
                             </button>
                         ))}
                     </div>
