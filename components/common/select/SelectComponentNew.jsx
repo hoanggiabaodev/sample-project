@@ -50,6 +50,7 @@ const SelectComponentNew = ({
   menuShouldBlockScroll,
   classParent,
   onMenuOpen,
+  menuIsOpen,
   maxShowMuti,
   id,
   type = 'header',
@@ -125,6 +126,7 @@ const SelectComponentNew = ({
         {...(filterOption ? { filterOption } : {})}
         placeholder={placeholder}
         onMenuOpen={onMenuOpen}
+        menuIsOpen={menuIsOpen}
         {...configSelectFillter}
         defaultValue={defaultValue}
         className={className}

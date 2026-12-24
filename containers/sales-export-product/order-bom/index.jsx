@@ -346,13 +346,32 @@ const OrderBom = () => {
                     styles={SELECT_42_STYLES}
                   />
                 </div>
-                <div className='w-60 2xl:w-72'>
+                <div
+                  className='w-60 2xl:w-72'
+                  onClick={() => {
+                    if (selectedOrderIds.length === 0) {
+                      isShow('warning', 'Vui lòng chọn đơn hàng trước khi chọn mặt hàng');
+                    }
+                  }}
+                >
                   <SelectComponentNew
                     isClearable={true}
                     value={selectedOrderItems}
                     onInputChange={handleOrderItemSearch}
-                    onChange={val => setSelectedOrderItems(val || [])}
+                    menuIsOpen={selectedOrderIds.length === 0 ? false : undefined}
+                    onChange={val => {
+                      if (selectedOrderIds.length === 0) {
+                        isShow('warning', 'Vui lòng chọn đơn hàng trước khi chọn mặt hàng');
+                        return;
+                      }
+                      setSelectedOrderItems(val || []);
+                    }}
                     options={orderItemOptions}
+                    noOptionsMessage={() =>
+                      selectedOrderIds.length === 0
+                        ? 'Vui lòng chọn đơn hàng để xem mặt hàng'
+                        : 'Không có dữ liệu'
+                    }
                     placeholder='Tất cả mặt hàng'
                     classParent='ml-0 text-sm'
                     classNamePrefix='productionSmoothing'
