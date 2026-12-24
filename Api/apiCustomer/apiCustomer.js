@@ -6,10 +6,10 @@ import { _ServerInstance as axiosCustom } from "@/services/axios";
 // Sau khi backend sẵn sàng, điền đúng URL + payload rồi bỏ phần mock.
 // =============================================================
 
-const apiCustomer = {  
+const apiCustomer = {
     async apiLogin(data) {
         const response = await axiosCustom("POST", `/api_web/Api_client_login/login?csrf_protection=true`, { data });
-        return response.data; 
+        return response.data;
     },
 
     async apiChangePassword(data) {
@@ -145,6 +145,35 @@ const apiCustomer = {
         return response.data;
     },
 
+    // Báo cáo khách hàng
+    async apiClientReportOverview(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/reports/overview?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientReportOrders(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/reports/orders?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientReportProducts(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/reports/products?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientReportDeliveries(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/reports/deliveries?csrf_protection=true`, { params });
+        return response.data;
+    },
+
+    async apiClientExportReport(params) {
+        const response = await axiosCustom("GET", `/api_web/client_api/reports/export?csrf_protection=true`, {
+            params,
+            responseType: 'blob',
+        });
+        return response.data;
+    },
+
     // Quản lý tài khoản khách hàng (Client Portal)
     async apiClientProfile() {
         const response = await axiosCustom("GET", `/api_web/client_api/profile?csrf_protection=true`);
@@ -152,7 +181,8 @@ const apiCustomer = {
     },
 
     async apiClientUpdateProfile(data) {
-        const response = await axiosCustom("POST", `/api_web/client_api/profile/update?csrf_protection=true`, { data });
+        const requestData = data instanceof FormData ? data : { data };
+        const response = await axiosCustom("POST", `/api_web/client_api/profile/update?csrf_protection=true`, requestData);
         return response.data;
     },
 
@@ -183,6 +213,17 @@ const apiCustomer = {
 
     async apiClientChangePassword(data) {
         const response = await axiosCustom("POST", `/api_web/client_api/profile/change-password?csrf_protection=true`, { data });
+        return response.data;
+    },
+
+    async apiClientUploadAvatar(formData) {
+        const response = await axiosCustom("POST", `/api_web/client_api/upload-avatar?csrf_protection=true`, formData);
+        return response.data;
+    },
+
+    // Thông tin công ty hiển thị trên cổng khách hàng (khối "Cần hỗ trợ")
+    async apiClientCompanyInfo() {
+        const response = await axiosCustom("GET", `/api_web/client_api/Profile/company_info?csrf_protection=true`);
         return response.data;
     },
 

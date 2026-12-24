@@ -8,6 +8,7 @@ import ContainerPagination from "@/components/UI/common/ContainerPagination/Cont
 import { Customscrollbar } from "@/components/UI/common/Customscrollbar";
 import { EmptyExprired } from "@/components/UI/common/EmptyExprired";
 import { ColumnTable, HeaderTable, RowItemTable, RowTable } from "@/components/UI/common/Table";
+import { TagColorLime, TagColorSky } from "@/components/UI/common/Tag/TagStatus";
 import { ContainerTotal, LayOutTableDynamic } from "@/components/UI/common/layout";
 import DropdowLimit from "@/components/UI/dropdowLimit/dropdowLimit";
 import DateToDateComponent from "@/components/UI/filterComponents/dateTodateComponent";
@@ -45,7 +46,6 @@ import { useMaterialRequestCounts } from "./hooks/useMaterialRequestFillterbar";
 import { useMaterialRequestList } from "./hooks/useMaterialRequestList";
 import { useMaterialRequestsUnapprove } from "./hooks/useMaterialRequestsUnapprove";
 import { printMaterialRequestPDF } from "./utils/printMaterialRequestPDF";
-
 const initialState = {
     onSending: false,
     keySearch: "",
@@ -57,44 +57,27 @@ const initialState = {
     dataExport: [],
     refreshing: false,
 };
-
 const MaterialRequest = (props) => {
     const dataLang = props.dataLang;
-
     const router = useRouter();
-
     const isShow = useToast();
-
     const { paginate } = usePagination();
-
     const dataSeting = useSetingServer();
-
     const statusExprired = useStatusExprired();
-
     const { handleTab: _HandleSelectTab } = useTab("all")
-
     const { isOpen, isKeyState, handleQueryId } = useToggle();
-
     const [isState, sIsState] = useState(initialState);
-
     const [openPrintPdf, setOpenPrintPdf] = useState(false);
     const [selectedPrintId, setSelectedPrintId] = useState(null);
     const [openExportPopup, setOpenExportPopup] = useState(false);
     const [selectedExportId, setSelectedExportId] = useState(null);
     const [unapproveConfirm, setUnapproveConfirm] = useState({ open: false, id: null });
-
     const queryState = (key) => sIsState((prev) => ({ ...prev, ...key }));
-
     const { is_admin: role, permissions_current: auth } = useSelector((state) => state.auth);
-
     const { checkExport, checkBrowser } = useActionRole(auth, "material_request");
-
     const { limit, updateLimit: sLimit } = useLimitAndTotalItems();
-
     const { dataMaterialExpiry, dataProductSerial } = useFeature();
-
     const { data: printData, isFetching: isFetchingPrint } = useMaterialRequestDetail(openPrintPdf, selectedPrintId);
-
     const params = {
         search: isState.keySearch,
         limit: limit,
@@ -106,32 +89,26 @@ const MaterialRequest = (props) => {
         end_date: isState.valueDate?.endDate != null ? formatMoment(isState.valueDate?.endDate, FORMAT_MOMENT.DATE_SLASH_LONG) : null,
         // "filter[warehouse_id]": isState.idWarehouse != null ? isState.idWarehouse?.value : null,
     }
-
     // const { data: listBranch = [] } = useBranchList()
-
     const { data, isFetching, refetch } = useMaterialRequestList(params)
-
     // const { data: listCode = [] } = useMaterialRequestCombobox(isState.keySearchCode)
-
     // const { data: dataWarehouse = [] } = useWarehouseComboboxByManufacture()
-
     const { data: dataFilterbar, refetch: refetchFilterbar } = useMaterialRequestCounts({ ...params, limit: 0, page: undefined, status: undefined });
-
     const { onUnapprove } = useMaterialRequestsUnapprove();
-
     const totalQuantity = useMemo(() => {
         if (!data?.rResult) return 0;
         return data.rResult.reduce((sum, item) => sum + (Number(item?.total_quantity) || 0), 0);
     }, [data?.rResult]);
-
+    const totalQuantityConfirm = useMemo(() => {
+        if (!data?.rResult) return 0;
+        return data.rResult.reduce((sum, item) => sum + (Number(item?.total_quantity_confirm) || 0), 0);
+    }, [data?.rResult]);
     const _HandleSeachApi = debounce(async (inputValue) => {
         queryState({ keySearchCode: inputValue });
     }, 500);
-
     const formatNumber = (number) => {
         return formatNumberConfig(+number, dataSeting);
     };
-
     const _HandleOnChangeKeySearch = debounce(({ target: { value } }) => {
         queryState({ keySearch: value });
         router.replace({
@@ -141,7 +118,6 @@ const MaterialRequest = (props) => {
             },
         });
     }, 500);
-
     useEffect(() => {
         if (openPrintPdf && selectedPrintId && printData && !isFetchingPrint) {
             (async () => {
@@ -155,7 +131,6 @@ const MaterialRequest = (props) => {
             setSelectedPrintId(null);
         }
     }, [printData, openPrintPdf, selectedPrintId, isFetchingPrint, dataLang, dataSeting]);
-
     const multiDataSet = [
         {
             columns: [
@@ -245,7 +220,6 @@ const MaterialRequest = (props) => {
             ]),
         },
     ];
-
     const breadcrumbItems = [
         {
             label: `${dataLang?.Warehouse_title || "Warehouse_title"}`,
@@ -254,12 +228,10 @@ const MaterialRequest = (props) => {
             label: `${dataLang?.material_request_title || "Yêu cầu cấp nguyên vật liệu"}`,
         },
     ];
-
     const selectedExportRequest = useMemo(() => {
         if (!selectedExportId || !Array.isArray(data?.rResult)) return null;
         return data.rResult.find((item) => String(item?.id) === String(selectedExportId)) || null;
     }, [data?.rResult, selectedExportId]);
-
     const _HandleChangeInput = async (id, checkedUn, type, value) => {
         if (value.target.value === "1") {
             try {
@@ -275,11 +247,9 @@ const MaterialRequest = (props) => {
             }
         }
     };
-
     const _HandleUnapprove = (id) => {
         setUnapproveConfirm({ open: true, id });
     };
-
     const _ConfirmUnapprove = async () => {
         try {
             const res = await onUnapprove({ id: unapproveConfirm.id });
@@ -296,7 +266,23 @@ const MaterialRequest = (props) => {
             setUnapproveConfirm({ open: false, id: null });
         }
     };
+    const getReceiveConfirmationStatus = (item) => {
+        const statusId = Number(item?.status?.id);
 
+        // Chưa cấp: không có trạng thái xác nhận nhận hàng
+        if (statusId !== 1) {
+            return { confirmed: false, label: null };
+        }
+
+        const isConfirmed = item?.is_confirmed === true || Number(item?.is_confirmed) === 1;
+        const confirmationStatus = String(item?.confirmation_status || item?.confirm_status || "").toLowerCase();
+
+        if (isConfirmed || confirmationStatus === "confirmed" || confirmationStatus === "confirmed_export") {
+            return { confirmed: true, label: "Đã xác nhận" };
+        }
+
+        return { confirmed: false, label: "Chưa xác nhận" };
+    };
     return (
         <React.Fragment>
             <LayOutTableDynamic
@@ -305,7 +291,6 @@ const MaterialRequest = (props) => {
                         <title>{dataLang?.material_request_title || "Yêu cầu cấp nguyên vật liệu"}</title>
                     </Head>
                 }
-
                 breadcrumb={
                     <>
                         {statusExprired ? (
@@ -318,7 +303,6 @@ const MaterialRequest = (props) => {
                         )}
                     </>
                 }
-
                 titleButton={
                     <>
                         <h2 className="text-title-section text-[#52575E] capitalize font-medium">
@@ -326,7 +310,6 @@ const MaterialRequest = (props) => {
                         </h2>
                     </>
                 }
-
                 fillterTab={
                     <>
                         {dataFilterbar && dataFilterbar?.data?.map((e) => {
@@ -361,87 +344,87 @@ const MaterialRequest = (props) => {
                                     onChange={(e) => queryState({ valueDate: e })}
                                 />
                                 {/* <SelectComponent
-                                    options={[
-                                        {
-                                            value: "",
-                                            label: dataLang?.purchase_order_table_branch || "purchase_order_table_branch",
-                                            isDisabled: true,
-                                        },
-                                        ...listBranch,
-                                    ]}
-                                    onChange={(e) => queryState({ idBranch: e })}
-                                    value={isState.idBranch}
-                                    placeholder={dataLang?.purchase_order_table_branch || "purchase_order_table_branch"}
-                                    isClearable={true}
-                                    colSpan={1}
-                                />
-                                <SelectComponent
-                                    onInputChange={(event) => {
-                                        _HandleSeachApi(event);
-                                    }}
-                                    options={[
-                                        {
-                                            value: "",
-                                            label: dataLang?.purchase_order_table_code || "purchase_order_table_code",
-                                            isDisabled: true,
-                                        },
-                                        ...listCode,
-                                    ]}
-                                    onChange={(e) => queryState({ idCode: e })}
-                                    value={isState.idCode}
-                                    placeholder={
-                                        dataLang?.purchase_order_table_code || "purchase_order_table_code"
-                                    }
-                                    isClearable={true}
-                                    colSpan={1}
-                                />
-                                <SelectComponent
-                                    options={[
-                                        {
-                                            value: "",
-                                            label: dataLang?.productsWarehouse_warehouseImport || "productsWarehouse_warehouseImport",
-                                            isDisabled: true,
-                                        },
-                                        ...dataWarehouse,
-                                    ]}
-                                    onChange={(e) => queryState({ idWarehouse: e })}
-                                    value={isState.idWarehouse}
-                                    placeholder={dataLang?.productsWarehouse_warehouseImport || "productsWarehouse_warehouseImport"}
-                                    isClearable={true}
-                                    colSpan={1}
-                                /> */}
+                                   options={[
+                                       {
+                                           value: "",
+                                           label: dataLang?.purchase_order_table_branch || "purchase_order_table_branch",
+                                           isDisabled: true,
+                                       },
+                                       ...listBranch,
+                                   ]}
+                                   onChange={(e) => queryState({ idBranch: e })}
+                                   value={isState.idBranch}
+                                   placeholder={dataLang?.purchase_order_table_branch || "purchase_order_table_branch"}
+                                   isClearable={true}
+                                   colSpan={1}
+                               />
+                               <SelectComponent
+                                   onInputChange={(event) => {
+                                       _HandleSeachApi(event);
+                                   }}
+                                   options={[
+                                       {
+                                           value: "",
+                                           label: dataLang?.purchase_order_table_code || "purchase_order_table_code",
+                                           isDisabled: true,
+                                       },
+                                       ...listCode,
+                                   ]}
+                                   onChange={(e) => queryState({ idCode: e })}
+                                   value={isState.idCode}
+                                   placeholder={
+                                       dataLang?.purchase_order_table_code || "purchase_order_table_code"
+                                   }
+                                   isClearable={true}
+                                   colSpan={1}
+                               />
+                               <SelectComponent
+                                   options={[
+                                       {
+                                           value: "",
+                                           label: dataLang?.productsWarehouse_warehouseImport || "productsWarehouse_warehouseImport",
+                                           isDisabled: true,
+                                       },
+                                       ...dataWarehouse,
+                                   ]}
+                                   onChange={(e) => queryState({ idWarehouse: e })}
+                                   value={isState.idWarehouse}
+                                   placeholder={dataLang?.productsWarehouse_warehouseImport || "productsWarehouse_warehouseImport"}
+                                   isClearable={true}
+                                   colSpan={1}
+                               /> */}
                             </div>
                             <div className="col-span-1 xl:col-span-2 lg:col-span-2">
                                 <div className="flex items-center justify-end gap-2">
                                     <OnResetData sOnFetching={(e) => { }} onClick={refetch.bind(this)} />
                                     {/* {role == true || checkExport ? (
-                                        <div className={``}>
-                                            {data?.rResult?.length > 0 && (
-                                                <ExcelFileComponent
-                                                    dataLang={dataLang}
-                                                    filename={"Danh sách yêu cầu cấp nguyên vật liệu"}
-                                                    title="DSYCCNVL"
-                                                    multiDataSet={multiDataSet}
-                                                />
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <button
-                                            onClick={() => isShow("error", WARNING_STATUS_ROLE)}
-                                            className={`3xl:py-3 3xl:px-4 py-2 px-3 flex items-center space-x-2 bg-white hover:bg-primary-07 rounded-lg border border-blue-fmrp transition`}
-                                        >
-                                            <ExcelIcon className='3xl:size-5 size-4 text-blue-fmrp' />
-                                            <span className='text-blue-fmrp responsive-text-sm font-medium whitespace-nowrap'>
-                                                {dataLang?.client_list_exportexcel}
-                                            </span>
-                                        </button>
-                                    )} */}
+                                       <div className={``}>
+                                           {data?.rResult?.length > 0 && (
+                                               <ExcelFileComponent
+                                                   dataLang={dataLang}
+                                                   filename={"Danh sách yêu cầu cấp nguyên vật liệu"}
+                                                   title="DSYCCNVL"
+                                                   multiDataSet={multiDataSet}
+                                               />
+                                           )}
+                                       </div>
+                                   ) : (
+                                       <button
+                                           onClick={() => isShow("error", WARNING_STATUS_ROLE)}
+                                           className={`3xl:py-3 3xl:px-4 py-2 px-3 flex items-center space-x-2 bg-white hover:bg-primary-07 rounded-lg border border-blue-fmrp transition`}
+                                       >
+                                           <ExcelIcon className='3xl:size-5 size-4 text-blue-fmrp' />
+                                           <span className='text-blue-fmrp responsive-text-sm font-medium whitespace-nowrap'>
+                                               {dataLang?.client_list_exportexcel}
+                                           </span>
+                                       </button>
+                                   )} */}
                                 </div>
                             </div>
                         </div>
                         <Customscrollbar className='h-full overflow-y-auto'>
                             <div className="w-full">
-                                <HeaderTable gridCols={11}>
+                                <HeaderTable gridCols={15.5}>
                                     <ColumnTable colSpan={0.5} textAlign={"center"}>
                                         {dataLang?.stt || "stt"}
                                     </ColumnTable>
@@ -454,11 +437,20 @@ const MaterialRequest = (props) => {
                                     <ColumnTable colSpan={2} textAlign={"left"}>
                                         {dataLang?.production_warehouse_LSX || "LSX"}
                                     </ColumnTable>
+                                    <ColumnTable colSpan={2} textAlign={"left"}>
+                                        Thời gian yêu cầu cấp NVL
+                                    </ColumnTable>
                                     <ColumnTable colSpan={1} textAlign={"center"}>
-                                        Số lượng
+                                        SL yêu cầu
+                                    </ColumnTable>
+                                    <ColumnTable colSpan={1} textAlign={"center"}>
+                                        SL cấp
                                     </ColumnTable>
                                     <ColumnTable colSpan={1} textAlign={"left"}>
                                         Trạng thái
+                                    </ColumnTable>
+                                    <ColumnTable colSpan={1.5} textAlign={"center"}>
+                                        Trạng thái nhận
                                     </ColumnTable>
                                     <ColumnTable colSpan={1.5} textAlign={"left"}>
                                         Người tạo
@@ -479,7 +471,7 @@ const MaterialRequest = (props) => {
                                     <>
                                         <div className="h-full divide-y divide-slate-200">
                                             {data?.rResult?.map((e, index) => (
-                                                <RowTable gridCols={11} key={e.id.toString()}>
+                                                <RowTable gridCols={15.5} key={e.id.toString()}>
                                                     <RowItemTable colSpan={0.5} textAlign={"center"}>
                                                         {index + 1}
                                                     </RowItemTable>
@@ -497,8 +489,36 @@ const MaterialRequest = (props) => {
                                                     <RowItemTable colSpan={2} textAlign={"left"}>
                                                         {e?.production_orders?.map((item) => item?.reference_no)?.join(", ")}
                                                     </RowItemTable>
+                                                    <RowItemTable colSpan={2} textAlign={"left"}>
+                                                        <div className="flex flex-col gap-0.5">
+                                                            {e?.start_date && (
+                                                                <div className="flex items-center gap-1">
+                                                                    <span className="text-[#667085]">Từ</span>
+                                                                    <span className="text-sm-default font-semibold text-[#141522]">
+                                                                        {formatMoment(e.start_date, FORMAT_MOMENT.DATE_SLASH_LONG)}
+                                                                        {" "}
+                                                                        {formatMoment(e.start_date, FORMAT_MOMENT.TIME_LONG)}
+                                                                    </span>
+                                                                </div>
+                                                            )}
+
+                                                            {e?.end_date && (
+                                                                <div className="flex items-center gap-1">
+                                                                    <span className="text-[#667085]">Đến</span>
+                                                                    <span className="text-sm-default font-semibold text-[#141522]">
+                                                                        {formatMoment(e.end_date, FORMAT_MOMENT.DATE_SLASH_LONG)}
+                                                                        {" "}
+                                                                        {formatMoment(e.end_date, FORMAT_MOMENT.TIME_LONG)}
+                                                                    </span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </RowItemTable>
                                                     <RowItemTable colSpan={1} textAlign={"center"}>
-                                                        {formatNumber(e?.total_quantity)}
+                                                        {formatNumber(e?.total_quantity) != 0 ? formatNumber(e?.total_quantity) : "-"}
+                                                    </RowItemTable>
+                                                    <RowItemTable colSpan={1} textAlign={"center"}>
+                                                        {formatNumber(e?.total_quantity_confirm) != 0 ? formatNumber(e?.total_quantity_confirm) : "-"}
                                                     </RowItemTable>
                                                     <RowItemTable colSpan={1} textAlign={"center"}>
                                                         {/* {e?.status?.name} */}
@@ -513,7 +533,13 @@ const MaterialRequest = (props) => {
                                                             approvedLabel="Đã cấp"
                                                         />
                                                     </RowItemTable>
-
+                                                    <RowItemTable colSpan={1.5} textAlign={"center"} className="flex justify-center items-center">
+                                                        {getReceiveConfirmationStatus(e)?.label
+                                                            ? getReceiveConfirmationStatus(e)?.confirmed
+                                                                ? <TagColorLime className="mx-auto whitespace-nowrap" name={getReceiveConfirmationStatus(e).label} />
+                                                                : <TagColorSky className="mx-auto whitespace-nowrap" name={getReceiveConfirmationStatus(e).label} />
+                                                            : "-"}
+                                                    </RowItemTable>
                                                     <RowItemTable colSpan={1.5} textAlign={"center"} className='flex-1 flex items-center gap-3'>
                                                         <ResponsibleAvatar avatarUrl={e?.created_by?.profile_image} fullName={e?.created_by?.name} size={40} />
                                                         <span className='text-sm font-medium text-[#101828]'>{e?.created_by?.name}</span>
@@ -532,12 +558,12 @@ const MaterialRequest = (props) => {
                                                         className="flex items-center justify-center gap-1"
                                                     >
                                                         {/* <button
-                                                            onClick={() => handlePrintClick(e?.id)}
-                                                            title="In PDF"
-                                                            className="group transition-all duration-200 ease-in-out flex items-center gap-2 2xl:text-sm xl:text-sm text-[8px] text-left cursor-pointer rounded-lg p-1 border border-transparent hover:border-[#003DA0] hover:bg-primary-05 text-neutral-03 hover:text-neutral-07 font-normal whitespace-nowrap"
-                                                        >
-                                                            <PrinterIcon className="size-5 text-[#003DA0]" />
-                                                        </button> */}
+                                                           onClick={() => handlePrintClick(e?.id)}
+                                                           title="In PDF"
+                                                           className="group transition-all duration-200 ease-in-out flex items-center gap-2 2xl:text-sm xl:text-sm text-[8px] text-left cursor-pointer rounded-lg p-1 border border-transparent hover:border-[#003DA0] hover:bg-primary-05 text-neutral-03 hover:text-neutral-07 font-normal whitespace-nowrap"
+                                                       >
+                                                           <PrinterIcon className="size-5 text-[#003DA0]" />
+                                                       </button> */}
                                                         <BtnAction
                                                             onRefresh={refetch.bind(this)}
                                                             onRefreshGroup={refetchFilterbar.bind(this)}
@@ -560,15 +586,20 @@ const MaterialRequest = (props) => {
                 }
                 showTotal={true}
                 total={
-                    <ContainerTotal className="!grid-cols-22">
-                        <RowItemTable colSpan={3.5} textAlign={"center"} className="p-2">
-                        </RowItemTable>
-                        <RowItemTable colSpan={1} textAlign={"left"} className="p-2">
-                            {dataLang?.productsWarehouse_total || "productsWarehouse_total"}
-                        </RowItemTable>
-                        <RowItemTable colSpan={1} textAlign={"center"} className="p-2 mr-1">
-                            {formatNumber(totalQuantity)}
-                        </RowItemTable>
+                    <ContainerTotal className="!block !p-0">
+                        <RowTable gridCols={15.5} className="items-center">
+                            <RowItemTable colSpan={5.5} textAlign={"center"} className="p-2" />
+                            <RowItemTable colSpan={1} textAlign={"right"} className="p-2 whitespace-nowrap">
+                                {dataLang?.productsWarehouse_total || "productsWarehouse_total"}
+                            </RowItemTable>
+                            <RowItemTable colSpan={1} textAlign={"center"} className="p-2 font-bold">
+                                {formatNumber(totalQuantity) != 0 ? formatNumber(totalQuantity) : "-"}
+                            </RowItemTable>
+                            <RowItemTable colSpan={1} textAlign={"center"} className="p-2 font-bold">
+                                {formatNumber(totalQuantityConfirm) != 0 ? formatNumber(totalQuantityConfirm) : "-"}
+                            </RowItemTable>
+                            <RowItemTable colSpan={7} textAlign={"center"} className="p-2" />
+                        </RowTable>
                     </ContainerTotal>
                 }
                 pagination={
@@ -587,7 +618,6 @@ const MaterialRequest = (props) => {
                     </div>
                 }
             />
-
             <PopupConfim
                 dataLang={dataLang}
                 type="warning"
@@ -598,7 +628,6 @@ const MaterialRequest = (props) => {
                 save={() => { }}
                 cancel={() => handleQueryId({ status: false })}
             />
-
             <PopupConfim
                 dataLang={dataLang}
                 type="warning"
@@ -609,7 +638,6 @@ const MaterialRequest = (props) => {
                 save={_ConfirmUnapprove}
                 cancel={() => setUnapproveConfirm({ open: false, id: null })}
             />
-
             <PopupCustom
                 open={openExportPopup}
                 onClose={() => {

@@ -6,7 +6,7 @@ import NoData from '@/components/UI/noData/nodata';
 import useSetingServer from '@/hooks/useConfigNumber';
 import useToast from '@/hooks/useToast';
 import formatNumberConfig from '@/utils/helpers/formatnumber';
-import { Lexend_Deca } from '@next/font/google'; 
+import { Lexend_Deca } from '@next/font/google';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -231,6 +231,7 @@ const PopupExportMaterials = ({ code, onClose, id, branchId }) => {
   const showToast = useToast();
   const dataSeting = useSetingServer();
   const [searchTerm, setSearchTerm] = useState('');
+  const [stockErrors, setStockErrors] = useState([]);
 
   const { data: detailData, isFetching: isLoading } = useMaterialRequestApproveDetail(true, id);
   const { onSave: saveApprove, isLoading: isSaving } = useMaterialRequestsApproveSave();
@@ -293,13 +294,16 @@ const PopupExportMaterials = ({ code, onClose, id, branchId }) => {
 
       const result = await saveApprove({ id, data: { items: itemsData } });
       if (result?.isSuccess) {
+        setStockErrors([]);
         onClose();
       } else {
+        setStockErrors(Array.isArray(result?.data?.errors) ? result.data.errors : []);
         showToast('error', result?.message || 'Có lỗi xảy ra');
       }
     } catch (error) {
       console.error("Lỗi:", error);
-      showToast('error', error?.message || 'Có lỗi xảy ra');
+      setStockErrors(Array.isArray(error?.response?.data?.data?.errors) ? error.response.data.data.errors : []);
+      showToast('error', error?.response?.data?.message || error?.message || 'Có lỗi xảy ra');
     }
   };
 
@@ -313,9 +317,10 @@ const PopupExportMaterials = ({ code, onClose, id, branchId }) => {
         <div className='flex gap-3 items-center'>
           <button
             onClick={handleConfirm}
-            className='flex items-center gap-2 text-sm font-medium rounded-lg py-3 px-4 w-fit text-white bg-blue-fmrp hover:bg-blue-fmrp/80'
+            disabled={isSaving}
+            className='flex items-center gap-2 text-sm font-medium rounded-lg py-3 px-4 w-fit text-white bg-blue-fmrp hover:bg-blue-fmrp/80 disabled:opacity-60 disabled:cursor-not-allowed'
           >
-            <CheckIcon className='size-4' /> Xác nhận
+            <CheckIcon className='size-4' /> {isSaving ? 'Đang xử lý...' : 'Xác nhận'}
           </button>
           <motion.div
             whileHover={{ scale: 1.2, rotate: 90 }}
@@ -328,6 +333,30 @@ const PopupExportMaterials = ({ code, onClose, id, branchId }) => {
           </motion.div>
         </div>
       </div>
+
+      {stockErrors.length > 0 && (
+        <div className='flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[#991B1B]'>
+          <IoIosAlert className='mt-0.5 size-5 shrink-0 text-red-600' />
+          <div className='flex flex-col gap-1 min-w-0'>
+            <p className='text-sm font-semibold'>Không đủ số lượng để xuất kho</p>
+            <div className='flex flex-col gap-0.5 text-xs'>
+              {stockErrors.map((error, index) => {
+                const warehouseLocation = [error?.name_warehouse, error?.name_location]
+                  .filter(Boolean)
+                  .join(' - ');
+
+                return (
+                  <p key={`${error?.item_code || error?.item_name || 'item'}-${index}`}>
+                    <span className='font-medium'>{error?.item_code ? `${error.item_code} - ` : ''}{error?.item_name || 'Nguyên vật liệu'}</span>
+                    {warehouseLocation ? <span>{` | ${warehouseLocation}`}</span> : null}
+                    <span className='font-semibold text-red-700'>{` | Thiếu ${formatNumber(Number(error?.quantity_missing) || 0)}`}</span>
+                  </p>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className='flex gap-x-2 items-center w-full rounded-lg border border-[#D0D5DD] px-4 py-2 focus-within:border-transparent focus-within:ring-2 focus-within:ring-blue-500'>
         <input
@@ -374,8 +403,8 @@ const PopupExportMaterials = ({ code, onClose, id, branchId }) => {
                       <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[62px]'>STT</th>
                       <th className='py-2 px-3 border-b border-gray-200 text-left text-sm font-normal text-[#9295A4] w-auto'>Nguyên vật liệu</th>
                       <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[120px]'>ĐVT</th>
-                      <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[200px]'>Số lượng</th>
-                      <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[200px]'>SL thực tế</th>
+                      <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[200px]'>SL yêu cầu</th>
+                      <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[200px]'>SL cấp</th>
                       <th className='py-2 px-3 border-b border-gray-200 text-center text-sm font-normal text-[#9295A4] w-[120px]'>Thao tác</th>
                     </tr>
                   </thead>
