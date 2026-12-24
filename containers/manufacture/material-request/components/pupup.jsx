@@ -14,6 +14,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import ModalImage from "react-modal-image";
 import { useMaterialRequestDetail } from "../hooks/useMaterialRequestDetail";
 import TagBranch from "@/components/UI/common/Tag/TagBranch";
+import { TagColorLime, TagColorSky } from "@/components/UI/common/Tag/TagStatus";
 
 const PopupDetail = (props) => {
     const [open, sOpen] = useState(false);
@@ -32,6 +33,25 @@ const PopupDetail = (props) => {
         return data.data.items.reduce((sum, item) => sum + (Number(item?.quantity) || 0), 0);
     }, [data?.data?.items]);
 
+    const totalQuantityConfirm = useMemo(() => {
+        if (!data?.data?.items) return 0;
+        return data.data.items.reduce((sum, item) => sum + (Number(item?.quantity_confirm) || 0), 0);
+    }, [data?.data?.items]);
+
+    const receiveConfirmationStatus = useMemo(() => {
+        const request = data?.data?.request;
+        if (Number(request?.status?.id) !== 1) return null;
+
+        const isConfirmed = request?.is_confirmed === true || Number(request?.is_confirmed) === 1;
+
+        if (isConfirmed) return { confirmed: true, label: "Đã xác nhận" };
+        if (request?.is_confirmed !== null && request?.is_confirmed !== undefined) {
+            return { confirmed: false, label: "Chưa xác nhận" };
+        }
+
+        return null;
+    }, [data?.data?.request]);
+
     return (
         <>
             <PopupCustom
@@ -48,9 +68,9 @@ const PopupDetail = (props) => {
                         <div className="3xl:w-[1200px] 2xl:w-[1150px] w-[1100px]">
                             <div className="min:h-[170px] h-[72%] max:h-[100px]  customsroll overflow-auto pb-1 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100">
                                 <GeneralInformation {...props} />
-                                <div className="grid grid-cols-9  min-h-[100px] px-2 items-center bg-zinc-50">
+                                <div className="grid grid-cols-9  min-h-[100px] px-2 items-start bg-zinc-50">
                                     <div className="col-span-3">
-                                        <div className="grid grid-cols-2 my-2 font-medium">
+                                        <div className="grid grid-cols-2 items-center min-h-[32px] my-2 font-medium">
                                             <h3 className=" text-[13px] ">
                                                 {props.dataLang?.import_day_vouchers || "import_day_vouchers"}
                                             </h3>
@@ -58,7 +78,7 @@ const PopupDetail = (props) => {
                                                 {data?.data?.request?.date !== null ? formatMoment(data?.data?.request?.date, FORMAT_MOMENT.DATE_SLASH_LONG) : ""}
                                             </h3>
                                         </div>
-                                        <div className="grid grid-cols-2 my-2 font-medium">
+                                        <div className="grid grid-cols-2 items-center min-h-[32px] my-2 font-medium">
                                             <h3 className=" text-[13px] ">
                                                 {props.dataLang?.import_code_vouchers || "import_code_vouchers"}
                                             </h3>
@@ -66,9 +86,15 @@ const PopupDetail = (props) => {
                                                 {data?.data?.request?.reference_no}
                                             </h3>
                                         </div>
+                                        <div className="grid grid-cols-2 items-center min-h-[32px] my-2 font-medium">
+                                            <h3 className=" text-[13px] ">
+                                                {props.dataLang?.import_branch || "import_branch"}
+                                            </h3>
+                                            <TagBranch className="w-fit">{data?.data?.request?.branch?.name}</TagBranch>
+                                        </div>
                                     </div>
                                     <div className="col-span-3">
-                                        <div className="grid grid-cols-2 my-2 font-medium">
+                                        <div className="grid grid-cols-2 items-center min-h-[32px] my-2 font-medium">
                                             <h3 className=" text-[13px] ">
                                                 {props?.dataLang?.production_warehouse_LSX || "production_warehouse_LSX"}
                                             </h3>
@@ -76,20 +102,47 @@ const PopupDetail = (props) => {
                                                 {data?.data?.production_orders?.map((e) => e?.po_reference_no)?.join(", ") || "-"}
                                             </h3>
                                         </div>
-                                        <div className="grid grid-cols-2 my-2 font-medium">
+                                        <div className="grid grid-cols-2 items-center min-h-[32px] my-2 font-medium">
                                             <h3 className="text-[13px]">
                                                 Trạng thái
                                             </h3>
                                             <h3 className={`text-[13px] font-medium capitalize px-2 py-1 rounded w-fit ${data?.data?.request?.status?.id === 1
-                                                    ? 'text-[#1A7526] bg-[#35BD4B33]'
-                                                    : 'text-red-01 bg-[#fee2e2] '
+                                                ? 'text-[#1A7526] bg-[#35BD4B33]'
+                                                : 'text-red-01 bg-[#fee2e2] '
                                                 }`}>
                                                 {data?.data?.request?.status?.name}
                                             </h3>
                                         </div>
+                                        <div className="grid grid-cols-2 items-center min-h-[32px] my-2 font-medium">
+                                            <h3 className="text-[13px] font-medium">
+                                                Thời gian yêu cầu cấp NVL
+                                            </h3>
+                                            <div className="flex flex-col gap-0.5">
+                                                {data?.data?.request?.start_date && (
+                                                    <div className="flex items-center gap-1 whitespace-nowrap">
+                                                        <span className="text-[13px] text-[#667085] shrink-0">Từ</span>
+                                                        <span className="text-[13px] font-semibold text-[#141522]">
+                                                            {formatMoment(data?.data?.request?.start_date, FORMAT_MOMENT.DATE_SLASH_LONG)}
+                                                            {" "}
+                                                            {formatMoment(data?.data?.request?.start_date, FORMAT_MOMENT.TIME_LONG)}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                {data?.data?.request?.end_date && (
+                                                    <div className="flex items-center gap-1 whitespace-nowrap">
+                                                        <span className="text-[13px] text-[#667085] shrink-0">Đến</span>
+                                                        <span className="text-[13px] font-semibold text-[#141522]">
+                                                            {formatMoment(data?.data?.request?.end_date, FORMAT_MOMENT.DATE_SLASH_LONG)}
+                                                            {" "}
+                                                            {formatMoment(data?.data?.request?.end_date, FORMAT_MOMENT.TIME_LONG)}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
                                     </div>
                                     <div className="col-span-3 ">
-                                        <div className="grid grid-cols-2 my-2 font-medium">
+                                        <div className="grid grid-cols-2 items-center min-h-[32px] my-2 font-medium">
                                             <h3 className="text-[13px]">
                                                 {props?.dataLang?.production_warehouse_creator || "production_warehouse_creator"}
                                             </h3>
@@ -101,11 +154,17 @@ const PopupDetail = (props) => {
                                                 />
                                             </div>
                                         </div>
-                                        <div className="grid grid-cols-2 my-2 font-medium">
+                                        <div className="grid grid-cols-2 items-center min-h-[32px] my-2 font-medium">
                                             <h3 className="text-[13px]">
-                                                {props.dataLang?.import_branch || "import_branch"}
+                                                Trạng thái nhận
                                             </h3>
-                                            <TagBranch className="w-fit">{data?.data?.request?.branch?.name}</TagBranch>
+                                            {receiveConfirmationStatus ? (
+                                                receiveConfirmationStatus.confirmed
+                                                    ? <TagColorLime name={receiveConfirmationStatus.label} />
+                                                    : <TagColorSky name={receiveConfirmationStatus.label} />
+                                            ) : (
+                                                <span className="text-[13px] font-medium">-</span>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -119,6 +178,9 @@ const PopupDetail = (props) => {
                                         </ColumnTablePopup>
                                         <ColumnTablePopup colSpan={1}>
                                             SL yêu cầu
+                                        </ColumnTablePopup>
+                                        <ColumnTablePopup colSpan={1}>
+                                            SL cấp
                                         </ColumnTablePopup>
                                         {/* <ColumnTablePopup colSpan={2} textAlign="left">
                                             {props.dataLang?.import_from_note || "import_from_note"}
@@ -177,6 +239,11 @@ const PopupDetail = (props) => {
                                                             <h6 className="text-[13px] py-2 col-span-1 font-medium text-center">
                                                                 {formatNumber(e?.quantity)}
                                                             </h6>
+                                                            <h6 className="text-[13px] py-2 col-span-1 font-medium text-center">
+                                                                {Number(data?.data?.request?.status?.id) === 1
+                                                                    ? (formatNumber(e?.quantity_confirm) != 0 ? formatNumber(e?.quantity_confirm) : "-")
+                                                                    : "-"}
+                                                            </h6>
                                                             {/* <h6 className="text-[13px] py-2 col-span-2 font-medium text-left px-2">
                                                                 {e?.note || "-"}
                                                             </h6> */}
@@ -189,16 +256,20 @@ const PopupDetail = (props) => {
                                         <NoData />
                                     )}
                                 </div>
-                                <h2 className="font-medium p-2 text-[13px] border-[#E7EAEE] border-opacity-70 border-y-[1px] z-10 grid grid-cols-7">
+                                <h2 className="font-medium py-2 text-[13px] border-[#E7EAEE] border-opacity-70 border-y-[1px] z-10 grid grid-cols-7">
                                     <span className="col-span-3">
                                         {props.dataLang?.purchase_total || "Tổng cộng"}
                                     </span>
+                                    <span className="col-span-1 text-center"></span>
                                     <span className="col-span-1 text-center">
-                                    </span>
-                                    <span className="col-span-1 text-center pr-2">
                                         {formatNumber(totalQuantity)}
                                     </span>
-                                    <span className="col-span-2"></span>
+                                    <span className="col-span-1 text-center">
+                                        {Number(data?.data?.request?.status?.id) === 1
+                                            ? (formatNumber(totalQuantityConfirm) != 0 ? formatNumber(totalQuantityConfirm) : "-")
+                                            : "-"}
+                                    </span>
+                                    <span className="col-span-1"></span>
                                 </h2>
                                 <div className="sticky bottom-0 z-10 grid flex-col justify-between grid-cols-12 mt-2 ">
                                     <div className="col-span-7">

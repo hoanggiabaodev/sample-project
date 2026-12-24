@@ -14,13 +14,16 @@ import {
 } from 'iconsax-react';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import { IMAGES } from '@/constants/images';
 
+import Loading from '@/components/UI/loading/loading';
+import NoData from '@/components/UI/noData/nodata';
+import PopupCustom from '@/components/UI/popup';
 import PopupConfim from '@/components/UI/popupConfim/popupConfim';
 import apiCustomer from '@/Api/apiCustomer/apiCustomer';
 import useToast from '@/hooks/useToast';
+import useUploadCustomerAvatar from '../hooks/useUploadCustomerAvatar';
 
 import Image from 'next/image';
 
@@ -58,6 +61,7 @@ const getInitials = name => {
 
 const AccountManagement = () => {
     const showToast = useToast();
+    const { uploadAvatar, isUploadingAvatar } = useUploadCustomerAvatar();
     const [activeTab, setActiveTab] = useState('profile');
     const [profile, setProfile] = useState(emptyProfile);
     const [draftProfile, setDraftProfile] = useState(emptyProfile);
@@ -75,8 +79,8 @@ const AccountManagement = () => {
     const [deletingAddress, setDeletingAddress] = useState(null);
     const [isDeletingAddress, setIsDeletingAddress] = useState(false);
 
-    const fetchProfileData = useCallback(async () => {
-        setLoadingProfile(true);
+    const fetchProfileData = useCallback(async ({ silent = false } = {}) => {
+        if (!silent) setLoadingProfile(true);
         try {
             const res = await apiCustomer.apiClientProfile();
             const payload = res?.data || {};
@@ -104,7 +108,7 @@ const AccountManagement = () => {
         } catch (error) {
             showToast('error', error?.response?.data?.message || 'Không tải được thông tin tài khoản');
         } finally {
-            setLoadingProfile(false);
+            if (!silent) setLoadingProfile(false);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -124,14 +128,25 @@ const AccountManagement = () => {
         fetchProfileData();
     }, [fetchProfileData]);
 
-    const handleUploadAvatar = event => {
+    const handleUploadAvatar = async event => {
         const file = event.target.files?.[0];
         if (!file) return;
 
+        const previousAvatar = avatar || profile.image || null;
         const reader = new FileReader();
         reader.onload = () => setAvatar(reader.result);
         reader.readAsDataURL(file);
-        event.target.value = '';
+
+        try {
+            const response = await uploadAvatar(file);
+            showToast('success', response?.message || 'Cập nhật ảnh đại diện thành công');
+            fetchProfileData({ silent: true });
+        } catch (error) {
+            setAvatar(previousAvatar);
+            showToast('error', error?.response?.data?.message || error?.message || 'Cập nhật ảnh đại diện thất bại');
+        } finally {
+            event.target.value = '';
+        }
     };
 
     const handleChangeProfile = (key, value) => {
@@ -174,7 +189,7 @@ const AccountManagement = () => {
                 showToast('success', res?.message || 'Cập nhật thông tin thành công');
                 setProfile(draftProfile);
                 setEditProfile(false);
-                fetchProfileData();
+                fetchProfileData({ silent: true });
             } else {
                 showToast('error', res?.message || 'Cập nhật thông tin thất bại');
             }
@@ -312,7 +327,7 @@ const AccountManagement = () => {
                 {/* PROFILE SUMMARY */}
                 <section className="flex flex-col gap-4 rounded-[10px] border border-[#E3EAF2] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex items-center gap-5">
-                        <div className="relative">
+                        <div className="relative shrink-0">
                             {avatar ? (
                                 <img src={avatar} alt="avatar" className="size-[82px] rounded-full border border-[#D6E1EC] object-cover" />
                             ) : (
@@ -321,11 +336,11 @@ const AccountManagement = () => {
                                 </div>
                             )}
 
-                            <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-0 right-0 flex size-7 items-center justify-center rounded-full border-2 border-white bg-[#0875F5] text-white hover:bg-[#0069DF]">
+                            <button type="button" disabled={isUploadingAvatar} onClick={() => fileInputRef.current?.click()} className="absolute bottom-0 right-0 flex size-7 items-center justify-center rounded-full border-2 border-white bg-[#0875F5] text-white hover:bg-[#0069DF] disabled:cursor-not-allowed disabled:opacity-60">
                                 <Camera size={15} />
                             </button>
 
-                            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUploadAvatar} className="hidden" />
+                            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUploadAvatar} disabled={isUploadingAvatar} className="hidden" />
                         </div>
 
                         <div>
@@ -367,7 +382,11 @@ const AccountManagement = () => {
                 </section>
 
                 {/* MAIN CONTENT */}
-                {activeTab === 'profile' && (
+                {loadingProfile ? (
+                    <div className="mt-3 flex min-h-[320px] items-center justify-center rounded-[10px] border border-[#E3EAF2] bg-white">
+                        <Loading className="h-40" color="#0f4f9e" />
+                    </div>
+                ) : activeTab === 'profile' && (
                     <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1fr_1fr]">
                         {/* PERSONAL INFO */}
                         <section className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
@@ -378,48 +397,34 @@ const AccountManagement = () => {
                                 </div>
 
                                 <div className="flex items-center gap-2">
-                                    {editProfile && (
-                                        <button
-                                            type="button"
-                                            onClick={handleCancelEditProfile}
-                                            disabled={savingProfile}
-                                            className="flex h-8 items-center rounded-md border border-[#D6E1EC] px-3 text-[12px] font-medium text-[#637B98] hover:bg-[#F5F8FC]"
-                                        >
-                                            Hủy
-                                        </button>
-                                    )}
                                     <button
                                         type="button"
-                                        onClick={handleToggleEditProfile}
-                                        disabled={savingProfile || loadingProfile}
+                                        onClick={() => {
+                                            setDraftProfile(profile);
+                                            setEditProfile(true);
+                                        }}
+                                        disabled={loadingProfile}
                                         className="flex h-8 items-center gap-2 rounded-md border border-[#D6E1EC] px-3 text-[12px] font-medium text-[#0875F5] hover:bg-[#F4F9FF] disabled:opacity-60"
                                     >
                                         <Edit2 size={15} />
-                                        {savingProfile ? 'Đang lưu...' : editProfile ? 'Lưu thay đổi' : 'Chỉnh sửa'}
+                                        Chỉnh sửa
                                     </button>
                                 </div>
                             </div>
 
                             <div className="mt-3 divide-y divide-[#EDF1F5]">
-                                <ProfileRow label="Họ và tên" value={draftProfile.full_name} edit={editProfile} onChange={value => handleChangeProfile('full_name', value)} />
-                                <ProfileRow label="Email" value={draftProfile.email} edit={editProfile} onChange={value => handleChangeProfile('email', value)} />
-                                <ProfileRow
-                                    label="Số điện thoại"
-                                    value={draftProfile.phone_number}
-                                    edit={editProfile}
-                                    inputMode="numeric"
-                                    maxLength={15}
-                                    onChange={value => handleChangeProfile('phone_number', value.replace(/\D/g, ''))}
-                                />
-                                <ProfileRow label="Tên công ty" value={draftProfile.company_name} edit={editProfile} onChange={value => handleChangeProfile('company_name', value)} />
-                                <ProfileRow label="Mã số thuế" value={draftProfile.tax_code} edit={editProfile} onChange={value => handleChangeProfile('tax_code', value)} />
-                                {draftProfile.position && (
-                                    <ProfileRow label="Chức vụ" value={draftProfile.position} edit={false} />
+                                <ProfileRow label="Họ và tên" value={profile.full_name} edit={false} />
+                                <ProfileRow label="Email" value={profile.email} edit={false} />
+                                <ProfileRow label="Số điện thoại" value={profile.phone_number} edit={false} />
+                                <ProfileRow label="Tên công ty" value={profile.company_name} edit={false} />
+                                <ProfileRow label="Mã số thuế" value={profile.tax_code} edit={false} />
+                                {profile.position && (
+                                    <ProfileRow label="Chức vụ" value={profile.position} edit={false} />
                                 )}
-                                {draftProfile.industry && (
-                                    <ProfileRow label="Ngành nghề" value={draftProfile.industry} edit={false} />
+                                {profile.industry && (
+                                    <ProfileRow label="Ngành nghề" value={profile.industry} edit={false} />
                                 )}
-                                <ProfileRow label="Ghi chú" value={draftProfile.note} edit={editProfile} onChange={value => handleChangeProfile('note', value)} />
+                                <ProfileRow label="Ghi chú" value={profile.note} edit={false} />
                             </div>
                         </section>
 
@@ -445,9 +450,7 @@ const AccountManagement = () => {
 
                                 <div className="mt-3 space-y-2">
                                     {addresses.length === 0 ? (
-                                        <p className="py-6 text-center text-[13px] text-[#71869D]">
-                                            {loadingProfile ? 'Đang tải địa chỉ...' : 'Chưa có địa chỉ giao hàng nào.'}
-                                        </p>
+                                        <NoData type="table" titleText="Chưa có địa chỉ giao hàng nào" />
                                     ) : (
                                         addresses.map(item => (
                                             <AddressItem
@@ -486,17 +489,23 @@ const AccountManagement = () => {
                             </button>
                         </div>
 
-                        <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
-                            {addresses.map(item => (
-                                <AddressItem
-                                    key={item.id}
-                                    item={item}
-                                    onSelect={() => handleDefaultAddress(item.id)}
-                                    onEdit={() => handleOpenEditAddress(item)}
-                                    onDelete={() => handleDeleteAddress(item)}
-                                />
-                            ))}
-                        </div>
+                        {addresses.length === 0 ? (
+                            <div className="mt-4">
+                                <NoData type="table" titleText="Chưa có địa chỉ giao hàng nào" />
+                            </div>
+                        ) : (
+                            <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
+                                {addresses.map(item => (
+                                    <AddressItem
+                                        key={item.id}
+                                        item={item}
+                                        onSelect={() => handleDefaultAddress(item.id)}
+                                        onEdit={() => handleOpenEditAddress(item)}
+                                        onDelete={() => handleDeleteAddress(item)}
+                                    />
+                                ))}
+                            </div>
+                        )}
                     </section>
                 )}
 
@@ -514,6 +523,97 @@ const AccountManagement = () => {
                     <EmptyTab title="Cài đặt khác" description="Quản lý các tùy chọn khác của tài khoản." icon={<Setting2 size={28} />} />
                 )}
             </div>
+
+            {editProfile && (
+                <PopupCustom
+                    open={true}
+                    onClose={handleCancelEditProfile}
+                    title="Cập nhật thông tin cá nhân"
+                    classNameBtn="hidden"
+                    classNameModeltime="w-[92vw] sm:w-[560px] max-w-[560px] p-5"
+                    classNameIconClose="shrink-0"
+                    lockScroll={true}
+                >
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                            <label className="mb-1 block text-[13px] font-medium text-[#365575]">Họ và tên</label>
+                            <input
+                                value={draftProfile.full_name}
+                                onChange={e => handleChangeProfile('full_name', e.target.value)}
+                                placeholder="Nhập họ và tên"
+                                className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                            />
+                        </div>
+                        <div>
+                            <label className="mb-1 block text-[13px] font-medium text-[#365575]">Email</label>
+                            <input
+                                value={draftProfile.email}
+                                onChange={e => handleChangeProfile('email', e.target.value)}
+                                placeholder="Nhập email"
+                                className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                            />
+                        </div>
+                        <div>
+                            <label className="mb-1 block text-[13px] font-medium text-[#365575]">Số điện thoại</label>
+                            <input
+                                value={draftProfile.phone_number}
+                                inputMode="numeric"
+                                maxLength={15}
+                                onChange={e => handleChangeProfile('phone_number', e.target.value.replace(/\D/g, ''))}
+                                placeholder="Nhập số điện thoại"
+                                className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                            />
+                        </div>
+                        <div>
+                            <label className="mb-1 block text-[13px] font-medium text-[#365575]">Tên công ty</label>
+                            <input
+                                value={draftProfile.company_name}
+                                onChange={e => handleChangeProfile('company_name', e.target.value)}
+                                placeholder="Nhập tên công ty"
+                                className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                            />
+                        </div>
+                        <div>
+                            <label className="mb-1 block text-[13px] font-medium text-[#365575]">Mã số thuế</label>
+                            <input
+                                value={draftProfile.tax_code}
+                                onChange={e => handleChangeProfile('tax_code', e.target.value)}
+                                placeholder="Nhập mã số thuế"
+                                className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                            />
+                        </div>
+                        <div className="sm:col-span-2">
+                            <label className="mb-1 block text-[13px] font-medium text-[#365575]">Ghi chú</label>
+                            <textarea
+                                rows={3}
+                                value={draftProfile.note}
+                                onChange={e => handleChangeProfile('note', e.target.value)}
+                                placeholder="Nhập ghi chú"
+                                className="w-full rounded-md border border-[#D6E1EC] px-3 py-2 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="mt-5 flex justify-end gap-2">
+                        <button
+                            type="button"
+                            onClick={handleCancelEditProfile}
+                            disabled={savingProfile}
+                            className="h-9 rounded-md border border-[#D6E1EC] px-4 text-[13px] font-medium text-[#637B98] hover:bg-[#F5F8FC]"
+                        >
+                            Hủy
+                        </button>
+                        <button
+                            type="button"
+                            disabled={savingProfile}
+                            onClick={handleToggleEditProfile}
+                            className="h-9 rounded-md bg-[#0875F5] px-4 text-[13px] font-medium text-white hover:bg-[#0069DF] disabled:opacity-60"
+                        >
+                            {savingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}
+                        </button>
+                    </div>
+                </PopupCustom>
+            )}
 
             {addressModalOpen && (
                 <AddressModal
@@ -631,78 +731,77 @@ const AddressModal = ({ initialData, saving, onClose, onSave }) => {
     const [address, setAddress] = useState(initialData?.address || '');
     const [isPrimary, setIsPrimary] = useState(Boolean(initialData?.is_primary));
 
-    if (typeof document === 'undefined') return null;
-
-    return createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 p-4">
-            <div className="w-full max-w-[460px] rounded-[12px] bg-white p-5 shadow-xl">
-                <h3 className="text-[16px] font-semibold text-[#102A56]">
-                    {initialData ? 'Cập nhật địa chỉ giao hàng' : 'Thêm địa chỉ giao hàng'}
-                </h3>
-
-                <div className="mt-4 space-y-3">
-                    <div>
-                        <label className="mb-1 block text-[13px] font-medium text-[#365575]">Người nhận</label>
-                        <input
-                            value={fullname}
-                            onChange={e => setFullname(e.target.value)}
-                            placeholder="Nhập họ tên người nhận"
-                            className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
-                        />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-[13px] font-medium text-[#365575]">Số điện thoại</label>
-                        <input
-                            value={phone}
-                            inputMode="numeric"
-                            maxLength={15}
-                            onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
-                            placeholder="Nhập số điện thoại"
-                            className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
-                        />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-[13px] font-medium text-[#365575]">Địa chỉ</label>
-                        <textarea
-                            rows={3}
-                            value={address}
-                            onChange={e => setAddress(e.target.value)}
-                            placeholder="Nhập địa chỉ giao hàng chi tiết"
-                            className="w-full rounded-md border border-[#D6E1EC] px-3 py-2 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
-                        />
-                    </div>
-                    <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[#365575]">
-                        <input
-                            type="checkbox"
-                            checked={isPrimary}
-                            onChange={e => setIsPrimary(e.target.checked)}
-                            className="size-4 accent-[#0875F5]"
-                        />
-                        Đặt làm địa chỉ mặc định
-                    </label>
+    return (
+        <PopupCustom
+            open={true}
+            onClose={onClose}
+            title={initialData ? 'Cập nhật địa chỉ giao hàng' : 'Thêm địa chỉ giao hàng'}
+            classNameBtn="hidden"
+            classNameModeltime="w-[92vw] sm:w-[500px] max-w-[500px] p-5"
+            classNameIconClose="shrink-0"
+            lockScroll={true}
+        >
+            <div className="mt-4 space-y-3">
+                <div>
+                    <label className="mb-1 block text-[13px] font-medium text-[#365575]">Người nhận</label>
+                    <input
+                        value={fullname}
+                        onChange={e => setFullname(e.target.value)}
+                        placeholder="Nhập họ tên người nhận"
+                        className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                    />
                 </div>
-
-                <div className="mt-5 flex justify-end gap-2">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={saving}
-                        className="h-9 rounded-md border border-[#D6E1EC] px-4 text-[13px] font-medium text-[#637B98] hover:bg-[#F5F8FC]"
-                    >
-                        Hủy
-                    </button>
-                    <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => onSave({ fullname, phone, address, is_primary: isPrimary })}
-                        className="h-9 rounded-md bg-[#0875F5] px-4 text-[13px] font-medium text-white hover:bg-[#0069DF] disabled:opacity-60"
-                    >
-                        {saving ? 'Đang lưu...' : 'Lưu địa chỉ'}
-                    </button>
+                <div>
+                    <label className="mb-1 block text-[13px] font-medium text-[#365575]">Số điện thoại</label>
+                    <input
+                        value={phone}
+                        inputMode="numeric"
+                        maxLength={15}
+                        onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                        placeholder="Nhập số điện thoại"
+                        className="h-9 w-full rounded-md border border-[#D6E1EC] px-3 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                    />
                 </div>
+                <div>
+                    <label className="mb-1 block text-[13px] font-medium text-[#365575]">Địa chỉ</label>
+                    <textarea
+                        rows={3}
+                        value={address}
+                        onChange={e => setAddress(e.target.value)}
+                        placeholder="Nhập địa chỉ giao hàng chi tiết"
+                        className="w-full rounded-md border border-[#D6E1EC] px-3 py-2 text-[13px] text-[#203D66] outline-none focus:border-[#0875F5]"
+                    />
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-[#365575]">
+                    <input
+                        type="checkbox"
+                        checked={isPrimary}
+                        onChange={e => setIsPrimary(e.target.checked)}
+                        className="size-4 accent-[#0875F5]"
+                    />
+                    Đặt làm địa chỉ mặc định
+                </label>
             </div>
-        </div>,
-        document.body
+
+            <div className="mt-5 flex justify-end gap-2">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    disabled={saving}
+                    className="h-9 rounded-md border border-[#D6E1EC] px-4 text-[13px] font-medium text-[#637B98] hover:bg-[#F5F8FC]"
+                >
+                    Hủy
+                </button>
+                <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => onSave({ fullname, phone, address, is_primary: isPrimary })}
+                    className="h-9 rounded-md bg-[#0875F5] px-4 text-[13px] font-medium text-white hover:bg-[#0069DF] disabled:opacity-60"
+                >
+                    {saving ? 'Đang lưu...' : 'Lưu địa chỉ'}
+                </button>
+            </div>
+        </PopupCustom>
     );
 };
 

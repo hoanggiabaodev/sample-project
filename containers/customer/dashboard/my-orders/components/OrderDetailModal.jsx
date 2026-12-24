@@ -1,5 +1,5 @@
 import { Eye } from 'iconsax-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ModalImage from 'react-modal-image';
 import { Tooltip } from 'react-tippy';
 import { twMerge } from 'tailwind-merge';
@@ -61,8 +61,19 @@ const OrderDetailModal = ({
   className,
   buttonContent,
   buttonClassName,
+  defaultOpen = false,
+  onClose,
 }) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+
+  useEffect(() => {
+    if (defaultOpen) setOpen(true);
+  }, [defaultOpen]);
+
+  const handleClose = () => {
+    setOpen(false);
+    onClose?.();
+  };
 
   const { data, isLoading } = useCustomerOrderDetail(open, id);
 
@@ -85,7 +96,7 @@ const OrderDetailModal = ({
       button={triggerButton}
       onClickOpen={() => setOpen(true)}
       open={open}
-      onClose={() => setOpen(false)}
+      onClose={handleClose}
       classNameBtn={
         buttonClassName ||
         `group flex h-8 w-8 items-center justify-center rounded-lg border border-transparent bg-white p-1 text-[#0875F5] transition-all ease-in-out hover:border-[#0875F5] hover:bg-[#EEF6FF] ${className || ''}`

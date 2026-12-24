@@ -65,8 +65,25 @@ const OrdersTable = () => {
   const [statusSelected, setStatusSelected] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
+  const [autoOpenOrderId, setAutoOpenOrderId] = useState(null);
 
   const tabStatus = router.query?.tab ?? 'all';
+  const queryOrderId = router.query?.order_id ? String(router.query.order_id) : null;
+
+  useEffect(() => {
+    if (queryOrderId) {
+      setAutoOpenOrderId(queryOrderId);
+    }
+  }, [queryOrderId]);
+
+  const handleCloseAutoDetail = () => {
+    setAutoOpenOrderId(null);
+    if (router.query?.order_id) {
+      const nextQuery = { ...router.query };
+      delete nextQuery.order_id;
+      router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+    }
+  };
 
   const params = {
     page: currentPage,
@@ -331,6 +348,15 @@ const OrdersTable = () => {
           dataLang={{ display: 'Hiển thị' }}
         />
       </div>
+
+      {autoOpenOrderId && (
+        <OrderDetailModal
+          id={autoOpenOrderId}
+          defaultOpen={true}
+          buttonClassName="hidden"
+          onClose={handleCloseAutoDetail}
+        />
+      )}
     </section>
   );
 };
