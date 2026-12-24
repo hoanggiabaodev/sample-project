@@ -183,7 +183,7 @@ const OrderBom = () => {
             type='button'
             onClick={handleExportExcel}
             disabled={isExporting || (role == true || checkExport ? !selectedOrderIds?.length : false)}
-            className='!py-3 3xl:py-3 3xl:px-4 py-2 px-3 flex items-center space-x-2 bg-white hover:bg-primary-07 rounded-lg border border-blue-fmrp transition disabled:opacity-50 disabled:cursor-not-allowed'
+            className='!py-3 3xl:py-3 3xl:px-4 px-3 flex items-center space-x-2 bg-white hover:bg-primary-07 rounded-lg border border-blue-fmrp transition disabled:opacity-50 disabled:cursor-not-allowed'
           >
             <ExcelIcon className='3xl:size-5 size-4 text-blue-fmrp' />
             <span className='text-blue-fmrp responsive-text-sm font-medium whitespace-nowrap'>
