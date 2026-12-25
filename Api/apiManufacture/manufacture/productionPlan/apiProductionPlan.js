@@ -25,6 +25,11 @@ const apiProductionPlan = {
         return response.data
     },
 
+    async apiCreateImportSession() {
+        const response = await axiosCustom('POST', `/import_production_plan/create_session`, { data: {} });
+        return response.data
+    },
+
 }
 
 export default apiProductionPlan

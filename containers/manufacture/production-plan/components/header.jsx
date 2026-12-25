@@ -10,7 +10,9 @@ import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
 import FilterHeader from './fillter/filterHeader';
 import { CaretDownIcon, PlusIcon } from '@/components/icons';
+import ExcelIcon from '@/components/icons/common/Excel';
 import InfoTooltip from '@/components/UI/common/InfoTooltip';
+import { useImportProductionPlanSession } from '../hooks/useImportProductionPlanSession';
 
 const Zoom = dynamic(() => import('@/components/UI/zoomElement/zoomElement'), {
   ssr: false,
@@ -23,6 +25,29 @@ const Header = props => {
   const isCheck = props.checkedItems?.length > 0;
   const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
   const { checkAdd} = useActionRole(auth, 'production_plans_fmrp');
+  const { mutateAsync: createImportSession, isPending: isCreatingImport } = useImportProductionPlanSession();
+
+  const handleOpenImportPlan = async () => {
+    if (isCreatingImport) return;
+    const newTab = window.open('', '_blank');
+    try {
+      const res = await createImportSession();
+      const openUrl = res?.data?.open_url || res?.open_url;
+      if ((res?.result === 1 || res?.isSuccess === 1) && openUrl) {
+        if (newTab) {
+          newTab.location.href = openUrl;
+        } else {
+          window.open(openUrl, '_blank');
+        }
+      } else {
+        newTab?.close();
+        showToat('error', res?.message || 'Không thể mở trang import kế hoạch sản xuất');
+      }
+    } catch (err) {
+      newTab?.close();
+      showToat('error', err?.response?.data?.message || 'Có lỗi xảy ra khi tạo phiên import');
+    }
+  };
 
   // breadcrumb
   const breadcrumbItems = [
@@ -103,6 +128,15 @@ const Header = props => {
           />
         </h2>
         <div className='flex items-stretch gap-2'>
+          <button
+            type='button'
+            onClick={handleOpenImportPlan}
+            disabled={isCreatingImport}
+            className='responsive-text-sm 3xl:py-3 3xl:px-4 py-2 px-3 bg-white hover:bg-primary-07 text-blue-fmrp border border-blue-fmrp rounded-lg transition flex items-center gap-x-2 text-nowrap whitespace-nowrap font-medium disabled:opacity-60 disabled:cursor-not-allowed'
+          >
+            <ExcelIcon className='3xl:size-5 size-4 text-blue-fmrp' />
+            <span>{isCreatingImport ? 'Đang mở...' : 'Import'}</span>
+          </button>
           <button
             type='button'
             onClick={() => {
