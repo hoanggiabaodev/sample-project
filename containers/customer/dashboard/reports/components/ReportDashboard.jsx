@@ -14,7 +14,10 @@ import ExcelIcon from '@/components/icons/common/Excel';
 import DateToDateReport from '@/components/UI/filterComponents/dateTodateReport';
 import SelectComponent from '@/components/UI/filterComponents/selectComponent';
 import Loading from '@/components/UI/loading/loading';
+import NoData from '@/components/UI/noData/nodata';
 import { IMAGES } from '@/constants/images';
+import { ComboBarLineChart, GroupedBarChart, StackedBarChart } from './ReportCharts';
+import { DeliveriesReportTable, OrdersReportTable, ProductsReportTable } from './ReportTables';
 
 const GROUP_BY_OPTIONS = [
     { value: 'day', label: 'Theo ngày' },
@@ -63,12 +66,23 @@ const ReportDashboard = () => {
     const [toDate, setToDate] = useState(() => toDateInput(today));
     const [groupBy, setGroupBy] = useState('day');
     const [topSort, setTopSort] = useState('quantity');
+    const [orderStatus, setOrderStatus] = useState('all');
+    const [orderSearch, setOrderSearch] = useState('');
+    const [orderPage, setOrderPage] = useState(1);
+    const [productCategory, setProductCategory] = useState('');
+    const [productSearch, setProductSearch] = useState('');
+    const [productPage, setProductPage] = useState(1);
+    const [deliveryTimeliness, setDeliveryTimeliness] = useState('all');
+    const [deliverySearch, setDeliverySearch] = useState('');
+    const [deliveryPage, setDeliveryPage] = useState(1);
     const [report, setReport] = useState(null);
     const [loading, setLoading] = useState(false);
-    const [loadingScope, setLoadingScope] = useState('all'); // 'all' | 'chart' | 'top_products'
+    const [loadingScope, setLoadingScope] = useState('all'); // 'all' | 'chart' | 'top_products' | 'table'
     const [error, setError] = useState('');
     const [exporting, setExporting] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
+
+    const LIMIT = 10;
 
     useEffect(() => {
         let isCurrent = true;
@@ -76,10 +90,31 @@ const ReportDashboard = () => {
         const request = activeTab === 'overview'
             ? apiCustomer.apiClientReportOverview({ ...params, group_by: groupBy, top_sort: topSort })
             : activeTab === 'orders'
-                ? apiCustomer.apiClientReportOrders({ ...params, group_by: groupBy, page: 1, limit: 10 })
+                ? apiCustomer.apiClientReportOrders({
+                    ...params,
+                    group_by: groupBy,
+                    status: orderStatus,
+                    search: orderSearch.trim() || undefined,
+                    page: orderPage,
+                    limit: LIMIT,
+                })
                 : activeTab === 'products'
-                    ? apiCustomer.apiClientReportProducts({ ...params, sort_by: topSort, page: 1, limit: 10 })
-                    : apiCustomer.apiClientReportDeliveries({ ...params, group_by: groupBy, page: 1, limit: 10 });
+                    ? apiCustomer.apiClientReportProducts({
+                        ...params,
+                        sort_by: topSort,
+                        category_id: productCategory || undefined,
+                        search: productSearch.trim() || undefined,
+                        page: productPage,
+                        limit: LIMIT,
+                    })
+                    : apiCustomer.apiClientReportDeliveries({
+                        ...params,
+                        group_by: groupBy,
+                        timeliness: deliveryTimeliness,
+                        search: deliverySearch.trim() || undefined,
+                        page: deliveryPage,
+                        limit: LIMIT,
+                    });
 
         setLoading(true);
         setError('');
@@ -98,7 +133,23 @@ const ReportDashboard = () => {
         });
 
         return () => { isCurrent = false; };
-    }, [activeTab, fromDate, toDate, groupBy, topSort, reloadKey]);
+    }, [
+        activeTab,
+        fromDate,
+        toDate,
+        groupBy,
+        topSort,
+        orderStatus,
+        orderSearch,
+        orderPage,
+        productCategory,
+        productSearch,
+        productPage,
+        deliveryTimeliness,
+        deliverySearch,
+        deliveryPage,
+        reloadKey,
+    ]);
 
     const exportReport = async () => {
         setExporting(true);
@@ -269,40 +320,202 @@ const ReportDashboard = () => {
                         })}
                     </div>
 
-                    {/* CHARTS */}
-                    <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr_1fr]">
-                        <RevenueChart
-                            chart={revenueChart}
-                            title={activeTab === 'overview' ? 'Doanh số theo thời gian' : activeTab === 'deliveries' ? 'Sản lượng giao hàng' : activeTab === 'orders' ? 'Xu hướng đơn hàng' : 'Sản phẩm nổi bật'}
-                            groupBy={groupBy}
-                            loading={loading && loadingScope === 'chart'}
-                            onGroupByChange={val => {
-                                setLoadingScope('chart');
-                                setGroupBy(val);
-                            }}
-                        />
+                    {/* CHARTS & TABLES BY TAB */}
+                    {activeTab === 'overview' && (
+                        <>
+                            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr_1fr]">
+                                <RevenueChart
+                                    chart={report?.revenue_chart}
+                                    title="Doanh số theo thời gian"
+                                    groupBy={groupBy}
+                                    loading={loading && loadingScope === 'chart'}
+                                    onGroupByChange={val => {
+                                        setLoadingScope('chart');
+                                        setGroupBy(val);
+                                    }}
+                                />
 
-                        <OrderStatusChart chart={statusChart} title={activeTab === 'deliveries' ? 'Tình trạng giao hàng' : 'Tỷ lệ đơn hàng theo trạng thái'} />
+                                <OrderStatusChart chart={report?.order_status_chart} title="Tỷ lệ đơn hàng theo trạng thái" />
 
-                        <TopProducts
-                            chart={productsChart}
-                            sort={topSort}
-                            loading={loading && loadingScope === 'top_products'}
-                            onSortChange={val => {
-                                setLoadingScope('top_products');
-                                setTopSort(val);
-                            }}
-                        />
-                    </div>
+                                <TopProducts
+                                    chart={report?.top_products_chart}
+                                    sort={topSort}
+                                    loading={loading && loadingScope === 'top_products'}
+                                    onSortChange={val => {
+                                        setLoadingScope('top_products');
+                                        setTopSort(val);
+                                    }}
+                                />
+                            </div>
 
-                    {/* TABLES */}
-                    <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.25fr_1fr_1fr]">
-                        <RecentOrders orders={report.recent_orders || report.orders_table?.orders || report.deliveries_table?.deliveries || []} />
+                            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.4fr_1fr_1fr]">
+                                <RecentOrders orders={report.recent_orders || []} />
+                                <CategoryTable items={report.category_breakdown?.items || []} />
+                                <PaymentSummary summary={report.payment_summary} />
+                            </div>
+                        </>
+                    )}
 
-                        <CategoryTable items={report.category_breakdown?.items || report.category_chart?.items || []} />
+                    {activeTab === 'orders' && (
+                        <>
+                            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.4fr_1fr_1fr]">
+                                <ComboBarLineChart
+                                    chart={report?.orders_trend_chart}
+                                    title="Xu hướng đơn hàng"
+                                    groupBy={groupBy}
+                                    groupByOptions={GROUP_BY_OPTIONS}
+                                    loading={loading && loadingScope === 'chart'}
+                                    onGroupByChange={val => {
+                                        setLoadingScope('chart');
+                                        setGroupBy(val);
+                                    }}
+                                />
+                                <OrderStatusChart chart={report?.order_status_chart} title="Trạng thái đơn hàng" />
+                                <OrderStatusChart chart={report?.payment_status_chart} title="Tình trạng thanh toán" />
+                            </div>
 
-                        <PaymentSummary summary={report.payment_summary} />
-                    </div>
+                            <div className="mt-3">
+                                <OrdersReportTable
+                                    tableData={report?.orders_table}
+                                    loading={loading && loadingScope === 'table'}
+                                    search={orderSearch}
+                                    onSearchChange={val => {
+                                        setLoadingScope('table');
+                                        setOrderSearch(val);
+                                        setOrderPage(1);
+                                    }}
+                                    status={orderStatus}
+                                    onStatusChange={val => {
+                                        setLoadingScope('table');
+                                        setOrderStatus(val);
+                                        setOrderPage(1);
+                                    }}
+                                    page={orderPage}
+                                    limit={LIMIT}
+                                    onPageChange={p => {
+                                        setLoadingScope('table');
+                                        setOrderPage(p);
+                                    }}
+                                />
+                            </div>
+                        </>
+                    )}
+
+                    {activeTab === 'products' && (
+                        <>
+                            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr]">
+                                <TopProducts
+                                    chart={report?.top_products_chart}
+                                    sort={topSort}
+                                    loading={loading && loadingScope === 'top_products'}
+                                    onSortChange={val => {
+                                        setLoadingScope('top_products');
+                                        setTopSort(val);
+                                        setProductPage(1);
+                                    }}
+                                />
+                                <OrderStatusChart chart={report?.category_chart} title="Tỷ trọng theo danh mục sản phẩm" />
+                            </div>
+
+                            <div className="mt-3">
+                                <GroupedBarChart chart={report?.ordered_vs_delivered_chart} title="So sánh SL đặt & SL đã giao (Top 8 SP)" />
+                            </div>
+
+                            <div className="mt-3">
+                                <ProductsReportTable
+                                    tableData={report?.products_table}
+                                    categoryOptions={(report?.category_chart?.items || []).map(c => ({
+                                        value: c.category_id ?? c.id ?? '',
+                                        label: c.category_name || c.label || '',
+                                    })).filter(c => c.value !== '')}
+                                    loading={loading && loadingScope === 'table'}
+                                    search={productSearch}
+                                    onSearchChange={val => {
+                                        setLoadingScope('table');
+                                        setProductSearch(val);
+                                        setProductPage(1);
+                                    }}
+                                    categoryId={productCategory}
+                                    onCategoryChange={val => {
+                                        setLoadingScope('table');
+                                        setProductCategory(val);
+                                        setProductPage(1);
+                                    }}
+                                    sortBy={topSort}
+                                    sortOptions={TOP_SORT_OPTIONS}
+                                    onSortChange={val => {
+                                        setLoadingScope('table');
+                                        setTopSort(val);
+                                        setProductPage(1);
+                                    }}
+                                    page={productPage}
+                                    limit={LIMIT}
+                                    onPageChange={p => {
+                                        setLoadingScope('table');
+                                        setProductPage(p);
+                                    }}
+                                />
+                            </div>
+                        </>
+                    )}
+
+                    {activeTab === 'deliveries' && (
+                        <>
+                            <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-[1.4fr_1fr]">
+                                <StackedBarChart
+                                    chart={report?.delivery_performance_chart}
+                                    title="Hiệu suất giao hàng"
+                                    groupBy={groupBy}
+                                    groupByOptions={GROUP_BY_OPTIONS}
+                                    loading={loading && loadingScope === 'chart'}
+                                    onGroupByChange={val => {
+                                        setLoadingScope('chart');
+                                        setGroupBy(val);
+                                    }}
+                                />
+                                <OrderStatusChart chart={report?.timeliness_chart} title="Tình trạng giao hàng" />
+                            </div>
+
+                            <div className="mt-3">
+                                <RevenueChart
+                                    chart={report?.delivery_volume_chart}
+                                    title="Sản lượng giao hàng"
+                                    mode="volume"
+                                    groupBy={groupBy}
+                                    loading={loading && loadingScope === 'chart'}
+                                    onGroupByChange={val => {
+                                        setLoadingScope('chart');
+                                        setGroupBy(val);
+                                    }}
+                                />
+                            </div>
+
+                            <div className="mt-3">
+                                <DeliveriesReportTable
+                                    tableData={report?.deliveries_table}
+                                    loading={loading && loadingScope === 'table'}
+                                    search={deliverySearch}
+                                    onSearchChange={val => {
+                                        setLoadingScope('table');
+                                        setDeliverySearch(val);
+                                        setDeliveryPage(1);
+                                    }}
+                                    timeliness={deliveryTimeliness}
+                                    onTimelinessChange={val => {
+                                        setLoadingScope('table');
+                                        setDeliveryTimeliness(val);
+                                        setDeliveryPage(1);
+                                    }}
+                                    page={deliveryPage}
+                                    limit={LIMIT}
+                                    onPageChange={p => {
+                                        setLoadingScope('table');
+                                        setDeliveryPage(p);
+                                    }}
+                                />
+                            </div>
+                        </>
+                    )}
                 </>}
             </div>
         </>
@@ -338,10 +551,12 @@ const KpiCard = ({
     );
 };
 
-const RevenueChart = ({ chart, title, groupBy, loading = false, onGroupByChange }) => {
+const RevenueChart = ({ chart, title, mode = 'revenue', groupBy, loading = false, onGroupByChange }) => {
     const [activeIndex, setActiveIndex] = useState(null);
     const points = Array.isArray(chart?.points) ? chart.points : [];
-    const values = points.map(point => toNumber(point.amount ?? point.quantity ?? point.order_count));
+    const values = points.map(point =>
+        mode === 'volume' ? toNumber(point.quantity) : toNumber(point.amount ?? point.quantity ?? point.order_count)
+    );
     const rawMax = Math.max(0, ...values);
     const maxVal = rawMax > 0 ? rawMax : 1;
 
@@ -371,16 +586,16 @@ const RevenueChart = ({ chart, title, groupBy, loading = false, onGroupByChange 
         activeIndex !== null && activeIndex < plotPoints.length
             ? activeIndex
             : plotPoints.length > 0
-            ? plotPoints.length - 1
-            : null;
+                ? plotPoints.length - 1
+                : null;
     const activePoint = safeActiveIndex !== null ? plotPoints[safeActiveIndex] : null;
 
     const linePoints = plotPoints.map(item => `${item.x},${item.y}`).join(' ');
     const areaPath = plotPoints.length
         ? `M ${plotPoints[0].x},${plotPoints[0].y} ${plotPoints
-              .slice(1)
-              .map(item => `L ${item.x},${item.y}`)
-              .join(' ')} L ${plotPoints[plotPoints.length - 1].x},${chartHeight} L ${plotPoints[0].x},${chartHeight} Z`
+            .slice(1)
+            .map(item => `L ${item.x},${item.y}`)
+            .join(' ')} L ${plotPoints[plotPoints.length - 1].x},${chartHeight} L ${plotPoints[0].x},${chartHeight} Z`
         : '';
 
     const tooltipLeft = activePoint
@@ -401,7 +616,7 @@ const RevenueChart = ({ chart, title, groupBy, loading = false, onGroupByChange 
             <div className="flex items-center justify-between">
                 <div>
                     <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">{title}</h3>
-                    <p className="mt-1 text-xs text-[#8193A7]">{chart?.unit || 'VND'}</p>
+                    <p className="mt-1 text-xs text-[#8193A7]">{mode === 'volume' ? chart?.unit || 'Số lượng' : chart?.unit || 'VND'}</p>
                 </div>
                 <SelectComponent
                     options={GROUP_BY_OPTIONS}
@@ -410,7 +625,8 @@ const RevenueChart = ({ chart, title, groupBy, loading = false, onGroupByChange 
                     isClearable={false}
                     className="!min-w-[130px]"
                     styles={{
-                        control: base => ({ ...base, minHeight: 34, height: 34, borderRadius: '8px' }),
+                        control: base => ({ ...base, minHeight: 34, height: 34, borderRadius: '8px', cursor: 'pointer' }),
+                        option: base => ({ ...base, cursor: 'pointer' }),
                     }}
                 />
             </div>
@@ -507,10 +723,23 @@ const RevenueChart = ({ chart, title, groupBy, loading = false, onGroupByChange 
                                 style={{ left: `${tooltipLeft}%`, top: `${tooltipTop}%` }}
                             >
                                 <p className="text-[9px] text-[#63809E]">{activePoint.displayDate}</p>
-                                <p className="mt-0.5 whitespace-nowrap text-xs font-medium text-[#264B78]">
-                                    Doanh số: {formatNumber(activePoint.value)}
-                                    {chart?.unit?.toUpperCase().includes('VND') ? ' đ' : ''}
-                                </p>
+                                {mode === 'volume' ? (
+                                    <>
+                                        <p className="mt-0.5 whitespace-nowrap text-xs font-medium text-[#264B78]">
+                                            SL giao: {formatNumber(activePoint.value)}
+                                        </p>
+                                        {activePoint.delivery_count !== undefined && (
+                                            <p className="whitespace-nowrap text-[11px] text-[#6F839A]">
+                                                Số phiếu: {formatNumber(activePoint.delivery_count)}
+                                            </p>
+                                        )}
+                                    </>
+                                ) : (
+                                    <p className="mt-0.5 whitespace-nowrap text-xs font-medium text-[#264B78]">
+                                        Doanh số: {formatNumber(activePoint.value)}
+                                        {chart?.unit?.toUpperCase().includes('VND') ? ' đ' : ''}
+                                    </p>
+                                )}
                             </div>
                         )}
                     </div>
@@ -525,7 +754,7 @@ const RevenueChart = ({ chart, title, groupBy, loading = false, onGroupByChange 
                     </div>
                 </div>
             ) : (
-                <p className="flex h-[170px] items-center justify-center text-xs text-[#8193A7]">Chưa có dữ liệu.</p>
+                <div className="flex h-[170px] items-center justify-center"><NoData type="table" classNameImage="max-w-[90px] w-full h-auto object-contain" classNameTitle="!text-xs" titleText="Chưa có dữ liệu" /></div>
             )}
         </div>
     );
@@ -544,7 +773,7 @@ const OrderStatusChart = ({ chart, title }) => {
     return (
         <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4">
             <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">{title}</h3>
-            {items.length ? <div className="mt-4 flex flex-wrap items-center justify-center gap-5"><div className="relative flex size-[145px] shrink-0 items-center justify-center rounded-full" style={{ background: `conic-gradient(${segments.join(', ')})` }}><div className="flex size-[90px] flex-col items-center justify-center rounded-full bg-white"><span className="text-[22px] font-bold text-[#173A69]">{formatNumber(total)}</span><span className="text-[11px] text-[#526E8A]">đơn hàng</span></div></div><div className="space-y-3">{items.map((item, index) => <div key={item.key || item.label || index} className="flex items-center gap-2 text-xs"><span className="size-2 rounded-full" style={{ backgroundColor: item.color || colors[index % colors.length] }} /><span className="text-[#526E8A]">{item.label}</span><span className="font-medium text-[#315A92]">{item.count ?? `${formatNumber(item.percent)}%`}</span></div>)}</div></div> : <p className="flex h-[170px] items-center justify-center text-xs text-[#8193A7]">Chưa có dữ liệu.</p>}
+            {items.length ? <div className="mt-4 flex flex-wrap items-center justify-center gap-5"><div className="relative flex size-[145px] shrink-0 items-center justify-center rounded-full" style={{ background: `conic-gradient(${segments.join(', ')})` }}><div className="flex size-[90px] flex-col items-center justify-center rounded-full bg-white"><span className="text-[22px] font-bold text-[#173A69]">{formatNumber(total)}</span><span className="text-[11px] text-[#526E8A]">đơn hàng</span></div></div><div className="space-y-3">{items.map((item, index) => <div key={item.key || item.label || index} className="flex items-center gap-2 text-xs"><span className="size-2 rounded-full" style={{ backgroundColor: item.color || colors[index % colors.length] }} /><span className="text-[#526E8A]">{item.label}</span><span className="font-medium text-[#315A92]">{item.count ?? `${formatNumber(item.percent)}%`}</span></div>)}</div></div> : <div className="flex h-[170px] items-center justify-center"><NoData type="table" classNameImage="max-w-[90px] w-full h-auto object-contain" classNameTitle="!text-xs" titleText="Chưa có dữ liệu" /></div>}
         </div>
     );
 };
@@ -563,7 +792,8 @@ const TopProducts = ({ chart, sort, loading = false, onSortChange }) => {
                     isClearable={false}
                     className="!min-w-[145px]"
                     styles={{
-                        control: base => ({ ...base, minHeight: 34, height: 34, borderRadius: '8px' }),
+                        control: base => ({ ...base, minHeight: 34, height: 34, borderRadius: '8px', cursor: 'pointer' }),
+                        option: base => ({ ...base, cursor: 'pointer' }),
                     }}
                 />
             </div>
@@ -571,7 +801,7 @@ const TopProducts = ({ chart, sort, loading = false, onSortChange }) => {
                 <div className="flex h-[150px] items-center justify-center">
                     <Loading className="h-32" color="#0f4f9e" />
                 </div>
-            ) : products.length ? <div className="mt-4 space-y-4">{products.map((product, index) => { const value = toNumber(product[sort] ?? product.value); const width = toNumber(product.percent_of_max) || value / max * 100; return <div key={product.code || product.name || index} className="grid grid-cols-[30px_95px_1fr_auto] items-center gap-2"><div className="flex size-7 items-center justify-center rounded bg-[#F4F6F8]"><Box size={16} color="#806844" /></div><p title={product.name} className="truncate text-xs text-[#315A92]">{product.name || product.code}</p><div className="h-3 overflow-hidden rounded-full bg-[#EDF2F7]"><div className="h-full rounded-full bg-[#3D9CF5]" style={{ width: `${Math.min(100, width)}%` }} /></div><span className="text-right text-xs font-medium text-[#315A92]">{sort === 'amount' ? `${formatNumber(value)} đ` : formatNumber(value)}</span></div>; })}</div> : <p className="flex h-[150px] items-center justify-center text-xs text-[#8193A7]">Chưa có dữ liệu.</p>}
+            ) : products.length ? <div className="mt-4 space-y-4">{products.map((product, index) => { const value = toNumber(product[sort] ?? product.value); const width = toNumber(product.percent_of_max) || value / max * 100; return <div key={product.code || product.name || index} className="grid grid-cols-[30px_95px_1fr_auto] items-center gap-2"><div className="flex size-7 items-center justify-center rounded bg-[#F4F6F8]"><Box size={16} color="#806844" /></div><p title={product.name} className="truncate text-xs text-[#315A92]">{product.name || product.code}</p><div className="h-3 overflow-hidden rounded-full bg-[#EDF2F7]"><div className="h-full rounded-full bg-[#3D9CF5]" style={{ width: `${Math.min(100, width)}%` }} /></div><span className="text-right text-xs font-medium text-[#315A92]">{sort === 'amount' ? `${formatNumber(value)} đ` : formatNumber(value)}</span></div>; })}</div> : <div className="flex h-[150px] items-center justify-center"><NoData type="table" classNameImage="max-w-[90px] w-full h-auto object-contain" classNameTitle="!text-xs" titleText="Chưa có dữ liệu" /></div>}
         </div>
     );
 };
@@ -581,13 +811,23 @@ const RecentOrders = ({ orders }) => {
     return (
         <div className="overflow-hidden rounded-[10px] border border-[#E3EAF2] bg-white p-4">
             <h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">Đơn hàng gần đây</h3>
-            <div className="overflow-x-auto"><table className="mt-3 w-full min-w-[420px] table-fixed border-collapse text-left"><thead><tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]"><th className="px-3">Mã đơn hàng</th><th className="px-3">Ngày đặt</th><th className="px-3 text-right">Tổng tiền</th><th className="px-3">Trạng thái</th></tr></thead><tbody>{rows.map((order, index) => <tr key={order.id || order.reference_no || order.code || index} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]"><td className="px-3 font-medium">{order.reference_no || order.code || '-'}</td><td className="px-3">{order.date_formatted || order.date || '-'}</td><td className="px-3 text-right">{order.grand_total_formatted || `${formatNumber(order.grand_total ?? order.total)} đ`}</td><td className="px-3">{order.status_label || order.status || '-'}</td></tr>)}{!rows.length && <tr><td colSpan="4" className="py-8 text-center text-xs text-[#8193A7]">Không có dữ liệu.</td></tr>}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="mt-3 w-full min-w-[420px] table-fixed border-collapse text-left"><thead><tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]"><th className="px-3">Mã đơn hàng</th><th className="px-3">Ngày đặt</th><th className="px-3 text-right">Tổng tiền</th><th className="px-3">Trạng thái</th></tr></thead><tbody>{rows.map((order, index) => <tr key={order.id || order.reference_no || order.code || index} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]"><td className="px-3 font-medium">{order.reference_no || order.code || '-'}</td><td className="px-3">{order.date_formatted || order.date || '-'}</td><td className="px-3 text-right">{order.grand_total_formatted || `${formatNumber(order.grand_total ?? order.total)} đ`}</td><td className="px-3">{order.status_label || order.status ? (
+                <span
+                    className="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                    style={{
+                        color: order.status_color || '#3B82F6',
+                        backgroundColor: `${order.status_color || '#3B82F6'}1A`,
+                    }}
+                >
+                    {order.status_label || order.status}
+                </span>
+            ) : '-'}</td></tr>)}{!rows.length && <tr><td colSpan="4" className="py-4"><NoData type="table" classNameImage="max-w-[80px] w-full h-auto object-contain" classNameTitle="!text-xs" titleText="Không có dữ liệu" /></td></tr>}</tbody></table></div>
         </div>
     );
 };
 
 const CategoryTable = ({ items }) => (
-    <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4"><h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">Danh mục sản phẩm</h3><table className="mt-3 w-full text-left"><thead><tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]"><th className="px-3">Danh mục</th><th className="px-3 text-right">Số lượng</th><th className="px-3 text-right">Tỷ trọng</th></tr></thead><tbody>{items.slice(0, 5).map((item, index) => <tr key={item.category_id || item.category_name || index} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]"><td className="px-3">{item.category_name || item.label || '-'}</td><td className="px-3 text-right">{formatNumber(item.quantity)}</td><td className="px-3 text-right">{formatNumber(item.percent)}%</td></tr>)}{!items.length && <tr><td colSpan="3" className="py-8 text-center text-xs text-[#8193A7]">Không có dữ liệu.</td></tr>}</tbody></table></div>
+    <div className="rounded-[10px] border border-[#E3EAF2] bg-white p-4"><h3 className="text-[14px] font-semibold leading-tight text-[#173A69]">Danh mục sản phẩm</h3><table className="mt-3 w-full text-left"><thead><tr className="h-8 bg-[#F5F8FB] text-xs font-medium text-[#536F8E]"><th className="px-3">Danh mục</th><th className="px-3 text-right">Số lượng</th><th className="px-3 text-right">Tỷ trọng</th></tr></thead><tbody>{items.slice(0, 5).map((item, index) => <tr key={item.category_id || item.category_name || index} className="h-9 border-b border-[#EDF1F5] text-xs text-[#315A92]"><td className="px-3">{item.category_name || item.label || '-'}</td><td className="px-3 text-right">{formatNumber(item.quantity)}</td><td className="px-3 text-right">{formatNumber(item.percent)}%</td></tr>)}{!items.length && <tr><td colSpan="3" className="py-4"><NoData type="table" classNameImage="max-w-[80px] w-full h-auto object-contain" classNameTitle="!text-xs" titleText="Không có dữ liệu" /></td></tr>}</tbody></table></div>
 );
 
 const PaymentSummary = ({ summary }) => {

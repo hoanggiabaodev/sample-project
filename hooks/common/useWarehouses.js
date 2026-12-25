@@ -89,6 +89,7 @@ export const useLocationByWarehouseTo = (idWarehouse, idBranch = undefined) => {
       return data?.map((e) => ({
         label: e?.location_name,
         value: e?.id,
+        location_id: e?.location_id,
       }))
     },
     // Bắt buộc mỗi lần chọn kho phải gọi lại API:
