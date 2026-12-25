@@ -2,7 +2,7 @@ import Cookies from 'js-cookie';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown2, LogoutCurve, Notification, User } from 'iconsax-react';
+import { ArrowDown2, LogoutCurve, User } from 'iconsax-react';
 
 import AvatarText from '@/components/UI/common/user/AvatarText';
 import apiCustomer from '@/Api/apiCustomer/apiCustomer';
@@ -61,14 +61,6 @@ const Header = () => {
     <header className="sticky top-0 z-50 flex h-16 shrink-0 border-b border-[#E4EBF3] bg-white">
       <div className="flex flex-1 items-center justify-end px-6">
         <div className="flex items-center gap-5">
-          <div className="relative cursor-pointer">
-            <Notification size={21} color="#315A92" />
-
-            <span className="absolute -right-2 -top-2 flex size-4 items-center justify-center rounded-full bg-[#F04438] text-[9px] font-semibold text-white">
-              3
-            </span>
-          </div>
-
           <div className="relative" ref={menuRef}>
             <button
               type="button"

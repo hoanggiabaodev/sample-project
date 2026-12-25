@@ -49,7 +49,6 @@ export const MENU = [
   {
     label: 'Thông báo',
     icon: Notification,
-    badge: 3,
     path: '/customer/dashboard/notifications',
   },
   {
