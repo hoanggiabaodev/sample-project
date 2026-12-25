@@ -43,7 +43,7 @@ import { useToggle } from "@/hooks/useToggle";
 import { formatMoment } from "@/utils/helpers/formatMoment";
 import { getColorByParam } from "@/utils/helpers/radomcolor";
 import { useMutation } from "@tanstack/react-query";
-import { Grid6 } from "iconsax-react";
+import { DocumentUpload, Grid6 } from "iconsax-react";
 import { debounce } from "lodash";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -52,6 +52,7 @@ import ModalImage from "react-modal-image";
 import { useSelector } from "react-redux";
 import PopupStaff from "./components/staff/popup";
 import PopupDetail from "./components/staff/popupDetail";
+import { useImportStaffEmbed } from "./ImportStaff/hooks/useImportStaffEmbed";
 import { useStaffList } from "./hooks/staff/useStaffList";
 
 const initalState = {
@@ -90,6 +91,34 @@ const PersonelStaff = (props) => {
   const { is_admin: role, permissions_current: auth } = useSelector(
     (state) => state.auth
   );
+
+  const { mutateAsync: createEmbedSession, isPending: isCreatingEmbed } = useImportStaffEmbed();
+
+  const isAdmin = role === true || role === 1 || role === "1";
+
+  const handleOpenImportStaff = async () => {
+    if (isCreatingEmbed) return;
+    const newTab = window.open("", "_blank");
+    try {
+      const res = await createEmbedSession();
+      if (res?.result === 1 && res?.embed_url) {
+        if (newTab) {
+          newTab.location.href = res.embed_url;
+        } else {
+          window.open(res.embed_url, "_blank");
+        }
+      } else {
+        newTab?.close();
+        isShow("error", res?.message || "Không thể mở trang import người dùng & phân quyền");
+      }
+    } catch (err) {
+      newTab?.close();
+      isShow(
+        "error",
+        err?.response?.data?.message || "Bạn không có quyền truy cập chức năng này"
+      );
+    }
+  };
 
   // params lọc danh sách
   const params = {
@@ -329,6 +358,19 @@ const PersonelStaff = (props) => {
               {dataLang?.personnels_staff_title}
             </h2>
             <div className="flex items-center justify-end gap-2">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleOpenImportStaff}
+                  disabled={isCreatingEmbed}
+                  className="responsive-text-sm 3xl:py-3 3xl:px-4 py-2 px-3 text-sm font-medium rounded-md border border-blue-fmrp bg-white text-blue-fmrp hover:bg-blue-fmrp/5 btn-animation flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  <DocumentUpload size={16} />
+                  <span>
+                    {isCreatingEmbed ? "Đang mở..." : "Import người dùng & phân quyền"}
+                  </span>
+                </button>
+              )}
               {role ? (
                 <PopupStaff
                   isState={isState}
