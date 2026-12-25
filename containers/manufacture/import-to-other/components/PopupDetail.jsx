@@ -149,7 +149,7 @@ const PopupDetail = ({ id, name, dataLang = {}, className }) => {
                     <div className='divide-y divide-slate-200 min:h-[170px] max:h-[170px]'>
                       {items.map(e => (
                         <div
-                          className='grid items-center border-b hover:bg-slate-50'
+                          className='grid items-center hover:bg-slate-50'
                           style={{ gridTemplateColumns: tableGridCols }}
                           key={e.id?.toString()}
                         >

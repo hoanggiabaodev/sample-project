@@ -120,7 +120,7 @@ const PopupDetail = props => {
                     <Customscrollbar className='min-h-[150px] max-h-[170px] 2xl:max-h-[250px]' alwaysShowScrollbar>
                       <div className='divide-y divide-slate-200 min:h-[170px]  max:h-[170px]'>
                         {data?.items?.map(e => (
-                          <div className='grid items-center grid-cols-9 border-b hover:bg-slate-50' key={e.id?.toString()}>
+                          <div className='grid items-center grid-cols-9 hover:bg-slate-50' key={e.id?.toString()}>
                             <h6 className='text-[13px]  px-2 py-2 col-span-3 text-left '>
                               <div className='flex items-center gap-2'>
                                 <div>
