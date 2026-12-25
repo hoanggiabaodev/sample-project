@@ -33,6 +33,7 @@ const useActionRole = (auth, type, useRawModule = false) => {
         "purchase_products": "productsWarehouse",
         "purchase_internal": 'recall',
         "export_different": "exportToOther",
+        "import_other": "importToOther",
         "inventory": "inventory",
         "other_payslips_coupon": "receipts",
         "other_payslips": "payment",

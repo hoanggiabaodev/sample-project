@@ -546,7 +546,7 @@ export const BtnAction = React.memo(props => {
             props.onShowStatePopup && props.onShowStatePopup(payload);
           }
 
-          if (isSuccess || (modelOther.includes(props.type) && res?.result == 1)) {
+          if (isSuccess || (modelOther.includes(props.type) && res?.result == 1) || (props.type === 'importToOther' && res?.result == 1)) {
             isShow('success', props.dataLang[message] || message);
 
             props.onRefresh && props.onRefresh();
@@ -561,6 +561,7 @@ export const BtnAction = React.memo(props => {
               'productsWarehouse',
               'recall',
               'exportToOther',
+              'importToOther',
               'client_customers',
               'suppliers',
               'warehouse',
@@ -625,6 +626,7 @@ export const BtnAction = React.memo(props => {
       productsWarehouse: `/api_web/Api_product_receipt/productReceipt/${props.id}?csrf_protection=true`,
       recall: `/api_web/Api_material_recall/materialRecall/${props.id}?csrf_protection=true`,
       exportToOther: `/api_web/Api_export_other/exportOther/${props.id}?csrf_protection=true`,
+      importToOther: `/api_web/import-others/delete/${props.id}`,
       receipts: `/api_web/Api_expense_payslips/expenseCoupon/${props.id}?csrf_protection=true`,
       payment: `/api_web/Api_expense_voucher/expenseVoucher/${props.id}?csrf_protection=true`,
       check_quality: `/api_web/Api_Qc/delete/${props.id}`,
@@ -680,6 +682,8 @@ export const BtnAction = React.memo(props => {
       recall: routerRecall.form,
       //xuát kho khác
       exportToOther: routerExportToOther.form,
+      // nhập kho khác
+      importToOther: '/manufacture/import-to-other/form',
       // chuyển kho
       warehouseTransfer: routerWarehouseTransfer.form,
       // trả hàng
@@ -764,7 +768,7 @@ export const BtnAction = React.memo(props => {
       handleQueryPage();
     }
 
-    const checkType = ['production_warehouse', 'productsWarehouse', 'recall', 'exportToOther', 'warehouseTransfer', 'returns', 'deliveryReceipt', 'returnSales', 'servicev_voucher'];
+    const checkType = ['production_warehouse', 'productsWarehouse', 'recall', 'exportToOther', 'importToOther', 'warehouseTransfer', 'returns', 'deliveryReceipt', 'returnSales', 'servicev_voucher'];
 
     if (!!props?.id && checkType.includes(props.type)) {
       if (!!props?.type === 'servicev_voucher' && !!props?.status_pay != 'not_spent') {
@@ -1082,6 +1086,7 @@ export const BtnAction = React.memo(props => {
       props?.type !== 'productsWarehouse' &&
       props?.type !== 'recall' &&
       props?.type !== 'exportToOther' &&
+      props?.type !== 'importToOther' &&
       props?.type !== 'order' &&
       props?.type !== 'internal_plan' &&
       props?.type !== 'material_request' &&
