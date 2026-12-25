@@ -35,7 +35,7 @@ export const printImportToOtherPDF = async ({ data, dataLang = {}, dataSeting })
   const headerBlock = createHeaderBlock(dataCompany);
 
   const titleBlock = {
-    text: 'PHIẾU NHẬP KHO KHÁC',
+    text: 'NHẬP KHO KHÁC',
     style: 'pwTitle',
     alignment: 'center',
     margin: [0, 12, 0, 8],
@@ -121,7 +121,7 @@ export const printImportToOtherPDF = async ({ data, dataLang = {}, dataSeting })
 
   const docDefinition = {
     info: {
-      title: `Phiếu nhập kho khác - ${data?.code || ''}`,
+      title: `Nhập kho khác - ${data?.code || ''}`,
       author: 'Foso',
       subject: 'Import To Other',
       keywords: 'PDF',
@@ -146,86 +146,86 @@ export const printImportToOtherPDF = async ({ data, dataLang = {}, dataSeting })
             headerRow,
             ...(items.length > 0
               ? items.map((item, index) => {
-                  const nameStack = [
-                    {
-                      text: item?.item_name || item?.item?.name || '',
-                      fontSize: 10,
-                    },
-                  ];
+                const nameStack = [
+                  {
+                    text: item?.item_name || item?.item?.name || '',
+                    fontSize: 10,
+                  },
+                ];
 
-                  const infoStack = [
-                    {
-                      text: `Biến thể: ${item?.variant_name || item?.item?.product_variation || '(NONE)'}`,
-                      fontSize: 9,
-                    },
-                  ];
+                const infoStack = [
+                  {
+                    text: `Biến thể: ${item?.variant_name || item?.item?.product_variation || '(NONE)'}`,
+                    fontSize: 9,
+                  },
+                ];
 
-                  if (item?.serial) {
-                    infoStack.push({
-                      text: [
-                        { text: 'Serial: ', fontSize: 9 },
-                        { text: item.serial, fontSize: 9 },
-                      ],
-                    });
-                  }
+                if (item?.serial) {
+                  infoStack.push({
+                    text: [
+                      { text: 'Serial: ', fontSize: 9 },
+                      { text: item.serial, fontSize: 9 },
+                    ],
+                  });
+                }
 
-                  if (item?.lot) {
-                    infoStack.push({
-                      text: [
-                        { text: 'Lot: ', fontSize: 9 },
-                        { text: item.lot, fontSize: 9 },
-                      ],
-                    });
-                  }
+                if (item?.lot) {
+                  infoStack.push({
+                    text: [
+                      { text: 'Lot: ', fontSize: 9 },
+                      { text: item.lot, fontSize: 9 },
+                    ],
+                  });
+                }
 
-                  if (item?.expiration_date) {
-                    infoStack.push({
-                      text: [
-                        { text: 'Date: ', fontSize: 9 },
-                        {
-                          text: formatMoment(item.expiration_date, FORMAT_MOMENT.DATE_SLASH_LONG),
-                          fontSize: 8.5,
-                        },
-                      ],
-                    });
-                  }
+                if (item?.expiration_date) {
+                  infoStack.push({
+                    text: [
+                      { text: 'Date: ', fontSize: 9 },
+                      {
+                        text: formatMoment(item.expiration_date, FORMAT_MOMENT.DATE_SLASH_LONG),
+                        fontSize: 8.5,
+                      },
+                    ],
+                  });
+                }
 
-                  const unitText = item?.unit_name || item?.item?.unit_name || '';
-                  const qtyValue = item?.quantity;
+                const unitText = item?.unit_name || item?.item?.unit_name || '';
+                const qtyValue = item?.quantity;
 
-                  return [
-                    {
-                      text: `${index + 1}`,
-                      alignment: 'center',
-                      fontSize: 9,
-                    },
-                    {
-                      stack: nameStack,
-                    },
-                    {
-                      stack: infoStack,
-                    },
-                    {
-                      text: item?.location?.name || item?.warehouse_location?.location_name || '',
-                      fontSize: 9,
-                      alignment: 'left',
-                    },
-                    {
-                      text: unitText,
-                      alignment: 'center',
-                      fontSize: 9,
-                    },
-                    {
-                      text: qtyValue != null ? `${formatNumber(+qtyValue)}` : '',
-                      alignment: 'center',
-                      fontSize: 9,
-                    },
-                    {
-                      text: item?.note || '',
-                      fontSize: 9,
-                    },
-                  ];
-                })
+                return [
+                  {
+                    text: `${index + 1}`,
+                    alignment: 'center',
+                    fontSize: 9,
+                  },
+                  {
+                    stack: nameStack,
+                  },
+                  {
+                    stack: infoStack,
+                  },
+                  {
+                    text: item?.location?.name || item?.warehouse_location?.location_name || '',
+                    fontSize: 9,
+                    alignment: 'left',
+                  },
+                  {
+                    text: unitText,
+                    alignment: 'center',
+                    fontSize: 9,
+                  },
+                  {
+                    text: qtyValue != null ? `${formatNumber(+qtyValue)}` : '',
+                    alignment: 'center',
+                    fontSize: 9,
+                  },
+                  {
+                    text: item?.note || '',
+                    fontSize: 9,
+                  },
+                ];
+              })
               : []),
             [
               {
