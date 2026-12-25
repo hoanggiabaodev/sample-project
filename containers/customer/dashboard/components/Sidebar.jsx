@@ -1,3 +1,5 @@
+import apiCustomer from '@/Api/apiCustomer/apiCustomer';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
@@ -17,6 +19,17 @@ const Sidebar = () => {
   const router = useRouter();
   const dataSetting = useSelector(state => state.setings) || {};
   const { data: companyInfo } = useCompanyInfo();
+  const { data: unreadRes } = useQuery({
+    queryKey: ['customer_unread_notification_count'],
+    queryFn: () => apiCustomer.apiClientUnreadNotificationCount(),
+  });
+  const unreadCount = Number(
+    unreadRes?.data?.unread_count ??
+      unreadRes?.unread_count ??
+      unreadRes?.data?.count ??
+      unreadRes?.count ??
+      0
+  );
   const supportPhone =
     companyInfo?.company_phone_number ||
     companyInfo?.representative_phone_number ||
@@ -80,9 +93,9 @@ const Sidebar = () => {
                   {item.label}
                 </span>
 
-                {item.badge && (
-                  <span className="flex size-4 items-center justify-center rounded-full bg-[#F04438] text-[9px] font-semibold text-white">
-                    {item.badge}
+                {item.path === '/customer/dashboard/notifications' && unreadCount > 0 && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F04438] px-1 text-[9px] font-semibold text-white">
+                    {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
               </Link>

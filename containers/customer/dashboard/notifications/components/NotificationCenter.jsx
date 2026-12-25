@@ -10,6 +10,7 @@ import {
     TruckFast,
 } from 'iconsax-react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -47,6 +48,7 @@ const selectStyles = {
 };
 
 const NotificationCenter = () => {
+    const queryClient = useQueryClient();
     const showToast = useToast();
     const [activeTab, setActiveTab] = useState('all');
     const [keyword, setKeyword] = useState('');
@@ -125,6 +127,7 @@ const NotificationCenter = () => {
                 prev.map(item => {
                     if (item.id === id && !Number(item.is_read)) {
                         setUnreadCount(c => Math.max(0, c - 1));
+                        queryClient.invalidateQueries({ queryKey: ['customer_unread_notification_count'] });
                         return { ...item, is_read: 1, status_label: 'Đã đọc' };
                     }
                     return item;
@@ -152,6 +155,7 @@ const NotificationCenter = () => {
             if (res?.isSuccess !== false) {
                 showToast('success', res?.message || 'Đã đánh dấu tất cả đã đọc');
                 fetchNotifications();
+                queryClient.invalidateQueries({ queryKey: ['customer_unread_notification_count'] });
                 if (detail) {
                     setDetail(prev => (prev ? { ...prev, is_read: 1, status_label: 'Đã đọc' } : prev));
                 }
