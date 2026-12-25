@@ -296,6 +296,12 @@ const Header = () => {
               link: '/manufacture/recall',
             },
             {
+              viewOwn: auth?.import_other?.is_view_own,
+              view: auth?.import_other?.is_view,
+              name: 'Nhập kho khác',
+              link: '/manufacture/import-to-other',
+            },
+            {
               viewOwn: auth?.export_different?.is_view_own,
               view: auth?.export_different?.is_view,
               name: 'Xuất kho khác',
