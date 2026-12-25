@@ -43,7 +43,8 @@ import { useToggle } from "@/hooks/useToggle";
 import { formatMoment } from "@/utils/helpers/formatMoment";
 import { getColorByParam } from "@/utils/helpers/radomcolor";
 import { useMutation } from "@tanstack/react-query";
-import { DocumentUpload, Grid6 } from "iconsax-react";
+import ExcelIcon from "@/components/icons/common/Excel";
+import { Grid6 } from "iconsax-react";
 import { debounce } from "lodash";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -363,10 +364,10 @@ const PersonelStaff = (props) => {
                   type="button"
                   onClick={handleOpenImportStaff}
                   disabled={isCreatingEmbed}
-                  className="responsive-text-sm 3xl:py-3 3xl:px-4 py-2 px-3 text-sm font-medium rounded-md border border-blue-fmrp bg-white text-blue-fmrp hover:bg-blue-fmrp/5 btn-animation flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="3xl:py-3 3xl:px-4 py-2 px-3 text-sm font-medium rounded-lg border border-blue-fmrp bg-white text-blue-fmrp hover:bg-primary-07 transition flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  <DocumentUpload size={16} />
-                  <span>
+                  <ExcelIcon className="3xl:size-5 size-4 text-blue-fmrp" />
+                  <span className="responsive-text-sm whitespace-nowrap">
                     {isCreatingEmbed ? "Đang mở..." : "Import người dùng & phân quyền"}
                   </span>
                 </button>
