@@ -183,6 +183,10 @@ const General = props => {
   const [skipExport, setSkipExport] = useState(dataSetting?.skip_export ?? '0');
   const [isAvailableStock, setIsAvailableStock] = useState(dataSetting?.is_available_stock ?? '0');
   const [isTimesheetPo, setIsTimesheetPo] = useState(dataSetting?.is_timesheet_po ?? '0');
+  const [isSendEmailClientOrder, setIsSendEmailClientOrder] = useState(
+    dataSetting?.is_send_email_client_order ?? '0'
+  );
+  const [extraEmailsClientOrder, setExtraEmailsClientOrder] = useState(['']);
 
   // Trạng thái bật/tắt thuộc tính kho
   const [isWarehouseProperties, setIsWarehouseProperties] = useState(dataSetting?.is_warehouse_properties ?? '0');
@@ -199,6 +203,23 @@ const General = props => {
     setSkipExport(dataSetting?.skip_export ?? '0');
     setIsAvailableStock(dataSetting?.is_available_stock ?? '0');
     setIsTimesheetPo(dataSetting?.is_timesheet_po ?? '0');
+    setIsSendEmailClientOrder(String(dataSetting?.is_send_email_client_order ?? '0'));
+    const rawExtraEmails = dataSetting?.extra_emails_client_order;
+    let parsedEmails = [];
+    if (Array.isArray(rawExtraEmails)) {
+      parsedEmails = rawExtraEmails;
+    } else if (typeof rawExtraEmails === 'string' && rawExtraEmails.trim() !== '') {
+      try {
+        const jsonParsed = JSON.parse(rawExtraEmails);
+        parsedEmails = Array.isArray(jsonParsed) ? jsonParsed : rawExtraEmails.split(',');
+      } catch {
+        parsedEmails = rawExtraEmails.split(',');
+      }
+    }
+    const cleanedEmails = parsedEmails
+      .map(v => (typeof v === 'string' ? v.trim() : ''))
+      .filter(Boolean);
+    setExtraEmailsClientOrder(cleanedEmails.length > 0 ? cleanedEmails : ['']);
     // Đồng bộ trạng thái bật/tắt thuộc tính kho
     setIsWarehouseProperties(dataSetting?.is_warehouse_properties ?? '0');
 
@@ -226,6 +247,8 @@ const General = props => {
     dataSetting?.skip_export,
     dataSetting?.is_available_stock,
     dataSetting?.is_timesheet_po,
+    dataSetting?.is_send_email_client_order,
+    dataSetting?.extra_emails_client_order,
     dataSetting?.is_warehouse_properties,
     dataSetting?.warehouse_properties,
   ]);
@@ -286,6 +309,8 @@ const General = props => {
       setIsWarehouseProperties(prev => (prev == '0' ? '1' : '0'));
     } else if (code == 'is_timesheet_po') {
       setIsTimesheetPo(prev => (prev == '0' ? '1' : '0'));
+    } else if (code == 'is_send_email_client_order') {
+      setIsSendEmailClientOrder(prev => (prev == '0' ? '1' : '0'));
     }
   };
 
@@ -301,6 +326,14 @@ const General = props => {
     formData.append(`settings[skip_export]`, skipExport);
     formData.append(`settings[is_available_stock]`, isAvailableStock);
     formData.append(`settings[is_timesheet_po]`, isTimesheetPo);
+    formData.append(`settings[is_send_email_client_order]`, isSendEmailClientOrder);
+
+    extraEmailsClientOrder
+      .map(v => (typeof v === 'string' ? v.trim() : ''))
+      .filter(Boolean)
+      .forEach((email, index) => {
+        formData.append(`settings[extra_emails_client_order][${index}]`, email);
+      });
 
     // Lưu trạng thái bật/tắt thuộc tính kho
     formData.append(`settings[is_warehouse_properties]`, isWarehouseProperties);
@@ -359,6 +392,16 @@ const General = props => {
 
   const _HandleSubmit = e => {
     e.preventDefault();
+    if (isSendEmailClientOrder == '1') {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const invalidEmail = extraEmailsClientOrder
+        .map(v => (typeof v === 'string' ? v.trim() : ''))
+        .find(v => v !== '' && !emailRegex.test(v));
+      if (invalidEmail) {
+        isShow('error', `Email không hợp lệ: ${invalidEmail}`);
+        return;
+      }
+    }
     sData([{ ...dataMaterialExpiry }, { ...dataProductExpiry }, { ...dataProductSerial }]);
     sOnSending(true);
   };
@@ -598,6 +641,85 @@ const General = props => {
                             <p className='font-medium text-base text-typo-black-1'>Bấm giờ lương sản lượng</p>
                             <p className='font-normal text-sm text-typo-gray-2'>Ghi nhận thời gian làm việc thực tế khi tính lương sản lượng, hỗ trợ đánh giá hiệu suất.</p>
                           </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className='space-y-1'>
+                      <h2 className='text-sm uppercase w-full py-3 px-4 rounded bg-[#ECF0F4] font-medium'>Đơn hàng</h2>
+                      <div className='divide-y divide-[#ECF0F4]'>
+                        <div className='flex flex-col gap-y-3 py-3 px-4'>
+                          <div className='flex flex-row items-center justify-start gap-x-4'>
+                            <label htmlFor='is_send_email_client_order' className='relative inline-flex items-center cursor-pointer ml-1'>
+                              <input
+                                type='checkbox'
+                                className='sr-only peer'
+                                value={isSendEmailClientOrder}
+                                id='is_send_email_client_order'
+                                checked={isSendEmailClientOrder == '0' ? false : true}
+                                onChange={_ToggleStatus.bind(this, 'is_send_email_client_order')}
+                              />
+                              <div className="w-11 h-6 bg-gray-200 rounded-full dark:bg-[#D1D5DB] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all  peer-checked:bg-blue-600"></div>
+                            </label>
+                            <div className='flex flex-col gap-y-1'>
+                              <p className='font-medium text-base text-typo-black-1'>Email thông báo đơn hàng</p>
+                              <p className='font-normal text-sm text-typo-gray-2'>Bật/tắt gửi email thông báo khi có đơn hàng mới.</p>
+                            </div>
+                          </div>
+
+                          {/* {isSendEmailClientOrder == '1' && (
+                            <div className='pl-[60px] flex flex-col gap-y-2'>
+                              <p className='text-sm font-medium text-[#344054]'>Email nhận thông báo bổ sung</p>
+                              <div className='flex flex-col gap-y-2'>
+                                {extraEmailsClientOrder.map((email, index) => (
+                                  <div key={index} className='flex items-center gap-x-3 w-[340px]'>
+                                    <AttributeInput
+                                      value={email}
+                                      onChange={e => {
+                                        const next = [...extraEmailsClientOrder];
+                                        next[index] = e.target.value;
+                                        setExtraEmailsClientOrder(next);
+                                      }}
+                                      onClear={() => {
+                                        if (extraEmailsClientOrder.length <= 1) {
+                                          setExtraEmailsClientOrder(['']);
+                                        } else {
+                                          setExtraEmailsClientOrder(
+                                            extraEmailsClientOrder.filter((_, i) => i !== index)
+                                          );
+                                        }
+                                      }}
+                                      placeholder='Nhập email nhận thông báo'
+                                    />
+                                    {index === extraEmailsClientOrder.length - 1 ? (
+                                      <button
+                                        type='button'
+                                        onClick={() =>
+                                          setExtraEmailsClientOrder([...extraEmailsClientOrder, ''])
+                                        }
+                                        className='w-10 h-10 border border-[#D0D5DD] rounded-lg text-sm font-normal text-typo-black-1 flex items-center justify-center bg-white hover:bg-gray-50 transition-colors flex-shrink-0'
+                                        title='Thêm email'
+                                      >
+                                        <FaPlus className='text-[#25387A]' size={14} />
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type='button'
+                                        onClick={() =>
+                                          setExtraEmailsClientOrder(
+                                            extraEmailsClientOrder.filter((_, i) => i !== index)
+                                          )
+                                        }
+                                        className='w-10 h-10 border border-[#D0D5DD] rounded-lg text-sm font-normal text-red-500 flex items-center justify-center bg-white hover:bg-red-50 transition-colors flex-shrink-0'
+                                        title='Xóa email'
+                                      >
+                                        <FaXmark size={14} />
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )} */}
                         </div>
                       </div>
                     </div>
