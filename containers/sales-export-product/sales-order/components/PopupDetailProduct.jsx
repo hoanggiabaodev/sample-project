@@ -11,7 +11,7 @@ import formatMoney from "@/utils/helpers/formatMoney";
 import formatNumberConfig from "@/utils/helpers/formatnumber";
 import vi from "date-fns/locale/vi";
 import { TickCircle } from "iconsax-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { registerLocale } from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import ModalImage from "react-modal-image";
@@ -19,9 +19,20 @@ import { useSalesOrderDetail } from "../hooks/useSalesOrderDetail";
 registerLocale("vi", vi);
 
 const PopupDetailProduct = (props) => {
-    const [open, sOpen] = useState(false);
+    const [open, sOpen] = useState(Boolean(props?.defaultOpen));
 
-    const _ToggleModal = (e) => sOpen(e);
+    useEffect(() => {
+        if (props?.defaultOpen) {
+            sOpen(true);
+        }
+    }, [props?.defaultOpen]);
+
+    const _ToggleModal = (e) => {
+        sOpen(e);
+        if (!e) {
+            props?.onClose?.();
+        }
+    };
 
     const datatSetingFomart = useSetingServer()
 

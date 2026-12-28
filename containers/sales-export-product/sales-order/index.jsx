@@ -102,6 +102,16 @@ const SalesOrder = (props) => {
   const [exportMode, setExportMode] = useState(false)
   const [selectedOrderIds, setSelectedOrderIds] = useState([])
   const [isExporting, setIsExporting] = useState(false)
+  const [autoOpenOrderId, setAutoOpenOrderId] = useState(null)
+
+  useEffect(() => {
+    if (router.query?.id) {
+      setAutoOpenOrderId(String(router.query.id))
+      const nextQuery = { ...router.query }
+      delete nextQuery.id
+      router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true })
+    }
+  }, [router.query?.id])
 
   const _HandleChangeInput = (id, checkedUn, type, value) => {
     handleQueryId({
@@ -895,6 +905,15 @@ const SalesOrder = (props) => {
         save={() => handleSaveStatus()}
         cancel={() => handleQueryId({ status: false })}
       />
+      {autoOpenOrderId && (
+        <PopupDetailProduct
+          id={autoOpenOrderId}
+          defaultOpen={true}
+          className="hidden"
+          dataLang={dataLang}
+          onClose={() => setAutoOpenOrderId(null)}
+        />
+      )}
     </React.Fragment>
   )
 }
