@@ -25,6 +25,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { PiHash } from 'react-icons/pi';
 import { v4 as uuidv4 } from 'uuid';
 import PageLayout from '../components/PageLayout';
+import { useCustomerOrderDetail } from '../my-orders/hooks/useCustomerOrderDetail';
 import { getItemKey, useCalculateCustomerPrice } from './hooks/useCalculateCustomerPrice';
 import { useCreateCustomerOrder } from './hooks/useCreateCustomerOrder';
 import { useCustomerBranches } from './hooks/useCustomerBranches';
@@ -32,6 +33,7 @@ import { useCustomerContacts } from './hooks/useCustomerContacts';
 import { useCustomerPriceLists } from './hooks/useCustomerPriceLists';
 import { useCustomerProducts } from './hooks/useCustomerProducts';
 import { useCustomerTaxes } from './hooks/useCustomerTaxes';
+import { useUpdateCustomerOrder } from './hooks/useUpdateCustomerOrder';
 
 dayjs.extend(customParseFormat);
 dayjs.locale('vi');
@@ -177,6 +179,9 @@ const CreateOrder = () => {
   const router = useRouter();
   const isShow = useToast();
   const dataSeting = useSetingServer();
+  const sourceOrderId = router.query?.order_id ? String(router.query.order_id) : null;
+  const isEditMode =
+    Boolean(sourceOrderId) && router.pathname.startsWith('/customer/dashboard/my-orders/form');
 
   // Cổng khách hàng không nạp settings của admin (state.setings = {}), nên cần
   // cấu hình số dự phòng: ngăn nghìn bằng dấu ",", thập phân bằng dấu ".".
@@ -202,6 +207,9 @@ const CreateOrder = () => {
   const [note, setNote] = useState('');
   const [searchProduct, setSearchProduct] = useState('');
   const [profile, setProfile] = useState(null);
+  const [hydratedOrderId, setHydratedOrderId] = useState(null);
+
+  const { data: sourceOrderDetail } = useCustomerOrderDetail(Boolean(sourceOrderId), sourceOrderId);
 
   const { data: taxes } = useCustomerTaxes();
   const { data: priceList } = useCustomerPriceLists();
@@ -221,6 +229,10 @@ const CreateOrder = () => {
 
   const createOrder = useCreateCustomerOrder({
     onSuccess: response => {
+      if (response?.isSuccess === false || response?.result === 0) {
+        isShow('error', response?.message || 'Tạo đơn hàng thất bại');
+        return;
+      }
       isShow('success', response?.message || 'Tạo đơn hàng thành công');
       router.push('/customer/dashboard/my-orders');
     },
@@ -228,6 +240,22 @@ const CreateOrder = () => {
       isShow('error', error?.response?.data?.message || 'Tạo đơn hàng thất bại');
     },
   });
+
+  const updateOrder = useUpdateCustomerOrder({
+    onSuccess: response => {
+      if (response?.isSuccess === false || response?.result === 0) {
+        isShow('error', response?.message || 'Cập nhật đơn hàng thất bại');
+        return;
+      }
+      isShow('success', response?.message || 'Cập nhật đơn hàng thành công');
+      router.push('/customer/dashboard/my-orders');
+    },
+    onError: error => {
+      isShow('error', error?.response?.data?.message || 'Cập nhật đơn hàng thất bại');
+    },
+  });
+
+  const isSubmitting = createOrder.isPending || updateOrder.isPending;
 
   const taxOptions = taxes ?? [];
   const defaultTax = taxOptions[0] ?? null;
@@ -247,6 +275,62 @@ const CreateOrder = () => {
   useEffect(() => {
     setProfile(readProfile());
   }, []);
+
+  useEffect(() => {
+    if (!sourceOrderId || !sourceOrderDetail || hydratedOrderId === sourceOrderId) return;
+
+    const parseOrderDate = raw => {
+      if (!raw) return null;
+      const parsed = dayjs(raw, ['YYYY-MM-DD HH:mm:ss', 'DD/MM/YYYY HH:mm:ss', 'YYYY-MM-DD', 'DD/MM/YYYY'], true);
+      if (parsed.isValid()) return parsed.toDate();
+      const fallback = dayjs(raw);
+      return fallback.isValid() ? fallback.toDate() : null;
+    };
+
+    if (isEditMode) {
+      setCode(sourceOrderDetail.order_code || '');
+      const parsedStart = parseOrderDate(sourceOrderDetail.order_date);
+      if (parsedStart) setStartDate(parsedStart);
+      const parsedDelivery = parseOrderDate(sourceOrderDetail.delivery_date);
+      if (parsedDelivery) setDeliveryDate(parsedDelivery);
+    }
+    setNote(sourceOrderDetail.note || '');
+
+    if (Array.isArray(sourceOrderDetail.items)) {
+      const mappedItems = sourceOrderDetail.items.map((rawItem, index) => {
+        const option = buildProductOption({
+          ...rawItem,
+          item_id: rawItem?.item_id ?? rawItem?.id,
+          name: rawItem?.name ?? rawItem?.item_name,
+          code: rawItem?.code ?? rawItem?.item_code,
+          variation: rawItem?.variation ?? rawItem?.variation_name,
+          unit_price: rawItem?.price ?? rawItem?.unit_price ?? 0,
+        });
+        const matchedTax =
+          taxOptions.find(t => String(t.value) === String(rawItem?.tax_id ?? '')) ||
+          (rawItem?.tax_rate != null
+            ? {
+                label: rawItem?.tax_name ?? `${rawItem.tax_rate}%`,
+                value: String(rawItem?.tax_id ?? ''),
+                tax_rate: String(rawItem.tax_rate),
+              }
+            : null);
+        return recalcItem(
+          buildItem(option, index, {
+            quantity: Number(rawItem?.quantity) || 1,
+            price: Number(rawItem?.price ?? rawItem?.unit_price) || 0,
+            discount: Number(rawItem?.discount_percent ?? rawItem?.discount) || 0,
+            tax: matchedTax,
+            delivery_date: isEditMode ? parseOrderDate(rawItem?.delivery_date) : null,
+            note: rawItem?.note || '',
+          })
+        );
+      });
+      setItems(mappedItems);
+    }
+
+    setHydratedOrderId(sourceOrderId);
+  }, [sourceOrderId, sourceOrderDetail, hydratedOrderId, isEditMode, taxOptions]);
 
   useEffect(() => {
     const previewItems = pricePreview?.items;
@@ -445,7 +529,11 @@ const CreateOrder = () => {
       })),
     };
 
-    createOrder.mutate(payload);
+    if (isEditMode) {
+      updateOrder.mutate({ id: sourceOrderId, data: payload });
+    } else {
+      createOrder.mutate(payload);
+    }
   };
 
   const infoContent = (
@@ -543,10 +631,10 @@ const CreateOrder = () => {
   );
 
   return (
-    <PageLayout title='Khách hàng | Tạo đơn hàng'>
+    <PageLayout title={isEditMode ? 'Khách hàng | Sửa đơn hàng' : 'Khách hàng | Tạo đơn hàng'}>
       <div className='min-h-full bg-[#F5F9FD] p-4'>
         <h2 className='3xl:text-2xl 2xl:text-xl xl:text-lg text-typo-gray-5 capitalize font-medium mt-1 mb-3'>
-          Tạo đơn hàng
+          {isEditMode ? 'Sửa đơn hàng' : 'Tạo đơn hàng'}
         </h2>
 
         <div className='flex flex-row w-full 3xl:gap-x-6 gap-x-4 items-stretch pb-20 relative'>
@@ -791,12 +879,21 @@ const CreateOrder = () => {
         <div className='fixed bottom-0 right-0 left-0 lg:left-[220px] z-[999] w-auto h-[68px] bg-white border-t border-gray-color flex gap-x-6 shadow-[0_-3px_12px_0_rgba(0,0,0,0.1)]'>
           <div className='w-3/4'></div>
           <div className='w-1/4 flex justify-end items-center gap-2 py-4 3xl:px-5 px-3'>
+            {isEditMode && (
+              <button
+                type='button'
+                onClick={() => router.push('/customer/dashboard/my-orders')}
+                className='flex h-10 min-w-20 items-center justify-center rounded-lg border border-[#D0D5DD] bg-white px-5 text-sm font-medium text-[#344054] transition hover:bg-gray-50 2xl:text-base'
+              >
+                Thoát
+              </button>
+            )}
             <button
               onClick={handleSave}
-              disabled={createOrder.isPending}
+              disabled={isSubmitting}
               className='sale-order-btn-submit flex h-10 min-w-20 items-center justify-center rounded-lg bg-blue-fmrp px-5 text-sm font-medium text-white transition-all duration-300 ease-in-out hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 2xl:text-base'
             >
-              {createOrder.isPending ? 'Đang lưu...' : 'Lưu'}
+              {isSubmitting ? 'Đang lưu...' : 'Lưu'}
             </button>
           </div>
         </div>

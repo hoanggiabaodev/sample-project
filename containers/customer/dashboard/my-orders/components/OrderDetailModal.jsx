@@ -83,7 +83,7 @@ const OrderDetailModal = ({
       <Tooltip title='Xem chi tiết' arrow theme='dark'>
         <span className='inline-flex items-center justify-center'>
           <Eye
-            size={16}
+            size={20}
             className='text-[#0875F5] transition-colors group-hover:text-[#0669DB]'
           />
         </span>
@@ -174,12 +174,14 @@ const OrderDetailModal = ({
           </h2> */}
 
           <div className="w-full">
-            <HeaderTablePopup gridCols={15} className="!z-0">
+            <HeaderTablePopup gridCols={16} className="!z-0">
               <ColumnTablePopup colSpan={3} textAlign="left">
                 Mặt hàng
               </ColumnTablePopup>
 
-              <ColumnTablePopup textAlign="left">Biến thể</ColumnTablePopup>
+              <ColumnTablePopup colSpan={2} textAlign="left">
+                Biến thể
+              </ColumnTablePopup>
 
               <ColumnTablePopup textAlign="left">ĐVT</ColumnTablePopup>
 
@@ -214,7 +216,8 @@ const OrderDetailModal = ({
                   {data.items.map(item => (
                     <div
                       key={item.id}
-                      className="grid grid-cols-15 items-center px-2 py-1.5 hover:bg-slate-100/40"
+                      className="grid items-center px-2 py-1.5 hover:bg-slate-100/40"
+                      style={{ gridTemplateColumns: 'repeat(16, minmax(0, 1fr))' }}
                     >
                       <div className="col-span-3 rounded-md py-0.5 pr-2 flex items-center gap-1">
                         {item.image ? (
@@ -241,7 +244,7 @@ const OrderDetailModal = ({
                         </h6>
                       </div>
 
-                      <div className="col-span-1 truncate pr-2 text-[13px] text-[#315A92]">
+                      <div className="col-span-2 break-words pr-2 text-[13px] text-[#315A92]">
                         {item.variation || '-'}
                       </div>
 

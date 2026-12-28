@@ -1,5 +1,4 @@
 import Cookies from 'js-cookie';
-import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown2, LogoutCurve, User } from 'iconsax-react';
@@ -26,7 +25,33 @@ const Header = () => {
   const menuRef = useRef(null);
 
   useEffect(() => {
-    setProfile(readProfile());
+    const syncProfile = () => setProfile(readProfile());
+    syncProfile();
+
+    apiCustomer
+      .apiClientProfile()
+      .then(res => {
+        const p = res?.data?.profile;
+        if (!p) return;
+        const prev = readProfile() || {};
+        const next = {
+          ...prev,
+          name: p.company_name || p.full_name || p.name || prev.name || '',
+          email: p.email || prev.email || '',
+          avatar: p.image || prev.avatar || '',
+          image: p.image || prev.image || '',
+        };
+        localStorage.setItem('customer_profile_fmrp', JSON.stringify(next));
+        setProfile(next);
+      })
+      .catch(() => {});
+
+    window.addEventListener('customer_profile_updated', syncProfile);
+    window.addEventListener('storage', syncProfile);
+    return () => {
+      window.removeEventListener('customer_profile_updated', syncProfile);
+      window.removeEventListener('storage', syncProfile);
+    };
   }, []);
 
   useEffect(() => {
@@ -56,6 +81,7 @@ const Header = () => {
 
   const displayName = profile?.name || '';
   const displayEmail = profile?.email || '';
+  const avatarUrl = profile?.avatar || profile?.image || '';
 
   return (
     <header className="sticky top-0 z-50 flex h-16 shrink-0 border-b border-[#E4EBF3] bg-white">
@@ -68,15 +94,11 @@ const Header = () => {
               className="flex items-center gap-3 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-[#F5F8FC]"
             >
               <span className="relative h-fit w-fit rounded-full border border-[#1FC583]">
-                {profile?.avatar ? (
-                  <Image
+                {avatarUrl ? (
+                  <img
                     alt=""
-                    src={profile.avatar}
-                    width={36}
-                    height={36}
-                    quality={100}
+                    src={avatarUrl}
                     className="h-9 max-h-9 min-h-9 min-w-9 max-w-9 w-9 flex-shrink-0 rounded-full object-cover"
-                    loading="lazy"
                   />
                 ) : (
                   <AvatarText fullName={displayName} className="!min-h-9 !max-h-9 !h-9 !min-w-9 !max-w-9 !w-9" />
@@ -110,15 +132,11 @@ const Header = () => {
               <div className="absolute right-0 top-full mt-2 w-[300px] rounded-lg border border-[#F2F4F7] bg-white shadow-[0px_4px_40px_0px_#2F416E1F]">
                 <div className="flex space-x-3 border-b border-[#F2F4F7] p-4">
                   <div className="relative h-fit w-fit rounded-full border border-[#1FC583]">
-                    {profile?.avatar ? (
-                      <Image
+                    {avatarUrl ? (
+                      <img
                         alt=""
-                        src={profile.avatar}
-                        width={40}
-                        height={40}
-                        quality={100}
+                        src={avatarUrl}
                         className="h-10 max-h-10 min-h-10 min-w-10 max-w-10 w-10 flex-shrink-0 rounded-full object-cover"
-                        loading="lazy"
                       />
                     ) : (
                       <AvatarText fullName={displayName} className="!min-h-10 !max-h-10 !h-10 !min-w-10 !max-w-10 !w-10" />

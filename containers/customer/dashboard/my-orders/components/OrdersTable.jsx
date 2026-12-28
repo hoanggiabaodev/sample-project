@@ -2,6 +2,8 @@ import { debounce } from 'lodash';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
+import { EditIcon, TrashIcon } from '@/components/icons';
+
 import TabFilter from '@/components/UI/TabFilter';
 import ContainerPagination from '@/components/UI/common/ContainerPagination/ContainerPagination';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
@@ -18,9 +20,11 @@ import SearchComponent from '@/components/UI/filterComponents/searchComponent';
 import Loading from '@/components/UI/loading/loading';
 import NoData from '@/components/UI/noData/nodata';
 import Pagination from '@/components/UI/pagination';
+import PopupConfim from '@/components/UI/popupConfim/popupConfim';
 import configSelectFillter from '@/configs/configSelectFillter';
 import { FORMAT_MOMENT } from '@/constants/formatDate/formatDate';
 import useTab from '@/hooks/useTab';
+import useToast from '@/hooks/useToast';
 import { formatMoment } from '@/utils/helpers/formatMoment';
 
 import {
@@ -29,6 +33,7 @@ import {
 } from '../../components/StatusBadge';
 import { useCustomerOrderFilterBar } from '../hooks/useCustomerOrderFilterBar';
 import { useCustomerOrders } from '../hooks/useCustomerOrders';
+import { useDeleteCustomerOrder } from '../hooks/useDeleteCustomerOrder';
 import OrderDetailModal from './OrderDetailModal';
 
 const DEFAULT_LIMIT = 15;
@@ -46,6 +51,9 @@ const selectStyles = {
 const formatMoney = value =>
   `${new Intl.NumberFormat('vi-VN').format(Number(value) || 0)} đ`;
 
+const isPendingApproval = order =>
+  order?.status === 'un_approved' || order?.status_text === 'Chờ duyệt';
+
 const buildFilterTabOptions = (list = []) =>
   list.map(item => ({
     value: item?.id ?? item?.code ?? item?.value ?? 'all',
@@ -55,6 +63,7 @@ const buildFilterTabOptions = (list = []) =>
 
 const OrdersTable = () => {
   const router = useRouter();
+  const isShow = useToast();
   const { handleTab } = useTab('all');
 
   const [keyword, setKeyword] = useState('');
@@ -66,6 +75,21 @@ const OrdersTable = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const [autoOpenOrderId, setAutoOpenOrderId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const deleteOrder = useDeleteCustomerOrder({
+    onSuccess: response => {
+      if (response?.isSuccess === false || response?.result === 0) {
+        isShow('error', response?.message || 'Xóa đơn hàng thất bại');
+        return;
+      }
+      isShow('success', response?.message || 'Xóa đơn hàng thành công');
+      setDeleteTarget(null);
+    },
+    onError: error => {
+      isShow('error', error?.response?.data?.message || 'Không thể xóa đơn hàng');
+    },
+  });
 
   const tabStatus = router.query?.tab ?? 'all';
   const queryOrderId = router.query?.order_id ? String(router.query.order_id) : null;
@@ -288,11 +312,48 @@ const OrdersTable = () => {
                     </RowItemTable>
 
                     <RowItemTable colSpan={1} textAlign="center">
-                      <OrderDetailModal
-                        id={order.order_id}
-                        name={order.order_code}
-                        className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-[#0875F5] hover:underline"
-                      />
+                      <div className="inline-flex items-center justify-center gap-1">
+                        {/* <OrderDetailModal
+                          id={order.order_id}
+                          name={order.order_code}
+                        /> */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isPendingApproval(order)) {
+                              isShow(
+                                'error',
+                                'Đơn hàng đã duyệt, không thể chỉnh sửa. Vui lòng liên hệ quản trị viên!'
+                              );
+                              return;
+                            }
+                            router.push(
+                              `/customer/dashboard/my-orders/form?order_id=${order.order_id}`
+                            );
+                          }}
+                          title="Chỉnh sửa"
+                          className="group flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent p-1 transition-all ease-in-out hover:border-[#064E3B] hover:bg-[#064E3B]/10"
+                        >
+                          <EditIcon className="size-5 transition-all duration-300" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isPendingApproval(order)) {
+                              isShow(
+                                'error',
+                                'Đơn hàng đã duyệt, không thể xóa. Vui lòng liên hệ quản trị viên!'
+                              );
+                              return;
+                            }
+                            setDeleteTarget(order);
+                          }}
+                          title="Xóa"
+                          className="group flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent p-1 transition-all ease-in-out hover:border-red-01 hover:bg-red-02"
+                        >
+                          <TrashIcon className="size-5 text-[#EE1E1E] transition-all duration-300" />
+                        </button>
+                      </div>
                     </RowItemTable>
                   </RowTable>
                 ))}
@@ -357,6 +418,22 @@ const OrdersTable = () => {
           onClose={handleCloseAutoDetail}
         />
       )}
+
+      <PopupConfim
+        type="warning"
+        forceConfirm={true}
+        title="Xác nhận xóa đơn hàng"
+        subtitle={`Bạn có chắc chắn muốn xóa đơn hàng ${deleteTarget?.order_code || ''} không?`}
+        isOpen={Boolean(deleteTarget)}
+        save={() => {
+          if (deleteTarget?.order_id && !deleteOrder.isPending) {
+            deleteOrder.mutate(deleteTarget.order_id);
+          }
+        }}
+        cancel={() => {
+          if (!deleteOrder.isPending) setDeleteTarget(null);
+        }}
+      />
     </section>
   );
 };
