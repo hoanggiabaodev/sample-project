@@ -30,14 +30,26 @@ const Header = props => {
   const handleOpenImportPlan = async () => {
     if (isCreatingImport) return;
     const newTab = window.open('', '_blank');
+    if (newTab) {
+      try {
+        newTab.document.title = 'Đang mở Import...';
+        newTab.document.body.innerHTML =
+          '<p style="font-family:sans-serif;padding:24px;color:#334155;">Đang khởi tạo phiên Import kế hoạch sản xuất...</p>';
+      } catch {
+        // ignore cross-origin/document write errors
+      }
+    }
     try {
       const res = await createImportSession();
       const openUrl = res?.data?.open_url || res?.open_url;
-      if ((res?.result === 1 || res?.isSuccess === 1) && openUrl) {
-        if (newTab) {
-          newTab.location.href = openUrl;
+      if (openUrl && res?.result !== 0 && res?.isSuccess !== 0) {
+        if (newTab && !newTab.closed) {
+          newTab.location.replace(openUrl);
         } else {
-          window.open(openUrl, '_blank');
+          const opened = window.open(openUrl, '_blank');
+          if (!opened) {
+            showToat('error', 'Trình duyệt đang chặn mở tab mới, vui lòng bật cho phép popup.');
+          }
         }
       } else {
         newTab?.close();
