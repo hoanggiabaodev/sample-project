@@ -104,6 +104,25 @@ const AccountManagement = () => {
             setProfile(mapped);
             setDraftProfile(mapped);
             if (mapped.image) setAvatar(mapped.image);
+            if (typeof window !== 'undefined') {
+                try {
+                    const prevRaw = localStorage.getItem('customer_profile_fmrp');
+                    const prevProfile = prevRaw ? JSON.parse(prevRaw) : {};
+                    localStorage.setItem(
+                        'customer_profile_fmrp',
+                        JSON.stringify({
+                            ...prevProfile,
+                            name: mapped.company_name || mapped.full_name || prevProfile.name || '',
+                            email: mapped.email || prevProfile.email || '',
+                            avatar: mapped.image || prevProfile.avatar || '',
+                            image: mapped.image || prevProfile.image || '',
+                        })
+                    );
+                    window.dispatchEvent(new Event('customer_profile_updated'));
+                } catch {
+                    // ignore localStorage errors
+                }
+            }
             setAddresses(Array.isArray(payload?.addresses) ? payload.addresses.map(normalizeAddress) : []);
         } catch (error) {
             showToast('error', error?.response?.data?.message || 'Không tải được thông tin tài khoản');
