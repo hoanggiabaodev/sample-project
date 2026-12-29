@@ -26,6 +26,11 @@ const apiImportToOther = {
     const response = await axiosCustom('POST', `/api_web/import-others/confirm-warehouse`, { data });
     return response.data;
   },
+
+  async apiImportItems(formData) {
+    const response = await axiosCustom('POST', `/api_web/import-others/import-items`, formData);
+    return response.data;
+  },
 };
 
 export default apiImportToOther;

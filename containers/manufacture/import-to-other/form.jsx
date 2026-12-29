@@ -27,6 +27,7 @@ import { Add } from 'iconsax-react';
 import { ConfigProvider, DatePicker as DatePickerAntd } from 'antd';
 import viVN from 'antd/lib/locale/vi_VN';
 import dayjs from 'dayjs';
+import { debounce } from 'lodash';
 import moment from 'moment';
 import { useRouter } from 'next/router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -37,6 +38,7 @@ import {
   useImportToOtherItems,
   useImportToOtherSave,
 } from './hooks/useImportToOther';
+import PopupImportExcel from './components/PopupImportExcel';
 
 const parseItemIds = e => {
   const directItemId = e?.item_id != null && e?.item_id !== '' && !Number.isNaN(Number(e.item_id))
@@ -95,9 +97,16 @@ const ImportToOtherForm = props => {
   const [idImportWarehouse, setIdImportWarehouse] = useState(null);
   const [searchItems, setSearchItems] = useState('');
 
+  const debouncedSetSearchItems = useMemo(
+    () => debounce(val => setSearchItems(val), 400),
+    []
+  );
+
+  useEffect(() => () => debouncedSetSearchItems.cancel(), [debouncedSetSearchItems]);
+
   const { data: dataWarehouses = [] } = useWarehouseComboboxByManufactureByBranch(idBranch, undefined);
   const { data: dataLocations = [] } = useLocationByWarehouseTo(idImportWarehouse, idBranch);
-  const { data: dataItems = [] } = useImportToOtherItems(idBranch, searchItems);
+  const { data: dataItems = [], isFetching: isFetchingItems } = useImportToOtherItems(idBranch, searchItems);
   const { data: detailData } = useImportToOtherDetail(Boolean(id), id);
   const { mutate: saveImportOther, isPending: isSaving } = useImportToOtherSave();
   const { dataMaterialExpiry, dataProductExpiry, dataProductSerial } = useFeature();
@@ -162,6 +171,11 @@ const ImportToOtherForm = props => {
   const [errBranch, setErrBranch] = useState(false);
   const [errWarehouse, setErrWarehouse] = useState(false);
   const [errSerial, setErrSerial] = useState(false);
+  const [importErrorBanner, setImportErrorBanner] = useState({
+    message: '',
+    totalErrors: 0,
+    items: [],
+  });
 
   // Tự động chọn chi nhánh đầu tiên khi tạo mới
   useEffect(() => {
@@ -240,6 +254,82 @@ const ImportToOtherForm = props => {
       ),
     [listData]
   );
+
+  const handleImportExcelResult = response => {
+    if (!response) {
+      setImportErrorBanner({ message: '', totalErrors: 0, items: [] });
+      return;
+    }
+
+    const errorItemsRaw = Array.isArray(response?.errors) ? response.errors : [];
+    const mappedErrors = errorItemsRaw.map((item, index) => ({
+      row: item?.row_number ?? item?.row ?? index + 1,
+      message: item?.message ?? '',
+      item_code: item?.item_code ?? '',
+      item_name: item?.item_name ?? '',
+      variation: item?.variation ?? '',
+      quantity: item?.quantity ?? '',
+    }));
+
+    setImportErrorBanner({
+      message: response?.message ?? '',
+      totalErrors: response?.totalErrors ?? mappedErrors.length,
+      items: mappedErrors,
+    });
+
+    const importedItems = response?.items || [];
+    if (!Array.isArray(importedItems) || importedItems.length === 0) return;
+
+    setListData(() => {
+      const next = [];
+      importedItems.forEach(item => {
+        const itemType = item.item_type || 'product';
+        const itemId = Number(item.item_id) || 0;
+        const itemVariationId = Number(item.item_variation_id) || 0;
+        const childRow = createChildRow({
+          location: null,
+          quantity: Number(item.quantity || 1),
+          serial: item.serial || '',
+          lot: item.lot || '',
+          expiration_date: item.expiration_date || null,
+          note: item.note || '',
+        });
+
+        const existingIndex = next.findIndex(
+          p =>
+            String(p.item_id) === String(itemId) &&
+            String(p.item_variation_id) === String(itemVariationId) &&
+            p.item_type === itemType
+        );
+
+        if (existingIndex >= 0) {
+          next[existingIndex] = {
+            ...next[existingIndex],
+            child: [...next[existingIndex].child, childRow],
+          };
+        } else {
+          next.push({
+            id: `${itemType}_${itemId}_${itemVariationId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            item_type: itemType,
+            text_type: item.text_type || (itemType === 'material' ? 'material' : 'products'),
+            item_id: itemId,
+            item_variation_id: itemVariationId,
+            unit_id: item.unit_id ?? 0,
+            code: item.item_code || '',
+            name: item.item_name || '',
+            product_variation: item.variant_name || '(None)',
+            unit_name: item.unit_name || '',
+            images: item.image || null,
+            serial: item.serial || null,
+            lot: item.lot || null,
+            expiration_date: item.expiration_date || null,
+            child: [childRow],
+          });
+        }
+      });
+      return next;
+    });
+  };
 
   const handleAddItem = selected => {
     const e = selected?.e;
@@ -447,6 +537,50 @@ const ImportToOtherForm = props => {
         heading={id ? 'Cập nhật nhập kho khác' : 'Thêm nhập kho khác'}
         dataLang={dataLang}
         statusExprired={statusExprired}
+        buttonAction={
+          <PopupImportExcel
+            dataLang={dataLang}
+            hasExistingItems={listData.length > 0}
+            onClearItems={() => {
+              setListData([]);
+              setImportErrorBanner({ message: '', totalErrors: 0, items: [] });
+              setErrSerial(false);
+            }}
+            onImportResult={handleImportExcelResult}
+          />
+        }
+        error={
+          importErrorBanner?.items?.length > 0 ? (
+            <div className='py-3 px-4 flex flex-col gap-1.5 bg-[#FEF2F2] border border-[#DC2626] rounded-lg'>
+              <div className='flex items-start justify-between gap-3'>
+                <div>
+                  <h3 className='text-sm font-semibold text-[#DC2626]'>
+                    {importErrorBanner?.totalErrors || importErrorBanner?.items?.length} lỗi khi đọc file Excel
+                  </h3>
+                  {importErrorBanner?.message && (
+                    <p className='text-xs text-[#374151] mt-0.5'>{importErrorBanner.message}</p>
+                  )}
+                </div>
+                <button
+                  type='button'
+                  onClick={() => setImportErrorBanner({ message: '', totalErrors: 0, items: [] })}
+                  className='text-xs text-[#DC2626] underline hover:text-[#991B1B] shrink-0'
+                >
+                  Đóng
+                </button>
+              </div>
+              <Customscrollbar className='max-h-40'>
+                <ul className='list-disc pl-4 space-y-0.5 pr-2'>
+                  {importErrorBanner.items.map((errorItem, index) => (
+                    <li key={`${errorItem.row || index}-${index}`} className='text-xs text-[#DC2626]'>
+                      Dòng {errorItem.row}: {errorItem.message || 'Dòng dữ liệu không hợp lệ'}
+                    </li>
+                  ))}
+                </ul>
+              </Customscrollbar>
+            </div>
+          ) : null
+        }
         onSave={handleSubmit}
         loading={isSaving}
         onExit={() => router.push('/manufacture/import-to-other')}
@@ -463,10 +597,12 @@ const ImportToOtherForm = props => {
                 multiple={false}
                 showCheckbox={false}
                 showSelectedCount={false}
-                setSearch={setSearchItems}
+                setSearch={debouncedSetSearchItems}
                 noDataMessage={
                   !idBranch || !idImportWarehouse ? (
                     <span className='text-new-blue'>Vui lòng chọn chi nhánh và kho nhập</span>
+                  ) : isFetchingItems ? (
+                    'Đang tải...'
                   ) : (
                     'Không có dữ liệu'
                   )
