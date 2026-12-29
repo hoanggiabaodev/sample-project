@@ -90,3 +90,11 @@ export const useImportToOtherConfirmWarehouse = () => {
   });
 };
 
+export const useImportToOtherImportItems = () => {
+  return useMutation({
+    mutationFn: async formData => {
+      return await apiImportToOther.apiImportItems(formData);
+    },
+  });
+};
+
