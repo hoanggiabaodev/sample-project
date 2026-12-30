@@ -31,6 +31,16 @@ const apiImportOutput = {
     return response.data;
   },
 
+  async apiPoObjectsItems(params) {
+    const response = await axiosCustom('GET', `/api_web/pom-stages/po-objects-items`, params);
+    return response.data;
+  },
+
+  async apiFinishedStagesByPoi(params) {
+    const response = await axiosCustom('GET', `/api_web/pom-stages/finished-stages`, params);
+    return response.data;
+  },
+
   async apiSavePomStagesDetail(params) {
     const response = await axiosCustom('POST', `/api_web/pom-stages/save-detail`, { data: params });
     return response.data;

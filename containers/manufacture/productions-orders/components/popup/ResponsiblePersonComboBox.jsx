@@ -1,4 +1,5 @@
 import { CheckThinIcon, MagnifyingGlassIcon } from '@/components/icons';
+import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import { Lexend_Deca } from '@next/font/google';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -311,12 +312,12 @@ const ResponsiblePersonComboBox = ({ open, onClose, onConfirm, selected = [], da
 
               <div className='pt-2'></div>
               {/* List */}
-              <div
-                ref={listRef}
-                className='flex-1 overflow-y-auto px-3 pb-2 max-h-[300px]'
-                style={{ maxHeight: dropdownHeights.list }}
-              >
-                <div className='space-y-1'>
+              <div ref={listRef} className='flex-1 min-h-0 px-3 pb-2'>
+                <Customscrollbar
+                  className='max-h-[300px] pr-1'
+                  style={{ maxHeight: dropdownHeights.list }}
+                >
+                  <div className='space-y-1'>
                   {filtered
                     .slice()
                     .sort((a, b) => {
@@ -350,7 +351,8 @@ const ResponsiblePersonComboBox = ({ open, onClose, onConfirm, selected = [], da
                         : 'Không tìm thấy người phù hợp'}
                     </div>
                   )}
-                </div>
+                  </div>
+                </Customscrollbar>
               </div>
             </div>
           </div>,
