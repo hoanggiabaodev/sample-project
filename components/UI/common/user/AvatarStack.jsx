@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ResponsibleAvatar from './ResponsibleAvatar';
 
-const AvatarStack = ({ people = [], size = 40, className = '' }) => {
+const AvatarStack = ({ people = [], size = 40, className = '', showSingleName = true }) => {
   const [hoverId, setHoverId] = useState(null);
   const [tooltipPosition, setTooltipPosition] = useState({ top: 0, left: 0 });
   const avatarRefs = useRef({});
@@ -108,7 +108,7 @@ const AvatarStack = ({ people = [], size = 40, className = '' }) => {
           </div>
         )}
 
-        {visible.length === 1 && <p className='px-2 text-xs max-w-[100px] truncate font-medium'> {visible[0].name}</p>}
+        {showSingleName && visible.length === 1 && <p className='px-2 text-xs max-w-[100px] truncate font-medium'> {visible[0].name}</p>}
       </div>
 
       {(hoveredPerson || isHoveringRemaining) &&

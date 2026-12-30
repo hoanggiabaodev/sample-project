@@ -28,7 +28,7 @@ import PopupConfimStage from '../popup/PopupConfimStage';
 const FIXED_ORDER_WIDTH = 120;
 const FIXED_PRODUCT_WIDTH = 230;
 const FIXED_COLUMNS_WIDTH = FIXED_ORDER_WIDTH + FIXED_PRODUCT_WIDTH;
-const STAGE_COLUMNS_WIDTH = 490;
+const STAGE_COLUMNS_WIDTH = 390;
 
 const transformPoiStaffAndGroups = data => {
   if (!data) return [];
@@ -707,7 +707,7 @@ const DetailProductionOrderList = memo(
                               </th>
 
                               <th
-                                className={`w-[250px] px-2 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] ${isProduct
+                                className={`w-[150px] px-2 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] ${isProduct
                                   ? 'bg-[#FFF9D8] text-[#8A6500]'
                                   : 'bg-white text-[#475467]'
                                   }`}
@@ -855,12 +855,16 @@ const DetailProductionOrderList = memo(
                                           people={staffAvatars}
                                           size={28}
                                           className='!p-1'
+                                          showSingleName={false}
                                         />
                                         {(startDateText || endDateText) && (
-                                          <div className='flex items-center justify-center gap-1 text-[10px] text-[#667085] whitespace-nowrap'>
-                                            <CalendarIcon className='size-3 shrink-0' />
-                                            <span>
-                                              {startDateText || '-'} - {endDateText || '-'}
+                                          <div className='flex flex-wrap items-center justify-center gap-x-1 text-[10px] text-[#667085] leading-tight'>
+                                            <span className='inline-flex items-center gap-1 whitespace-nowrap'>
+                                              <CalendarIcon className='size-3 shrink-0' />
+                                              {startDateText || '-'} -
+                                            </span>
+                                            <span className='whitespace-nowrap'>
+                                              {endDateText || '-'}
                                             </span>
                                           </div>
                                         )}
