@@ -139,6 +139,32 @@ export const useFinishedStages = (params, options = {}) => {
   });
 };
 
+// Danh sách đơn hàng / KHNB và mặt hàng theo lệnh sản xuất tổng
+export const usePoObjectsItems = (params, options = {}) => {
+  const fetchPoObjectsItems = async () => {
+    const response = await apiImportOutput.apiPoObjectsItems({ params });
+    return response;
+  };
+  return useQuery({
+    queryKey: ['api_pom_stages_po_objects_items', { ...params }],
+    queryFn: fetchPoObjectsItems,
+    ...options,
+  });
+};
+
+// Danh sách công đoạn thành phẩm theo po_id và poi_id
+export const useFinishedStagesByPoi = (params, options = {}) => {
+  const fetchFinishedStagesByPoi = async () => {
+    const response = await apiImportOutput.apiFinishedStagesByPoi({ params });
+    return response;
+  };
+  return useQuery({
+    queryKey: ['api_pom_stages_finished_stages_by_poi', { ...params }],
+    queryFn: fetchFinishedStagesByPoi,
+    ...options,
+  });
+};
+
 // Lưu nhân viên chi tiết
 export const useSavePomStagesDetail = (options = {}) => {
   const showToast = useToast();

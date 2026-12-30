@@ -411,12 +411,12 @@ const Header = () => {
             //   name: 'Bảng xếp ca',
             //   link: '/piecework-wage/shift-schedule',
             // },
-            {
-              viewOwn: auth?.production_input?.is_view_own,
-              view: auth?.production_input?.is_view,
-              name: 'Nhập sản lượng',
-              link: '/piecework-wage/import-output',
-            },
+            // {
+            //   viewOwn: auth?.production_input?.is_view_own,
+            //   view: auth?.production_input?.is_view,
+            //   name: 'Nhập sản lượng',
+            //   link: '/piecework-wage/import-output',
+            // },
             {
               viewOwn: auth?.aggregate_production_input?.is_view_own,
               view: auth?.aggregate_production_input?.is_view,

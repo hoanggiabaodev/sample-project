@@ -52,16 +52,7 @@ const AvatarStack = ({ people = [], size = 40, className = '' }) => {
         }
       }
       const handleScroll = () => {
-        if (hoverId === 'remaining') {
-          if (remainingRef.current) {
-            updateTooltipPosition(remainingRef.current);
-          }
-        } else {
-          const element = avatarRefs.current[hoverId];
-          if (element) {
-            updateTooltipPosition(element);
-          }
-        }
+        setHoverId(null);
       };
       const handleResize = () => {
         if (hoverId === 'remaining') {

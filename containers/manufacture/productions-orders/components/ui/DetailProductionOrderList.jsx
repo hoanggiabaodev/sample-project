@@ -7,7 +7,7 @@ import {
   CheckThinIcon,
   KanbanIcon,
   TimerIcon,
-  TrashIcon 
+  TrashIcon
 } from '@/components/icons';
 import UnionStepIcon from '@/components/icons/common/UnionStepIcon';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
@@ -22,12 +22,13 @@ import React, { memo, useCallback, useContext, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { listDropdownCompleteStage } from '../main/constants/listData';
 import PopupAssignStageStaff from '../popup/PopupAssignStageStaff';
+import PopupAssignStageStaffBackup from '../popup/PopupAssignStageStaff.backup';
 import PopupConfimStage from '../popup/PopupConfimStage';
 
 const FIXED_ORDER_WIDTH = 120;
 const FIXED_PRODUCT_WIDTH = 230;
 const FIXED_COLUMNS_WIDTH = FIXED_ORDER_WIDTH + FIXED_PRODUCT_WIDTH;
-const STAGE_COLUMNS_WIDTH = 360;
+const STAGE_COLUMNS_WIDTH = 490;
 
 const transformPoiStaffAndGroups = data => {
   if (!data) return [];
@@ -128,12 +129,17 @@ const getStageQuantity = stage => {
 };
 
 const getStageStaffData = stage => {
+  if (Array.isArray(stage?.assigned_staffs) && stage.assigned_staffs.length > 0) {
+    return stage.assigned_staffs;
+  }
+
   if (Array.isArray(stage?.items)) {
-    return stage.items.flatMap(item => {
+    const itemStaffs = stage.items.flatMap(item => {
       if (Array.isArray(item?.staffs)) return item.staffs;
       if (Array.isArray(item?.staff)) return item.staff;
       return [];
     });
+    if (itemStaffs.length > 0) return itemStaffs;
   }
 
   return (
@@ -622,301 +628,258 @@ const DetailProductionOrderList = memo(
                 className='w-full flex-1 min-h-0'
                 scrollableNodePropsClassName='overflow-auto'
               >
-              <div
-                style={{
-                  minWidth: `${minTableWidth}px`,
-                }}
-              >
-                <table className='w-full border-separate border-spacing-0 table-fixed'>
-                  <thead>
-                    <tr className='bg-[#EEF6FF]'>
-                      <th
-                        rowSpan={3}
-                        className='sticky left-0 z-30 w-[120px] px-3 py-4 border-b border-[#D7E6FA] bg-[#EEF6FF] text-center text-[#141522] font-semibold text-xs'
-                      >
-                        Số đơn hàng
-                      </th>
-
-                      <th
-                        rowSpan={3}
-                        className='sticky left-[120px] z-30 w-[230px] px-3 py-4 border-b border-[#D7E6FA] bg-[#EEF6FF] text-left text-[#141522] font-semibold text-xs shadow-[inset_-1px_0_0_#D7E6FA,4px_0_8px_rgba(15,79,158,0.08)]'
-                      >
-                        Thành phẩm
-                      </th>
-
-                      {headerStages.map((stage, index) => {
-                        const isProduct = stage?.is_product === 1;
-                        const colSpanValue = isProduct ? 2 : 3;
-
-                        return (
-                          <th
-                            key={`stage-head-${stage?.id || index}`}
-                            colSpan={colSpanValue}
-                            className={`relative px-3 py-3 border-r border-b border-[#D7E6FA] text-center font-bold text-xs uppercase ${isProduct
-                              ? 'bg-[#FFD426] text-[#5D4500]'
-                              : 'bg-[#EEF6FF] text-[#003DB5]'
-                              }`}
-                          >
-                            <span>
-                              CĐ {index + 1}: {getStageName(stage)}
-                            </span>
-
-                            <button
-                              type='button'
-                              onClick={e => {
-                                e.stopPropagation();
-                                onRequestDeleteStage?.(stage);
-                              }}
-                              className='absolute right-2 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded text-[#F04438] hover:bg-red-50 transition'
-                              title='Xóa công đoạn'
-                            >
-                              <TrashIcon className='w-4 h-4 text-[#EE1E1E]' />
-                            </button>
-                          </th>
-                        );
-                      })}
-                    </tr>
-
-                    <tr>
-                      {headerStages.map((headerStage, stageIndex) => {
-                        const isProduct = headerStage?.is_product === 1;
-                        const colSpanValue = isProduct ? 2 : 3;
-                        const assignedStage = assignedStages.find(
-                          item => String(item?.stage_id) === String(headerStage?.id)
-                        );
-                        const assignedStaffs = assignedStage?.staffs || [];
-                        const assignedPeople = assignedStaffs.map((staff, idx) => ({
-                          id: staff?.staff_id ?? staff?.staffid ?? idx,
-                          name: staff?.full_name || staff?.group_name || 'Không tên',
-                          avatarUrl: staff?.profile_image || '',
-                        }));
-                        const startDateText = assignedStaffs[0]?.formatted_start_date;
-                        const endDateText = assignedStaffs[0]?.formatted_end_date;
-
-                        return (
-                          <th
-                            key={`stage-staff-head-${headerStage?.id || stageIndex}`}
-                            colSpan={colSpanValue}
-                            className={`px-3 py-1.5 border-r border-b border-[#D7E6FA] text-center font-normal text-[11px] ${
-                              isProduct
-                                ? 'bg-[#FFFDF0] text-[#8A6500]'
-                                : 'bg-[#F8FBFF] text-[#344054]'
-                            }`}
-                          >
-                            {assignedPeople.length > 0 ? (
-                              <div className='flex flex-col items-center justify-center gap-1 min-w-0'>
-                                <div className='flex items-center justify-center gap-2 min-w-0'>
-                                  <AvatarStack
-                                    people={assignedPeople}
-                                    size={26}
-                                    className='!p-0 shrink-0'
-                                  />
-                                  <span className='text-xs text-[#344054] font-medium truncate'>
-                                    {`${assignedPeople.length} nhân viên`}
-                                  </span>
-                                </div>
-                                {(startDateText || endDateText) && (
-                                  <div className='flex items-center justify-center gap-1 text-[10px] text-[#667085] whitespace-nowrap'>
-                                    <CalendarIcon className='size-3 shrink-0' />
-                                    <span>
-                                      {startDateText || '-'} - {endDateText || '-'}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <span className='text-[#98A2B3]'>Chưa phân công</span>
-                            )}
-                          </th>
-                        );
-                      })}
-                    </tr>
-
-                    <tr>
-                      {headerStages.map((stage, index) => {
-                        const isProduct = stage?.is_product === 1;
-
-                        return (
-                          <React.Fragment key={`stage-sub-head-${stage?.id || index}`}>
-                            {!isProduct && (
-                              <th
-                                className={`w-[160px] px-3 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] bg-white text-[#475467]`}
-                              >
-                                BTP
-                              </th>
-                            )}
-
-                            <th
-                              className={`w-[80px] px-3 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] ${isProduct
-                                ? 'bg-[#FFF9D8] text-[#8A6500]'
-                                : 'bg-white text-[#475467]'
-                                }`}
-                            >
-                              S.Lượng
-                            </th>
-
-                            <th
-                              className={`w-[120px] px-3 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] ${isProduct
-                                ? 'bg-[#FFF9D8] text-[#8A6500]'
-                                : 'bg-white text-[#475467]'
-                                }`}
-                            >
-                              Nhân viên
-                            </th>
-                          </React.Fragment>
-                        );
-                      })}
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {allProducts.map((product, productIndex) => {
-                      const productStages = getProductStages(product);
-                      return (
-                        <tr
-                          key={`product-progress-${product?.id || productIndex}`}
-                          onClick={() => handleToggleSheetDetail(product)}
-                          className='group hover:bg-[#F8FBFF] cursor-pointer transition-colors'
+                <div
+                  style={{
+                    minWidth: `${minTableWidth}px`,
+                  }}
+                >
+                  <table className='w-full border-separate border-spacing-0 table-fixed'>
+                    <thead>
+                      <tr className='bg-[#EEF6FF]'>
+                        <th
+                          rowSpan={2}
+                          className='sticky left-0 z-30 w-[120px] px-3 py-4 border-b border-[#D7E6FA] bg-[#EEF6FF] text-center text-[#141522] font-semibold text-xs'
                         >
-                          <td className='sticky left-0 z-20 w-[120px] px-3 py-1 border-r border-b border-[#E4E7EC] bg-white group-hover:bg-[#F8FBFF] text-center align-top'>
-                            <p className='text-[#141522] font-semibold text-xs uppercase'>
-                              {product?.orderTitle || '-'}
-                            </p>
-                          </td>
+                          Số đơn hàng
+                        </th>
 
-                          <td
-                            className='sticky left-[120px] z-20 w-[230px] px-3 py-1 border-r border-b border-[#E4E7EC] bg-white group-hover:bg-[#F8FBFF] align-top shadow-[4px_0_8px_rgba(15,79,158,0.06)] transition-colors'
-                          >
-                            <div className='flex flex-col gap-0'>
-                              <p className='text-[#141522] group-hover:text-[#0F4F9E] font-semibold text-xs'>
-                                {product?.item_name || '-'}
-                              </p>
+                        <th
+                          rowSpan={2}
+                          className='sticky left-[120px] z-30 w-[230px] px-3 py-4 border-b border-[#D7E6FA] bg-[#EEF6FF] text-left text-[#141522] font-semibold text-xs shadow-[inset_-1px_0_0_#D7E6FA,4px_0_8px_rgba(15,79,158,0.08)]'
+                        >
+                          Thành phẩm
+                        </th>
 
-                              {product?.product_variation ? (
-                                <p className='text-[#667085] font-normal text-[10px] leading-4'>
-                                  {product.product_variation}
-                                </p>
-                              ) : null}
+                        {headerStages.map((stage, index) => {
+                          const isProduct = stage?.is_product === 1;
+                          const colSpanValue = isProduct ? 2 : 3;
 
-                              <p className='text-[#3276FA] font-normal text-[10px] leading-4'>
-                                {product?.item_code || '-'}
-                              </p>
+                          return (
+                            <th
+                              key={`stage-head-${stage?.id || index}`}
+                              colSpan={colSpanValue}
+                              className={`relative px-3 py-3 border-r border-b border-[#D7E6FA] text-center font-bold text-xs uppercase ${isProduct
+                                ? 'bg-[#FFD426] text-[#5D4500]'
+                                : 'bg-[#EEF6FF] text-[#003DB5]'
+                                }`}
+                            >
+                              <span>
+                                CĐ {index + 1}: {getStageName(stage)}
+                              </span>
 
-                              {product?.reference_no_detail ? (
-                                <p className='text-[#3276FA] font-normal text-[10px] leading-4'>
-                                  {product.reference_no_detail}
-                                </p>
-                              ) : null}
-                            </div>
-                          </td>
+                              <button
+                                type='button'
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  onRequestDeleteStage?.(stage);
+                                }}
+                                className='absolute right-2 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded text-[#F04438] hover:bg-red-50 transition'
+                                title='Xóa công đoạn'
+                              >
+                                <TrashIcon className='w-4 h-4 text-[#EE1E1E]' />
+                              </button>
+                            </th>
+                          );
+                        })}
+                      </tr>
 
-                          {headerStages.map((headerStage, stageIndex) => {
-                            const stage = resolveStageForHeader(
-                              product,
-                              headerStage,
-                              stageIndex,
-                              productStages
-                            );
-                            const isProduct = headerStage?.is_product === 1;
-                            const stageQty = getStageQuantity(stage);
-                            const staffAvatars = transformPoiStaffAndGroups(
-                              getStageStaffData(stage)
-                            );
-                            const stageTextColor = isProduct
-                              ? 'text-[#8A6500]'
-                              : 'text-[#48495b]';
-                            const stageMutedColor = isProduct
-                              ? 'text-[#8A6500]'
-                              : 'text-[#667085]';
-                            const stageCellBg = isProduct
-                              ? 'bg-[#FFF9D8]'
-                              : 'bg-white group-hover:bg-[#F8FBFF]';
+                      <tr>
+                        {headerStages.map((stage, index) => {
+                          const isProduct = stage?.is_product === 1;
 
-                            return (
-                              <React.Fragment
-                                key={`stage-body-${product?.id}-${headerStage?.id || stageIndex
+                          return (
+                            <React.Fragment key={`stage-sub-head-${stage?.id || index}`}>
+                              {!isProduct && (
+                                <th
+                                  className={`w-[160px] px-3 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] bg-white text-[#475467]`}
+                                >
+                                  BTP
+                                </th>
+                              )}
+
+                              <th
+                                className={`w-[80px] px-3 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] ${isProduct
+                                  ? 'bg-[#FFF9D8] text-[#8A6500]'
+                                  : 'bg-white text-[#475467]'
                                   }`}
                               >
-                                {!isProduct && (
-                                  <td
-                                    className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top ${stageCellBg}`}
-                                  >
-                                    {(() => {
-                                      const itemsInfo = getStageItemsInfo(stage);
-                                      if (!Array.isArray(itemsInfo) || itemsInfo.length === 0) {
-                                        return <span className='block w-full text-center text-[#141522] font-semibold text-sm'>-</span>;
-                                      }
+                                S.Lượng
+                              </th>
 
-                                      return (
-                                        <div className='flex flex-col items-start gap-2 text-left'>
-                                          {itemsInfo.map((it, idx) => {
-                                            const isLast = idx === itemsInfo.length - 1;
-                                            const hasCode = Boolean(it.code);
-                                            const hasVariation = Boolean(it.variation);
+                              <th
+                                className={`w-[250px] px-2 py-2 border-r border-b border-[#D7E6FA] text-center font-semibold text-[11px] ${isProduct
+                                  ? 'bg-[#FFF9D8] text-[#8A6500]'
+                                  : 'bg-white text-[#475467]'
+                                  }`}
+                              >
+                                Nhân viên
+                              </th>
+                            </React.Fragment>
+                          );
+                        })}
+                      </tr>
+                    </thead>
 
-                                            return (
-                                              <div key={`${it.name}-${idx}`} className='flex items-start gap-2 min-h-[64px] py-1'>
-                                                <div className='flex flex-col gap-0'>
-                                                  <p className={`text-xs leading-4 ${stageTextColor}`}>
-                                                    {it.name}
-                                                  </p>
-                                                  {hasCode ? (
-                                                    <p className={`font-normal text-[10px] leading-4 uppercase ${stageMutedColor}`}>
-                                                      {it.code}{!hasVariation && !isLast ? <span className='text-[#141522] font-semibold'>,</span> : null}
+                    <tbody>
+                      {allProducts.map((product, productIndex) => {
+                        const productStages = getProductStages(product);
+                        return (
+                          <tr
+                            key={`product-progress-${product?.id || productIndex}`}
+                            onClick={() => handleToggleSheetDetail(product)}
+                            className='group hover:bg-[#F8FBFF] cursor-pointer transition-colors'
+                          >
+                            <td className='sticky left-0 z-20 w-[120px] px-3 py-1 border-r border-b border-[#E4E7EC] bg-white group-hover:bg-[#F8FBFF] text-center align-top'>
+                              <p className='text-[#141522] font-semibold text-xs uppercase'>
+                                {product?.orderTitle || '-'}
+                              </p>
+                            </td>
+
+                            <td
+                              className='sticky left-[120px] z-20 w-[230px] px-3 py-1 border-r border-b border-[#E4E7EC] bg-white group-hover:bg-[#F8FBFF] align-top shadow-[4px_0_8px_rgba(15,79,158,0.06)] transition-colors'
+                            >
+                              <div className='flex flex-col gap-0'>
+                                <p className='text-[#141522] group-hover:text-[#0F4F9E] font-semibold text-xs'>
+                                  {product?.item_name || '-'}
+                                </p>
+
+                                {product?.product_variation ? (
+                                  <p className='text-[#667085] font-normal text-[10px] leading-4'>
+                                    {product.product_variation}
+                                  </p>
+                                ) : null}
+
+                                <p className='text-[#3276FA] font-normal text-[10px] leading-4'>
+                                  {product?.item_code || '-'}
+                                </p>
+
+                                {product?.reference_no_detail ? (
+                                  <p className='text-[#3276FA] font-normal text-[10px] leading-4'>
+                                    {product.reference_no_detail}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </td>
+
+                            {headerStages.map((headerStage, stageIndex) => {
+                              const stage = resolveStageForHeader(
+                                product,
+                                headerStage,
+                                stageIndex,
+                                productStages
+                              );
+                              const isProduct = headerStage?.is_product === 1;
+                              const stageQty = getStageQuantity(stage);
+                              const staffData = getStageStaffData(stage);
+                              const staffAvatars = transformPoiStaffAndGroups(staffData);
+                              const firstStaff = Array.isArray(staffData)
+                                ? staffData[0]
+                                : staffData?.items?.[0];
+                              const startDateText = firstStaff?.formatted_start_date;
+                              const endDateText = firstStaff?.formatted_end_date;
+                              const stageTextColor = isProduct
+                                ? 'text-[#8A6500]'
+                                : 'text-[#48495b]';
+                              const stageMutedColor = isProduct
+                                ? 'text-[#8A6500]'
+                                : 'text-[#667085]';
+                              const stageCellBg = isProduct
+                                ? 'bg-[#FFF9D8]'
+                                : 'bg-white group-hover:bg-[#F8FBFF]';
+
+                              return (
+                                <React.Fragment
+                                  key={`stage-body-${product?.id}-${headerStage?.id || stageIndex
+                                    }`}
+                                >
+                                  {!isProduct && (
+                                    <td
+                                      className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-left align-top ${stageCellBg}`}
+                                    >
+                                      {(() => {
+                                        const itemsInfo = getStageItemsInfo(stage);
+                                        if (!Array.isArray(itemsInfo) || itemsInfo.length === 0) {
+                                          return <span className='block w-full text-center text-[#141522] font-semibold text-sm'>-</span>;
+                                        }
+
+                                        return (
+                                          <div className='flex flex-col items-start gap-2 text-left'>
+                                            {itemsInfo.map((it, idx) => {
+                                              const isLast = idx === itemsInfo.length - 1;
+                                              const hasCode = Boolean(it.code);
+                                              const hasVariation = Boolean(it.variation);
+
+                                              return (
+                                                <div key={`${it.name}-${idx}`} className='flex items-start gap-2 min-h-[64px] py-1'>
+                                                  <div className='flex flex-col gap-0'>
+                                                    <p className={`text-xs leading-4 ${stageTextColor}`}>
+                                                      {it.name}
                                                     </p>
-                                                  ) : null}
-                                                  {hasVariation ? (
-                                                    <p className={`font-normal text-[10px] leading-4 ${stageMutedColor}`}>
-                                                      {it.variation}{!isLast ? <span className='text-[#141522] font-semibold'>,</span> : null}
-                                                    </p>
-                                                  ) : null}
-                                                  {!hasCode && !hasVariation && !isLast ? (
-                                                    <p className='text-[#141522] font-semibold text-xs leading-4'>,</p>
-                                                  ) : null}
+                                                    {hasCode ? (
+                                                      <p className={`font-normal text-[10px] leading-4 uppercase ${stageMutedColor}`}>
+                                                        {it.code}{!hasVariation && !isLast ? <span className='text-[#141522] font-semibold'>,</span> : null}
+                                                      </p>
+                                                    ) : null}
+                                                    {hasVariation ? (
+                                                      <p className={`font-normal text-[10px] leading-4 ${stageMutedColor}`}>
+                                                        {it.variation}{!isLast ? <span className='text-[#141522] font-semibold'>,</span> : null}
+                                                      </p>
+                                                    ) : null}
+                                                    {!hasCode && !hasVariation && !isLast ? (
+                                                      <p className='text-[#141522] font-semibold text-xs leading-4'>,</p>
+                                                    ) : null}
+                                                  </div>
                                                 </div>
-                                              </div>
-                                            );
-                                          })}
-                                        </div>
-                                      );
-                                    })()}
-                                  </td>
-                                )}
-
-                                <td
-                                  className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${stageCellBg}`}
-                                >
-                                  {stageQty > 0
-                                    ? <span className={`font-semibold text-sm ${stageTextColor}`}>{formatNumber(stageQty)}</span>
-                                    : <span className={`font-semibold text-sm ${stageTextColor}`}>-</span>}
-                                </td>
-
-                                <td
-                                  className={`px-3 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${stageCellBg}`}
-                                >
-                                  {staffAvatars?.length > 0 ? (
-                                    <div className='flex justify-center'>
-                                      <AvatarStack
-                                        people={staffAvatars}
-                                        size={28}
-                                        className='!p-1'
-                                      />
-                                    </div>
-                                  ) : (
-                                    <span className='text-[#141522] font-semibold text-sm'>
-                                      -
-                                    </span>
+                                              );
+                                            })}
+                                          </div>
+                                        );
+                                      })()}
+                                    </td>
                                   )}
-                                </td>
-                              </React.Fragment>
-                            );
-                          })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+
+                                  <td
+                                    className={`px-2 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${stageCellBg}`}
+                                  >
+                                    {stageQty > 0
+                                      ? <span className={`font-semibold text-sm ${stageTextColor}`}>{formatNumber(stageQty)}</span>
+                                      : <span className={`font-semibold text-sm ${stageTextColor}`}>-</span>}
+                                  </td>
+
+                                  <td
+                                    className={`px-2 py-4 border-r border-b border-[#E4E7EC] text-center align-top ${stageCellBg}`}
+                                  >
+                                    {staffAvatars?.length > 0 ? (
+                                      <div className='flex flex-col items-center justify-center gap-1'>
+                                        <AvatarStack
+                                          people={staffAvatars}
+                                          size={28}
+                                          className='!p-1'
+                                        />
+                                        {(startDateText || endDateText) && (
+                                          <div className='flex items-center justify-center gap-1 text-[10px] text-[#667085] whitespace-nowrap'>
+                                            <CalendarIcon className='size-3 shrink-0' />
+                                            <span>
+                                              {startDateText || '-'} - {endDateText || '-'}
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <span className='text-[#141522] font-semibold text-sm'>
+                                        -
+                                      </span>
+                                    )}
+                                  </td>
+                                </React.Fragment>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </Customscrollbar>
             </div>
           </div>
@@ -936,6 +899,20 @@ const DetailProductionOrderList = memo(
           branchId={branchId}
           onSuccess={refetchProductionOrderDetail}
         />
+        {/* <PopupAssignStageStaffBackup
+          open={isOpenAssignStaff}
+          onClose={() => setIsOpenAssignStaff(false)}
+          poId={productionOrder?.id}
+          poCode={
+            productionOrder?.reference_no ||
+            productionOrder?.code ||
+            productionOrder?.title ||
+            ''
+          }
+          productCount={allProducts.length}
+          branchId={branchId}
+          onSuccess={refetchProductionOrderDetail}
+        /> */}
       </div>
     );
   }
