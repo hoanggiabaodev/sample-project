@@ -14,7 +14,11 @@ import Pagination from '@/components/UI/pagination';
 import { useBranchList } from '@/hooks/common/useBranch';
 import { useLimitAndTotalItems } from '@/hooks/useLimitAndTotalItems';
 import usePagination from '@/hooks/usePagination';
+import useActionRole from '@/hooks/useRole';
 import useStatusExprired from '@/hooks/useStatusExprired';
+import useToast from '@/hooks/useToast';
+import { WARNING_STATUS_ROLE } from '@/constants/warningStatus/warningStatus';
+import formatNumber from '@/utils/helpers/formatnumber';
 import { ArrowDown2 as IconDown, Minus as IconMinus } from 'iconsax-react';
 import { debounce } from 'lodash';
 import Head from 'next/head';
@@ -22,6 +26,7 @@ import { useRouter } from 'next/router';
 import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import PopupCategory from './components/popupCategory';
+import PopupImportCostAccount from './components/PopupImportCostAccount';
 import { useCategoryList } from './hooks/useCategory';
 import { ListBtn_Setting } from './information';
 
@@ -31,6 +36,20 @@ const CostAccount = props => {
   const router = useRouter();
 
   const statusExprired = useStatusExprired();
+
+  const isShow = useToast();
+
+  const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
+  const hasLoadedAuth = Boolean(auth && Object.keys(auth).length > 0);
+  const checkView = Boolean(
+    role || (auth && Object.values(auth).some(item => item?.module === 'costs' && Number(item?.is_view) === 1))
+  );
+
+  useEffect(() => {
+    if (hasLoadedAuth && !checkView) {
+      router.replace('/error/403');
+    }
+  }, [hasLoadedAuth, checkView, router]);
 
   const { paginate } = usePagination();
 
@@ -81,6 +100,7 @@ const CostAccount = props => {
               <div className='flex items-center justify-between  mt-1 mr-2'>
                 <h2 className=' 2xl:text-lg text-base text-[#52575E] capitalize'>Hệ thống tài khoản</h2>
                 <div className='flex justify-end items-center gap-2'>
+                  <PopupImportCostAccount dataLang={dataLang} onSuccess={refetch} />
                   <PopupCategory
                     onRefresh={refetch.bind(this)}
                     dataLang={dataLang}
@@ -97,7 +117,7 @@ const CostAccount = props => {
                 </div>
                 <Customscrollbar className='flex-1 min-h-0 pb-10'>
                   <div className={`w-full`}>
-                    <HeaderTable gridCols={13}>
+                    <HeaderTable gridCols={14}>
                       <ColumnTable colSpan={1} textAlign={'center'}>
                         {'#'}
                       </ColumnTable>
@@ -107,11 +127,14 @@ const CostAccount = props => {
                       <ColumnTable colSpan={3} textAlign={'left'}>
                         {'Tên tài khoản'}
                       </ColumnTable>
-                      <ColumnTable colSpan={2} textAlign={'center'}>
+                      <ColumnTable colSpan={1} textAlign={'center'}>
                         {dataLang?.expense_grant || 'expense_grant'}
                       </ColumnTable>
                       <ColumnTable colSpan={2} textAlign={'center'}>
                         {'Tài khoản chi phí'}
+                      </ColumnTable>
+                      <ColumnTable colSpan={2} textAlign={'right'}>
+                        {dataLang?.branch_popup_payment_balance || 'Số dư đầu kỳ'}
                       </ColumnTable>
                       {/* <ColumnTable colSpan={2} textAlign={'left'}>
                         {dataLang?.expense_branch || 'expense_branch'}
@@ -134,6 +157,7 @@ const CostAccount = props => {
                               onRefresh={refetch.bind(this)}
                               onRefreshOpt={refetchBranch.bind(this)}
                               dataLang={dataLang}
+                              dataSetting={dataSetting}
                               key={e.id}
                               data={e}
                             />
@@ -169,7 +193,7 @@ const Items = React.memo(props => {
 
   return (
     <div key={props.data?.id}>
-      <RowTable gridCols={13}>
+      <RowTable gridCols={14}>
         <RowItemTable colSpan={1} className='flex justify-center'>
           <button
             disabled={props.data?.children?.length > 0 ? false : true}
@@ -183,7 +207,7 @@ const Items = React.memo(props => {
         </RowItemTable>
         <RowItemTable colSpan={2}>{props.data?.code}</RowItemTable>
         <RowItemTable colSpan={3}>{props.data?.name}</RowItemTable>
-        <RowItemTable colSpan={2} textAlign={'center'}>
+        <RowItemTable colSpan={1} textAlign={'center'}>
           {props.data?.level}
         </RowItemTable>
         <RowItemTable colSpan={2} className='flex justify-center items-center'>
@@ -193,6 +217,11 @@ const Items = React.memo(props => {
             defaultChecked={Boolean(Number(props.data?.is_cost ?? props.data?.is_cost_account))}
             onRefresh={props.onRefresh}
           />
+        </RowItemTable>
+        <RowItemTable colSpan={2} textAlign={'right'}>
+          {Number(props.data?.opening_balance ?? props.data?.beginning_balance ?? 0) !== 0
+            ? formatNumber(Number(props.data?.opening_balance ?? props.data?.beginning_balance ?? 0), props.dataSetting)
+            : ''}
         </RowItemTable>
         {/* <RowItemTable colSpan={2} className='flex flex-wrap gap-1 items-center content-center'>
           {props.data?.branch?.map(e => (
@@ -216,6 +245,7 @@ const Items = React.memo(props => {
               onRefresh={props.onRefresh}
               onRefreshOpt={props.onRefreshOpt}
               dataLang={props.dataLang}
+              dataSetting={props.dataSetting}
               key={e.id}
               data={e}
               grandchild='0'
@@ -224,11 +254,12 @@ const Items = React.memo(props => {
                   onRefresh={props.onRefresh}
                   onRefreshOpt={props.onRefreshOpt}
                   dataLang={props.dataLang}
+                  dataSetting={props.dataSetting}
                   key={e.id}
                   data={e}
                   grandchild='1'
                   children={e?.children?.map(e => (
-                    <ItemsChild onRefresh={props.onRefresh} onRefreshOpt={props.onRefreshOpt} dataLang={props.dataLang} key={e.id} data={e} grandchild='2' />
+                    <ItemsChild onRefresh={props.onRefresh} onRefreshOpt={props.onRefreshOpt} dataLang={props.dataLang} dataSetting={props.dataSetting} key={e.id} data={e} grandchild='2' />
                   ))}
                 />
               ))}
@@ -246,7 +277,7 @@ const ItemsChild = React.memo(props => {
 
   return (
     <React.Fragment key={props.data?.id}>
-      <RowTable gridCols={13}>
+      <RowTable gridCols={14}>
         {uiLevel === 3 && (
           <RowItemTable colSpan={1} className='h-full flex justify-center items-center pl-24'>
             <IconDown className='rotate-45' />
@@ -273,7 +304,7 @@ const ItemsChild = React.memo(props => {
           {props.data?.name}
         </RowItemTable>
         <RowItemTable
-          colSpan={2}
+          colSpan={1}
           className='truncate'
           textAlign='center'
         >
@@ -288,6 +319,11 @@ const ItemsChild = React.memo(props => {
             defaultChecked={Boolean(Number(props.data?.is_cost ?? props.data?.is_cost_account))}
             onRefresh={props.onRefresh}
           />
+        </RowItemTable>
+        <RowItemTable colSpan={2} textAlign={'right'}>
+          {Number(props.data?.opening_balance ?? props.data?.beginning_balance ?? 0) !== 0
+            ? formatNumber(Number(props.data?.opening_balance ?? props.data?.beginning_balance ?? 0), props.dataSetting)
+            : ''}
         </RowItemTable>
         {/* <RowItemTable colSpan={2} className='flex flex-wrap gap-1 items-center content-center'>
           {props.data?.branch?.map(e => (
@@ -310,6 +346,9 @@ const ItemsChild = React.memo(props => {
 });
 
 const CostAccountToggle = ({ id, itemId, defaultChecked = false, onRefresh }) => {
+  const isShow = useToast();
+  const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
+  const { checkEdit } = useActionRole(auth, 'costs');
   const [checked, setChecked] = useState(defaultChecked);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -318,6 +357,10 @@ const CostAccountToggle = ({ id, itemId, defaultChecked = false, onRefresh }) =>
   }, [defaultChecked]);
 
   const handleToggle = async () => {
+    if (!role && !checkEdit) {
+      isShow('error', WARNING_STATUS_ROLE);
+      return;
+    }
     if (!itemId || isLoading) return;
     const nextValue = !checked;
     setChecked(nextValue);

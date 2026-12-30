@@ -1,6 +1,6 @@
 import apiCategory from "@/Api/apiSettings/apiCategory"
 import { optionsQuery } from "@/configs/optionsQuery"
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 
 export const useCategoryList = (url, params) => {
     return useQuery({
@@ -29,4 +29,12 @@ export const useCostCombobox = (open, id) => {
         ...optionsQuery
     })
 
+}
+
+export const useImportCosts = () => {
+    return useMutation({
+        mutationFn: async (formData) => {
+            return await apiCategory.apiImportCosts(formData)
+        },
+    })
 }

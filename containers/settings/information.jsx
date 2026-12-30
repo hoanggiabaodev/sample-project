@@ -3,6 +3,7 @@ import apiInformation from '@/Api/apiSettings/apiInformation';
 import { EmptyExprired } from '@/components/UI/common/EmptyExprired';
 import { Container } from '@/components/UI/common/layout';
 import Loading from '@/components/UI/loading/loading';
+import { WARNING_STATUS_ROLE, WARNING_STATUS_ROLE_ADMIN } from '@/constants/warningStatus/warningStatus';
 import useStatusExprired from '@/hooks/useStatusExprired';
 import useToast from '@/hooks/useToast';
 import { Camera as IconCamera } from 'iconsax-react';
@@ -382,40 +383,73 @@ const Information = props => {
 };
 
 const ListBtn_Setting = React.memo(props => {
+  const router = useRouter();
+  const isShow = useToast();
+  const authState = useSelector(state => state.auth);
+  const { is_admin: role, permissions_current: auth } = authState || {};
+  const hasLoadedAuth = Boolean(
+    authState && (role !== undefined || (auth && Object.keys(auth).length > 0))
+  );
+  const checkViewCosts = Boolean(
+    role || (auth && Object.values(auth).some(item => item?.module === 'costs' && Number(item?.is_view) === 1))
+  );
+
+  useEffect(() => {
+    if (hasLoadedAuth && router.pathname !== '/settings/cost-account' && !role) {
+      router.replace('/error/403');
+    }
+  }, [hasLoadedAuth, role, router]);
+
+  const handleAdminOnlyClick = e => {
+    if (!role) {
+      e.preventDefault();
+      isShow('error', WARNING_STATUS_ROLE_ADMIN);
+    }
+  };
+
   return (
     <React.Fragment>
       <p className='font-[400] text-[15px] text-[#0F4F9E] uppercase'>{props.dataLang?.branch_settings_list ? props.dataLang?.branch_settings_list : 'branch_settings_list'}</p>
       <div>
-        <Btn_Setting url='/settings' isActive='/settings/information'>
+        <Btn_Setting url='/settings' isActive='/settings/information' onClick={handleAdminOnlyClick}>
           {props.dataLang?.list_btn_seting_information}
         </Btn_Setting>
         {/* <Btn_Setting url='/settings/service-information' isActive='/settings/service-information'>
           {props.dataLang?.list_btn_seting_services}
         </Btn_Setting> */}
-        <Btn_Setting url='/settings/branch' isActive='/settings/branch'>
+        <Btn_Setting url='/settings/branch' isActive='/settings/branch' onClick={handleAdminOnlyClick}>
           {props.dataLang?.list_btn_seting_setup}
         </Btn_Setting>
-        <Btn_Setting url={`/settings/finance?tab=taxes`} isActive='/settings/finance'>
+        <Btn_Setting url={`/settings/finance?tab=taxes`} isActive='/settings/finance' onClick={handleAdminOnlyClick}>
           {props.dataLang?.list_btn_seting_finance}
         </Btn_Setting>
         {/* <Btn_Setting>{props.dataLang?.list_btn_seting_qt}</Btn_Setting>
                 <Btn_Setting>{props.dataLang?.list_btn_seting_order}</Btn_Setting> */}
-        <Btn_Setting url={`/settings/category?tab=units`} isActive='/settings/category'>
+        <Btn_Setting url={`/settings/category?tab=units`} isActive='/settings/category' onClick={handleAdminOnlyClick}>
           {props.dataLang?.list_btn_seting_category}
         </Btn_Setting>
-        <Btn_Setting url='/settings/variant' isActive='/settings/variant'>
+        <Btn_Setting url='/settings/variant' isActive='/settings/variant' onClick={handleAdminOnlyClick}>
           {props.dataLang?.list_btn_seting_variant}
         </Btn_Setting>
-        <Btn_Setting url='/settings/prefixes' isActive='/settings/prefixes'>
+        <Btn_Setting url='/settings/prefixes' isActive='/settings/prefixes' onClick={handleAdminOnlyClick}>
           Thiết lập tiếp đầu ngữ
         </Btn_Setting>
-        <Btn_Setting url='/settings/print-template' isActive='/settings/print-template'>
+        <Btn_Setting url='/settings/print-template' isActive='/settings/print-template' onClick={handleAdminOnlyClick}>
           Thiết lập mẫu in
         </Btn_Setting>
-        <Btn_Setting url='/settings/general' isActive='/settings/general'>
+        <Btn_Setting url='/settings/general' isActive='/settings/general' onClick={handleAdminOnlyClick}>
           Thiết lập chung
         </Btn_Setting>
-        <Btn_Setting url='/settings/cost-account' isActive='/settings/cost-account'>
+        <Btn_Setting
+          url='/settings/cost-account'
+          isActive='/settings/cost-account'
+          onClick={e => {
+            if (!checkViewCosts) {
+              e.preventDefault();
+              isShow('error', WARNING_STATUS_ROLE);
+            }
+          }}
+        >
           Hệ thống tài khoản
         </Btn_Setting>
       </div>
@@ -426,8 +460,9 @@ const ListBtn_Setting = React.memo(props => {
 const Btn_Setting = React.memo(props => {
   const router = useRouter();
   return (
-    <Link href={props.url ? props.url : '#'} alt={props.children}>
+    <Link href={props.url ? props.url : '#'} alt={props.children} onClick={props.onClick}>
       <button
+        type='button'
         className={`${router.asPath.includes(props.isActive) ? 'text-white bg-[#11315B]' : 'text-[#11315B] hover:bg-[#11315B]/5'
           } flex items-center space-x-2 rounded w-full text-left font-[400] py-2 px-3 my-1`}
       >

@@ -1,5 +1,6 @@
 import apiCategory from '@/Api/apiSettings/apiCategory';
 import PriceInput from '@/components/common/input/PriceInput';
+import InPutMoneyFormat from '@/components/UI/inputNumericFormat/inputMoneyFormat';
 import { EditIcon } from '@/components/icons';
 import InfoTooltip from '@/components/UI/common/InfoTooltip';
 import MultiValue from '@/components/UI/mutiValue/multiValue';
@@ -7,10 +8,13 @@ import PopupCustom from '@/components/UI/popup';
 import SelectOptionLever from '@/components/UI/selectOptionLever/selectOptionLever';
 import { useBranchList } from '@/hooks/common/useBranch';
 import { useCheckModuleInstall } from '@/hooks/useCheckModuleInstall';
+import useActionRole from '@/hooks/useRole';
 import useToast from '@/hooks/useToast';
+import { WARNING_STATUS_ROLE } from '@/constants/warningStatus/warningStatus';
 import { useLookupWarehouses } from '@/managers/api/productions-order/useRecallMaterials';
 import { useRouter } from 'next/router';
 import React, { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import Select from 'react-select';
 import { useCostCombobox } from '../hooks/useCategory';
 
@@ -21,6 +25,9 @@ const PopupCategory = props => {
 
   const tabPage = router.query?.tab || (router.pathname === '/settings/cost-account' ? 'costs' : undefined);
 
+  const { is_admin: role, permissions_current: auth } = useSelector(state => state.auth);
+  const { checkAdd, checkEdit } = useActionRole(auth, 'costs');
+
   const scrollAreaRef = useRef(null);
   const handleMenuOpen = () => {
     const menuPortalTarget = scrollAreaRef.current;
@@ -29,7 +36,16 @@ const PopupCategory = props => {
 
   const [open, sOpen] = useState(false);
 
-  const _ToggleModal = e => sOpen(e);
+  const _ToggleModal = e => {
+    if (e && tabPage === 'costs') {
+      const hasPermission = props.data?.id ? role || checkEdit : role || checkAdd;
+      if (!hasPermission) {
+        isShow('error', WARNING_STATUS_ROLE);
+        return;
+      }
+    }
+    sOpen(e);
+  };
 
   const [onSending, sOnSending] = useState(false);
 
@@ -54,6 +70,8 @@ const PopupCategory = props => {
   const [costs_branch, sCosts_Branch] = useState([]);
 
   const [costs_note, sCosts_Note] = useState('');
+
+  const [costs_opening_balance, sCosts_OpeningBalance] = useState(null);
 
   const [errInput, sErrInput] = useState(false);
 
@@ -86,6 +104,7 @@ const PopupCategory = props => {
     open && sCosts_Branch(props.data?.branch?.length > 0 ? props.data?.branch?.map(e => ({ label: e.name, value: e.id })) : dataBranch?.length > 0 ? [dataBranch[0]] : []);
     open && sIdCategory(props.data?.parent_id ? props.data?.parent_id : null);
     open && sCosts_Note(props.data?.note ? props.data?.note : '');
+    open && sCosts_OpeningBalance(props.data?.opening_balance != null && props.data?.opening_balance !== '' && Number(props.data.opening_balance) !== 0 ? Number(props.data.opening_balance) : null);
     sErrcode(false);
     sErrName(false);
     sErrBranch(false);
@@ -124,6 +143,7 @@ const PopupCategory = props => {
       data.append('name', costs_name);
       data.append('parent_id', idCategory);
       data.append('note', costs_note || '');
+      data.append('opening_balance', costs_opening_balance || 0);
       costs_branch?.map((e, index) => {
         data.append(`branch_id[${index}]`, e?.value);
       });
@@ -153,6 +173,7 @@ const PopupCategory = props => {
         sCosts_Name('');
         sIdCategory(null);
         sCosts_Note('');
+        sCosts_OpeningBalance(null);
         sErrInputcode(false);
         sErrInputName(false);
         sCosts_Branch([]);
@@ -641,6 +662,18 @@ const PopupCategory = props => {
                           primary: '#0F4F9E',
                         },
                       })}
+                    />
+                  </div>
+                  <div className='space-y-1 mt-2'>
+                    <label className='text-[#344054] font-normal text-base'>
+                      {props.dataLang?.branch_popup_payment_balance || 'Số dư đầu kỳ'}
+                    </label>
+                    <InPutMoneyFormat
+                      value={costs_opening_balance}
+                      allowNegative={false}
+                      onValueChange={values => sCosts_OpeningBalance(values?.floatValue ?? null)}
+                      placeholder='Nhập số dư đầu kỳ'
+                      className='focus:border-[#92BFF7] border-[#d0d5dd] placeholder:text-slate-300 w-full bg-[#ffffff] rounded text-[#52575E] font-normal p-1.5 border outline-none'
                     />
                   </div>
                   <div className='space-y-1'>
