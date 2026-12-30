@@ -1164,7 +1164,12 @@ const ProductionInput = props => {
                                                 <div key={`staff-${i}`} className='flex items-start gap-3 min-h-[64px] py-1'>
                                                   <div className='flex flex-col items-start gap-1'>
                                                     {people?.length > 0 ? (
-                                                      <AvatarStack people={people} size={24} className='!p-1' />
+                                                      <AvatarStack
+                                                        people={people}
+                                                        size={24}
+                                                        className='!p-1'
+                                                        showSingleName={false}
+                                                      />
                                                     ) : (
                                                       <span className='text-[#141522] font-semibold text-sm'>-</span>
                                                     )}
