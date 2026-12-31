@@ -1,25 +1,13 @@
-import { CalendarIcon } from '@/components/icons';
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
+import DateToDateReport from '@/components/UI/filterComponents/dateTodateReport';
 import Loading from '@/components/UI/loading/loading';
-import { CustomFilterDropdown } from '../../business-results/components/CustomFilterDropdown.jsx';
 import { NumberCell } from '../../business-results/components/NumberCell.jsx';
-import {
-  DEFAULT_NUMBER_SETTINGS,
-  MONTH_OPTIONS,
-  QUARTER_OPTIONS,
-  YEAR_OPTIONS,
-} from '../constants.js';
+import { DEFAULT_NUMBER_SETTINGS } from '../constants.js';
 
 export const TrialBalanceTable = ({
   dataSeting = DEFAULT_NUMBER_SETTINGS,
-  selectedYear,
-  setSelectedYear,
-  periodType,
-  setPeriodType,
-  selectedQuarter,
-  setSelectedQuarter,
-  selectedMonth,
-  setSelectedMonth,
+  dateRange,
+  onDateChange,
   tableData = [],
   totals = {},
   isFetching = false,
@@ -28,106 +16,18 @@ export const TrialBalanceTable = ({
   return (
     <div className='w-full h-full min-h-0 min-w-0 bg-white flex flex-col items-center'>
       <div className='w-full max-w-[1280px] h-full min-h-0 min-w-0 mx-auto flex flex-col'>
-        {/* BỘ LỌC KỲ BÁO CÁO */}
-        <div className='w-full bg-[#F4F7FC] rounded-lg px-6 py-2.5 mb-3 flex items-center gap-5 flex-shrink-0 flex-wrap'>
+        {/* BỘ LỌC TỪ NGÀY ĐẾN NGÀY */}
+        <div className='w-full bg-[#F4F7FC] rounded-lg px-6 py-2.5 mb-3 flex items-center gap-4 flex-shrink-0 flex-wrap'>
           <span className='text-[13px] 2xl:text-[14px] font-bold text-[#171717] whitespace-nowrap'>
-            Kỳ báo cáo
+            Thời gian
           </span>
 
-          <label className='flex items-center gap-2 cursor-pointer select-none'>
-            <div
-              className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
-                periodType === 'month' ? 'border-blue-fmrp' : 'border-[#D0D5DD] bg-white'
-              }`}
-            >
-              {periodType === 'month' && <div className='w-2 h-2 rounded-full bg-blue-fmrp' />}
-            </div>
-            <span className='text-[13px] 2xl:text-[14px] font-medium text-[#171717] whitespace-nowrap'>
-              Theo tháng
-            </span>
-            <input
-              type='radio'
-              name='trialBalancePeriodType'
-              value='month'
-              checked={periodType === 'month'}
-              onChange={() => setPeriodType('month')}
-              className='hidden'
-            />
-          </label>
-
-          <label className='flex items-center gap-2 cursor-pointer select-none'>
-            <div
-              className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
-                periodType === 'quarter' ? 'border-blue-fmrp' : 'border-[#D0D5DD] bg-white'
-              }`}
-            >
-              {periodType === 'quarter' && <div className='w-2 h-2 rounded-full bg-blue-fmrp' />}
-            </div>
-            <span className='text-[13px] 2xl:text-[14px] font-medium text-[#171717] whitespace-nowrap'>
-              Theo quý
-            </span>
-            <input
-              type='radio'
-              name='trialBalancePeriodType'
-              value='quarter'
-              checked={periodType === 'quarter'}
-              onChange={() => setPeriodType('quarter')}
-              className='hidden'
-            />
-          </label>
-
-          <label className='flex items-center gap-2 cursor-pointer select-none'>
-            <div
-              className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
-                periodType === 'year' ? 'border-blue-fmrp' : 'border-[#D0D5DD] bg-white'
-              }`}
-            >
-              {periodType === 'year' && <div className='w-2 h-2 rounded-full bg-blue-fmrp' />}
-            </div>
-            <span className='text-[13px] 2xl:text-[14px] font-medium text-[#171717] whitespace-nowrap'>
-              Theo năm
-            </span>
-            <input
-              type='radio'
-              name='trialBalancePeriodType'
-              value='year'
-              checked={periodType === 'year'}
-              onChange={() => setPeriodType('year')}
-              className='hidden'
-            />
-          </label>
-
-          <div className='h-4 w-[1px] bg-[#D9DFE7]' />
-
-          <span className='text-[13px] 2xl:text-[14px] font-medium text-[#171717] whitespace-nowrap'>
-            Năm
-          </span>
-
-          <CustomFilterDropdown
-            options={YEAR_OPTIONS}
-            value={selectedYear}
-            onChange={setSelectedYear}
-            icon={<CalendarIcon className='size-3.5 text-[#667085]' />}
-            className='w-[105px]'
+          <DateToDateReport
+            placeholder='Từ ngày - Đến ngày'
+            value={dateRange}
+            onChange={onDateChange}
+            className='w-[260px] bg-white'
           />
-
-          {periodType !== 'year' && (
-            <>
-              <div className='h-4 w-[1px] bg-[#D9DFE7]' />
-
-              <span className='text-[13px] 2xl:text-[14px] font-medium text-[#171717] whitespace-nowrap'>
-                {periodType === 'month' ? 'Tháng' : 'Quý'}
-              </span>
-
-              <CustomFilterDropdown
-                options={periodType === 'month' ? MONTH_OPTIONS : QUARTER_OPTIONS}
-                value={periodType === 'month' ? selectedMonth : selectedQuarter}
-                onChange={periodType === 'month' ? setSelectedMonth : setSelectedQuarter}
-                icon={<CalendarIcon className='size-3.5 text-[#667085]' />}
-                className={periodType === 'month' ? 'w-[130px]' : 'w-[115px]'}
-              />
-            </>
-          )}
         </div>
 
         {/* BẢNG DỮ LIỆU */}
@@ -188,7 +88,17 @@ export const TrialBalanceTable = ({
                 </thead>
 
                 <tbody>
-                  {tableData.map(item => (
+                  {tableData.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={10}
+                        className='px-4 py-8 text-center text-[#667085] border-b border-[#D9DFE7]'
+                      >
+                        Không có dữ liệu
+                      </td>
+                    </tr>
+                  ) : (
+                    tableData.map(item => (
                     <tr
                       key={item.code}
                       className={`bg-white hover:bg-[#F8FAFC] transition-colors ${
@@ -247,7 +157,7 @@ export const TrialBalanceTable = ({
                       </td>
                       <td className='px-2 py-1.5 align-top text-right border-r border-b border-[#D9DFE7]'>
                         <NumberCell
-                          value={item.ytd_debit}
+                          value={item.accumulated_debit}
                           bold={item.is_bold}
                           italic={item.is_italic}
                           dataSeting={dataSeting}
@@ -255,7 +165,7 @@ export const TrialBalanceTable = ({
                       </td>
                       <td className='px-2 py-1.5 align-top text-right border-r border-b border-[#D9DFE7]'>
                         <NumberCell
-                          value={item.ytd_credit}
+                          value={item.accumulated_credit}
                           bold={item.is_bold}
                           italic={item.is_italic}
                           dataSeting={dataSeting}
@@ -278,7 +188,8 @@ export const TrialBalanceTable = ({
                         />
                       </td>
                     </tr>
-                  ))}
+                    ))
+                  )}
                 </tbody>
 
                 <tfoot className='sticky bottom-0 z-20 bg-[#EBF3FF]'>
@@ -302,10 +213,10 @@ export const TrialBalanceTable = ({
                       <NumberCell value={totals.period_credit} bold dataSeting={dataSeting} />
                     </td>
                     <td className='px-2 py-2 text-right border-t border-r border-[#D9DFE7]'>
-                      <NumberCell value={totals.ytd_debit} bold dataSeting={dataSeting} />
+                      <NumberCell value={totals.accumulated_debit} bold dataSeting={dataSeting} />
                     </td>
                     <td className='px-2 py-2 text-right border-t border-r border-[#D9DFE7]'>
-                      <NumberCell value={totals.ytd_credit} bold dataSeting={dataSeting} />
+                      <NumberCell value={totals.accumulated_credit} bold dataSeting={dataSeting} />
                     </td>
                     <td className='px-2 py-2 text-right border-t border-r border-[#D9DFE7]'>
                       <NumberCell value={totals.closing_debit} bold dataSeting={dataSeting} />

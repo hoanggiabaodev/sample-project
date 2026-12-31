@@ -1,79 +1,106 @@
+import apiReport from '@/Api/apiReport-Statistical/apiReport';
 import Breadcrumb from '@/components/UI/breadcrumb/BreadcrumbCustom';
 import { EmptyExprired } from '@/components/UI/common/EmptyExprired';
 import { LayOutTableDynamic } from '@/components/UI/common/layout';
-import { useCategoryList } from '@/containers/settings/hooks/useCategory';
+import { optionsQuery } from '@/configs/optionsQuery';
 import useStatusExprired from '@/hooks/useStatusExprired';
+import { useQuery } from '@tanstack/react-query';
+import dayjs from 'dayjs';
 import Head from 'next/head';
-import React, { useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { TrialBalanceTable } from './components/TrialBalanceTable.jsx';
 import {
   BREADCRUMB_ITEMS,
-  CURRENT_MONTH,
-  CURRENT_QUARTER,
-  CURRENT_YEAR,
   DEFAULT_NUMBER_SETTINGS,
   REPORT_TITLE,
 } from './constants.js';
 
-// Làm phẳng cây tài khoản từ /api_web/Api_cost/cost/ thành các dòng cho bảng
-const flattenAccounts = (nodes = [], depth = 0) => {
-  const rows = [];
-  const sorted = [...nodes].sort((a, b) =>
-    String(a?.code || '').localeCompare(String(b?.code || ''), 'vi', { numeric: true })
-  );
-
-  sorted.forEach(node => {
-    const prefix = depth === 1 ? '- ' : depth >= 2 ? '+ ' : '';
-    rows.push({
-      id: node?.id ?? node?.code,
-      code: node?.code || '',
-      name: `${prefix}${node?.name || ''}`,
-      level: depth,
-      is_bold: depth === 0,
-      is_italic: depth >= 2,
-      opening_debit: Number(node?.opening_debit) || 0,
-      opening_credit: Number(node?.opening_credit) || 0,
-      period_debit: Number(node?.period_debit) || 0,
-      period_credit: Number(node?.period_credit) || 0,
-      ytd_debit: Number(node?.ytd_debit) || 0,
-      ytd_credit: Number(node?.ytd_credit) || 0,
-      closing_debit: Number(node?.closing_debit) || 0,
-      closing_credit: Number(node?.closing_credit) || 0,
-    });
-
-    if (Array.isArray(node?.children) && node.children.length > 0) {
-      rows.push(...flattenAccounts(node.children, depth + 1));
-    }
-  });
-
-  return rows;
-};
+const getDefaultDateRange = () => ({
+  startDate: dayjs().subtract(1, 'month').format('YYYY-MM-DD'),
+  endDate: dayjs().format('YYYY-MM-DD'),
+});
 
 // TRANG BẢNG CÂN ĐỐI TÀI KHOẢN
 const TrialBalance = () => {
+  const router = useRouter();
   const statusExprired = useStatusExprired();
-  const [selectedYear, setSelectedYear] = useState(CURRENT_YEAR);
-  const [periodType, setPeriodType] = useState('month'); // 'month' | 'quarter' | 'year'
-  const [selectedQuarter, setSelectedQuarter] = useState(CURRENT_QUARTER);
-  const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH);
+  const [dateRange, setDateRange] = useState(getDefaultDateRange);
 
-  // Lấy danh sách tài khoản từ API Hệ thống tài khoản
-  const { data: accountResponse, isFetching, isLoading } = useCategoryList(
-    '/api_web/Api_cost/cost/?csrf_protection=true',
-    { search: '', limit: 1000, page: 1 }
+  const authState = useSelector(state => state.auth);
+  const { is_admin: role, permissions_current: auth } = authState || {};
+  const hasLoadedAuth = Boolean(
+    authState && (role !== undefined || (auth && Object.keys(auth).length > 0))
+  );
+  const checkView = Boolean(
+    role ||
+      (auth &&
+        Object.values(auth).some(
+          item => item?.module === 'report_trial_balance' && Number(item?.is_view) === 1
+        ))
   );
 
-  const tableData = useMemo(() => {
-    const rawList =
-      accountResponse?.rResult ||
-      accountResponse?.data?.rResult ||
-      (Array.isArray(accountResponse?.data) ? accountResponse.data : []) ||
-      [];
-    return flattenAccounts(rawList);
-  }, [accountResponse]);
+  useEffect(() => {
+    if (hasLoadedAuth && !checkView) {
+      router.replace('/error/403');
+    }
+  }, [hasLoadedAuth, checkView, router]);
 
-  // Tổng cộng chỉ tính các tài khoản cấp 1 (level === 0) để tránh cộng trùng tài khoản con
+  const {
+    data: reportResponse,
+    isFetching,
+    isLoading,
+  } = useQuery({
+    queryKey: ['api_report_trial_balance', dateRange?.startDate, dateRange?.endDate],
+    queryFn: () =>
+      apiReport.apiGetTrialBalance({
+        params: {
+          from_date: dateRange?.startDate || undefined,
+          to_date: dateRange?.endDate || undefined,
+        },
+      }),
+    enabled: Boolean(checkView && dateRange?.startDate && dateRange?.endDate),
+    ...optionsQuery,
+  });
+
+  const reportData = reportResponse?.data || {};
+
+  const tableData = useMemo(() => {
+    const rawItems = Array.isArray(reportData?.items) ? reportData.items : [];
+    return rawItems.map((item, idx) => ({
+      id: item?.account_code || idx,
+      code: item?.account_code || '',
+      name: item?.account_name || '',
+      level: Math.max(0, Number(item?.level ?? 1) - 1),
+      is_bold: Boolean(item?.is_bold),
+      is_italic: Boolean(item?.is_italic),
+      opening_debit: Number(item?.opening_debit) || 0,
+      opening_credit: Number(item?.opening_credit) || 0,
+      period_debit: Number(item?.period_debit) || 0,
+      period_credit: Number(item?.period_credit) || 0,
+      accumulated_debit: Number(item?.accumulated_debit ?? item?.ytd_debit) || 0,
+      accumulated_credit: Number(item?.accumulated_credit ?? item?.ytd_credit) || 0,
+      closing_debit: Number(item?.closing_debit) || 0,
+      closing_credit: Number(item?.closing_credit) || 0,
+    }));
+  }, [reportData]);
+
   const totals = useMemo(() => {
+    const summary = reportData?.summary;
+    if (summary) {
+      return {
+        opening_debit: Number(summary.opening_debit) || 0,
+        opening_credit: Number(summary.opening_credit) || 0,
+        period_debit: Number(summary.period_debit) || 0,
+        period_credit: Number(summary.period_credit) || 0,
+        accumulated_debit: Number(summary.accumulated_debit ?? summary.ytd_debit) || 0,
+        accumulated_credit: Number(summary.accumulated_credit ?? summary.ytd_credit) || 0,
+        closing_debit: Number(summary.closing_debit) || 0,
+        closing_credit: Number(summary.closing_credit) || 0,
+      };
+    }
+
     return tableData
       .filter(row => row.level === 0)
       .reduce(
@@ -82,8 +109,8 @@ const TrialBalance = () => {
           opening_credit: acc.opening_credit + (Number(row.opening_credit) || 0),
           period_debit: acc.period_debit + (Number(row.period_debit) || 0),
           period_credit: acc.period_credit + (Number(row.period_credit) || 0),
-          ytd_debit: acc.ytd_debit + (Number(row.ytd_debit) || 0),
-          ytd_credit: acc.ytd_credit + (Number(row.ytd_credit) || 0),
+          accumulated_debit: acc.accumulated_debit + (Number(row.accumulated_debit) || 0),
+          accumulated_credit: acc.accumulated_credit + (Number(row.accumulated_credit) || 0),
           closing_debit: acc.closing_debit + (Number(row.closing_debit) || 0),
           closing_credit: acc.closing_credit + (Number(row.closing_credit) || 0),
         }),
@@ -92,25 +119,20 @@ const TrialBalance = () => {
           opening_credit: 0,
           period_debit: 0,
           period_credit: 0,
-          ytd_debit: 0,
-          ytd_credit: 0,
+          accumulated_debit: 0,
+          accumulated_credit: 0,
           closing_debit: 0,
           closing_credit: 0,
         }
       );
-  }, [tableData]);
+  }, [reportData, tableData]);
 
   const periodLabel = useMemo(() => {
-    if (periodType === 'year') {
-      return `Năm ${selectedYear}`;
-    }
-    if (periodType === 'quarter') {
-      const quarterRomanMap = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV' };
-      const roman = quarterRomanMap[selectedQuarter] || selectedQuarter;
-      return `Năm ${selectedYear}, quý ${roman}`;
-    }
-    return `Năm ${selectedYear}, tháng ${selectedMonth}`;
-  }, [selectedYear, periodType, selectedQuarter, selectedMonth]);
+    if (reportData?.period_label) return reportData.period_label;
+    const fromText = dateRange?.startDate ? dayjs(dateRange.startDate).format('DD/MM/YYYY') : '-';
+    const toText = dateRange?.endDate ? dayjs(dateRange.endDate).format('DD/MM/YYYY') : '-';
+    return `Từ ngày ${fromText} đến ngày ${toText}`;
+  }, [reportData?.period_label, dateRange]);
 
   return (
     <React.Fragment>
@@ -135,7 +157,7 @@ const TrialBalance = () => {
         titleButton={
           <div className='w-full flex flex-col items-center justify-center mb-1'>
             <h2 className='text-title-section text-[#171717] capitalize font-semibold'>
-              {REPORT_TITLE}
+              {reportData?.report_title || REPORT_TITLE}
             </h2>
             <span className='text-[14px] 2xl:text-[15px] text-[#171717] font-semibold mt-1'>
               {periodLabel}
@@ -146,14 +168,15 @@ const TrialBalance = () => {
           <div className='w-full h-full min-w-0 flex justify-center'>
             <TrialBalanceTable
               dataSeting={DEFAULT_NUMBER_SETTINGS}
-              selectedYear={selectedYear}
-              setSelectedYear={setSelectedYear}
-              periodType={periodType}
-              setPeriodType={setPeriodType}
-              selectedQuarter={selectedQuarter}
-              setSelectedQuarter={setSelectedQuarter}
-              selectedMonth={selectedMonth}
-              setSelectedMonth={setSelectedMonth}
+              dateRange={dateRange}
+              onDateChange={val => {
+                if (val?.startDate && val?.endDate) {
+                  setDateRange({
+                    startDate: val.startDate,
+                    endDate: val.endDate,
+                  });
+                }
+              }}
               tableData={tableData}
               totals={totals}
               isFetching={isFetching}
@@ -167,4 +190,3 @@ const TrialBalance = () => {
 };
 
 export default TrialBalance;
-

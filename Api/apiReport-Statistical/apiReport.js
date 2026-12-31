@@ -199,6 +199,12 @@ const apiReport = {
     const response = await axiosCustom('GET', `/api_web/reports/balance-sheet`, data);
     return response.data;
   },
+
+  // Bảng cân đối tài khoản
+  async apiGetTrialBalance(data) {
+    const response = await axiosCustom('GET', `/api_web/reports/trial-balance`, data);
+    return response.data;
+  },
 };
 
 export default apiReport;

@@ -540,8 +540,8 @@ const Header = () => {
               link: fundBalanceDefaultLink,
             },
             {
-              viewOwn: true,
-              view: true,
+              viewOwn: !!Number(auth?.report_trial_balance?.is_view),
+              view: !!Number(auth?.report_trial_balance?.is_view),
               name: 'Bảng cân đối tài khoản',
               link: '/report-statistical/trial-balance',
             },
