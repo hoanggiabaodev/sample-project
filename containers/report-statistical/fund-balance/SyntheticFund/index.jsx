@@ -114,7 +114,7 @@ const SyntheticFund = () => {
       children: [
         {
           key: 'opening_total_receipt',
-          header: 'Thu',
+          header: 'Nợ',
           thClass: 'min-w-28 h-2 p-0 text-center font-semibold text-gray-700',
           tdClass: 'p-0 h-2 text-center text-neutral-07',
           render: row => {
@@ -128,7 +128,7 @@ const SyntheticFund = () => {
         },
         {
           key: 'opening_total_payment',
-          header: 'Chi',
+          header: 'Có',
           thClass: 'min-w-28 h-2 p-0 text-center font-semibold text-gray-700',
           tdClass: 'p-0 h-2 text-center text-neutral-07',
           render: row => {
@@ -149,7 +149,7 @@ const SyntheticFund = () => {
       children: [
         {
           key: 'coupons_period',
-          header: 'Thu',
+          header: 'Nợ',
           thClass: 'min-w-28 h-2 p-0 text-center font-semibold text-gray-700',
           tdClass: 'p-0 h-2 text-center text-neutral-07',
           render: row => (Number(row?.coupons_period) !== 0 ? formatNumber(Number(row?.coupons_period)) : '-'),
@@ -157,7 +157,7 @@ const SyntheticFund = () => {
         },
         {
           key: 'payslips_period',
-          header: 'Chi',
+          header: 'Có',
           thClass: 'min-w-28 h-2 p-0 text-center font-semibold text-gray-700',
           tdClass: 'p-0 h-2 text-center text-neutral-07',
           render: row => (Number(row?.payslips_period) !== 0 ? formatNumber(Number(row?.payslips_period)) : '-'),
@@ -173,7 +173,7 @@ const SyntheticFund = () => {
       children: [
         {
           key: 'closing_total_receipt',
-          header: 'Thu',
+          header: 'Nợ',
           thClass: 'min-w-28 h-2 p-0 text-center font-semibold text-gray-700',
           tdClass: 'p-0 h-2 text-center text-blue-fmrp',
           render: row => {
@@ -190,7 +190,7 @@ const SyntheticFund = () => {
         },
         {
           key: 'closing_total_payment',
-          header: 'Chi',
+          header: 'Có',
           thClass: 'min-w-28 h-2 p-0 text-center font-semibold text-gray-700',
           tdClass: 'p-0 h-2 text-center text-blue-fmrp',
           render: row => {
