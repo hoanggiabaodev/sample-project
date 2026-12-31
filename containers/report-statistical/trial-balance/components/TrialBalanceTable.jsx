@@ -1,6 +1,7 @@
 import { Customscrollbar } from '@/components/UI/common/Customscrollbar';
 import DateToDateReport from '@/components/UI/filterComponents/dateTodateReport';
 import Loading from '@/components/UI/loading/loading';
+import NoData from '@/components/UI/noData/nodata';
 import { NumberCell } from '../../business-results/components/NumberCell.jsx';
 import { DEFAULT_NUMBER_SETTINGS } from '../constants.js';
 
@@ -92,9 +93,9 @@ export const TrialBalanceTable = ({
                     <tr>
                       <td
                         colSpan={10}
-                        className='px-4 py-8 text-center text-[#667085] border-b border-[#D9DFE7]'
+                        className='py-10 bg-white border-b border-[#D9DFE7]'
                       >
-                        Không có dữ liệu
+                        <NoData />
                       </td>
                     </tr>
                   ) : (

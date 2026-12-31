@@ -65,7 +65,7 @@ const DateToDateReport = ({ placeholder, value, onChange, className }) => {
   return (
     <div
       id="parentDatepicker"
-      className={`z-50 flex items-center parentDatepicker rounded-lg bg-white border border-border-gray-1 group hover:border-new-blue cursor-pointer transition-all duration-300 ease-in-out relative ${
+      className={`z-50 flex items-center parentDatepicker rounded-lg bg-white border border-border-gray-1 group hover:border-new-blue focus-within:border-new-blue cursor-pointer transition-all duration-300 ease-in-out relative ${
         hasSelectedDates ? 'w-auto' : 'w-[150px]'
       } ${className}`}
     >
@@ -76,7 +76,7 @@ const DateToDateReport = ({ placeholder, value, onChange, className }) => {
         onChange={handleValueChange}
         placeholder={placeholder || 'Giai đoạn'}
         toggleClassName="hidden"
-        containerClassName="px-[2px] w-full"
+        containerClassName="px-[2px] w-full [&>.transition-all.absolute.z-10]:!mt-3.5"
         displayFormat="DD/MM/YYYY"
         asSingle={false}
         useRange={true}

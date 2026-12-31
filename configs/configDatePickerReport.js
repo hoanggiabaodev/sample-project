@@ -67,7 +67,7 @@ const styleDatePickerReport = {
 
   // Style cho input
   inputClassName: `px-8 w-full rounded-md placeholder:text-[#3A3E4C] py-2 3xl:py-1.5 rounded border-none 
-    !focus:outline-none !focus:ring-0 !focus:border-transparent bg-white focus:outline-[#0F4F9E] 
+    outline-none focus:!outline-none focus:!ring-0 focus:!border-transparent bg-white 
     responsive-text-base placeholder:responsive-text-base
   `,
 };
