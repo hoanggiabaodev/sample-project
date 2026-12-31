@@ -34,7 +34,7 @@ const Expense = () => {
   const statusExprired = useStatusExprired();
   const currentPage = Number(router.query.page) || 1;
 
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [selectedCost, setSelectedCost] = useState(null);
   const [searchValue, setSearchValue] = useState('');
   const [debouncedSearchValue] = useDebounce(searchValue, 500);

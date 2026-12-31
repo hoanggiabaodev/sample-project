@@ -826,7 +826,7 @@ const ScanOrder = ({
         status: 1,
         date_start: todayStart,
         date_end: todayEnd,
-        limit: 15,
+        limit: 40,
       };
 
       if (cursor) {

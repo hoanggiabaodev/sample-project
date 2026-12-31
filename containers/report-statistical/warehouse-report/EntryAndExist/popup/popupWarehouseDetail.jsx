@@ -23,7 +23,7 @@ import {
 const PopupWarehouseDetail = ({ isOpen, onClose, itemData, type = 'import', dateRange, selectedWarehouse }) => {
   const dataLang = useLanguageContext()
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(10)
+  const [itemsPerPage, setItemsPerPage] = useState(40)
 
   // Xác định loại thống kê dựa trên type
   const isImport = type === 'import'

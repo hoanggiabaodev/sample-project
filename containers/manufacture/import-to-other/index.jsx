@@ -66,7 +66,7 @@ const ImportToOther = props => {
   const [valueDate, setValueDate] = useState({ startDate: null, endDate: null });
   const [idBranch, setIdBranch] = useState(null);
   const [idWarehouse, setIdWarehouse] = useState(null);
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [currentPage, setCurrentPage] = useState(1);
 
   const { data: listBranch = [] } = useBranchList();

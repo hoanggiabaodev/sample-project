@@ -85,7 +85,7 @@ const ProductionPlan = (props) => {
 
     const params = {
         page: router.query?.page || 1,
-        limit: 15,
+        limit: 40,
         sort: isSort,
         status: isValue?.planStatus?.map((e) => e?.value),
         date_start:

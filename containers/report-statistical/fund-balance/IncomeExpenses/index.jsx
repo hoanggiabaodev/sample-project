@@ -46,7 +46,7 @@ const IncomeExpenses = () => {
     startDate: undefined,
     endDate: undefined,
   });
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [selectedObjectType, setSelectedObjectType] = useState(null);
   const [selectedObject, setSelectedObject] = useState(null);
   const [selectedPaymentMode, setSelectedPaymentMode] = useState(null);

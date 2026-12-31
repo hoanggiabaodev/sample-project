@@ -43,7 +43,7 @@ const OrderTracking = props => {
     startDate: undefined,
     endDate: undefined,
   });
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [selectedItem, setSelectedItem] = useState(null);
   const [selectedSupplier, setSelectedSupplier] = useState(null);
 

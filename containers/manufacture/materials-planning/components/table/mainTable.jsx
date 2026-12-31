@@ -52,7 +52,7 @@ const initialState = {
 
 const initialValue = {
   page: 1,
-  limit: 15,
+  limit: 40,
   search: '',
   dateStart: null,
   dateEnd: null,

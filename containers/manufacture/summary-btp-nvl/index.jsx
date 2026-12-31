@@ -103,7 +103,7 @@ const SummaryBtpNvl = () => {
   const [activeTabMaterialFinishedProduct, setActiveTabMaterialFinishedProduct] = useState(tabsMaterialFinishedProduct[0]);
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [selectStatusFilter, setSelectStatusFilter] = useState([]);
-  const [limit, setLimit] = useState(10);
+  const [limit, setLimit] = useState(40);
   const [valueBr, setValueBr] = useState(null);
   const [valueProductionOrders, setValueProductionOrders] = useState([]);
   const [searchProductionOrders, setSearchProductionOrders] = useState('');

@@ -111,7 +111,7 @@ const ProductionsOrderMain = ({ dataLang, typeScreen }) => {
 
   const [isValue, sIsValue] = useState({
     page: 1,
-    limit: 15,
+    limit: 40,
     search: '',
   });
 

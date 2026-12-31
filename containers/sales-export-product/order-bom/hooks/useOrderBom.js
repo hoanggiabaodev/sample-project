@@ -26,7 +26,7 @@ const parseQueryIds = value => {
 export const useOrderBom = initialTab => {
   const router = useRouter();
   const appliedQueryRef = useRef('');
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [orderSearch, setOrderSearch] = useState('');
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
   const [activeTab, setActiveTab] = useState(initialTab);

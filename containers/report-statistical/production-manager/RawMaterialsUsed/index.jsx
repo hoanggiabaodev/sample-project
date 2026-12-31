@@ -49,7 +49,7 @@ const RawMaterialsUsed = () => {
   });
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm] = useDebounce(searchTerm, 500);
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [searchValue, setSearchValue] = useState('');
   const [debouncedSearchValue] = useDebounce(searchValue, 500);
   const [productOptions, setProductOptions] = useState([]);

@@ -57,7 +57,7 @@ const EntryAndExist = (props) => {
   const [debouncedSearchTerm] = useDebounce(searchTerm, 500)
   const [productOptions, setProductOptions] = useState([])
   const [selectedProducts, setSelectedProducts] = useState([])
-  const [limit, setLimit] = useState(15)
+  const [limit, setLimit] = useState(40)
   const [searchValue, setSearchValue] = useState('')
   const [debouncedSearchValue] = useDebounce(searchValue, 500)
   const [showPopupImport, setShowPopupImport] = useState(false)
@@ -433,7 +433,7 @@ const EntryAndExist = (props) => {
                 <RowItemTable className="!w-64 flex-shrink-0 bg-white"></RowItemTable>
 
                 {/* Đơn vị tính trong footer */}
-                <RowItemTable className="h-10 w-28 flex items-center justify-center px-3 text-neutral-07 font-semibold flex-shrink-0 bg-white uppercase">
+                <RowItemTable className="h-10 w-28 flex items-center justify-center px-2 text-neutral-07 font-semibold flex-shrink-0 bg-white uppercase whitespace-nowrap">
                   Tổng cộng
                 </RowItemTable>
 

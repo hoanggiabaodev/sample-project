@@ -51,7 +51,7 @@ const OrderProgress = () => {
   const [debouncedSearchTerm] = useDebounce(searchTerm, 500);
   const [selectedOrder, setSelectedOrder] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState([]);
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [searchValue, setSearchValue] = useState('');
   const [debouncedSearchValue] = useDebounce(searchValue, 500);
   const [orderSearch, setOrderSearch] = useState('');

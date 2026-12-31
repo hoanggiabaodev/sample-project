@@ -15,7 +15,7 @@ import { exportExpenseDetailExcel } from './hook/useExportExcel';
 
 const ExpenseDetailPopup = ({ item, children, dateRange }) => {
   const [open, setOpen] = useState(false);
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [currentPage, setCurrentPage] = useState(1);
   const dataLang = useLanguageContext();
 

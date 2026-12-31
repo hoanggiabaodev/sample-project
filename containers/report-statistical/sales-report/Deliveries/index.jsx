@@ -58,7 +58,7 @@ const Deliveries = props => {
   });
   const [selectedCustomer, setSelectedCustomer] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState([]);
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [searchValue, setSearchValue] = useState('');
   const [debouncedSearchValue] = useDebounce(searchValue, 500);
 

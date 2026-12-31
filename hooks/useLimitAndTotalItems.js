@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import useSetingServer from "./useConfigNumber";
 
-export const useLimitAndTotalItems = (initialLimit = 15, initialTotalItems = {}) => {
+export const useLimitAndTotalItems = (initialLimit = 40, initialTotalItems = {}) => {
     const dataSeting = useSetingServer()
 
     const [limit, sLimit] = useState(dataSeting?.tables_pagination_limit ?? initialLimit);

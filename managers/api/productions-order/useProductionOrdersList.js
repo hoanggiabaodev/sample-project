@@ -7,7 +7,7 @@ export const useProductionOrdersList = (params) => {
     const { isStateProvider, queryStateProvider } = useContext(StateContext);
 
     const fetchProductionOrdersList = async ({ pageParam = 1 }) => {
-        const limit = isStateProvider?.productionsOrders?.limit || params?.limit || 15;
+        const limit = isStateProvider?.productionsOrders?.limit || params?.limit || 40;
         const { data } = await apiProductionsOrders.apiProductionOrders(pageParam, limit, { params });
 
         // if (pageParam === 1) {

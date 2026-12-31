@@ -31,7 +31,7 @@ const SyntheticFund = () => {
   const statusExprired = useStatusExprired();
   const currentPage = Number(router.query.page) || 1;
 
-  const [limit, setLimit] = useState(15);
+  const [limit, setLimit] = useState(40);
   const [searchValue, setSearchValue] = useState('');
   const [selectedPaymentMode, setSelectedPaymentMode] = useState(null);
 
