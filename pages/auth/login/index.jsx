@@ -183,7 +183,7 @@ const Login = React.memo(() => {
 
               <button
                 type="submit"
-                className="text-[#FFFFFF] responsive-text-lg py-2.5 w-full rounded-lg bg-[#43B1F0] hover:bg-[#1c86c9] transition-colors duration-200"
+                className="text-[#FFFFFF] responsive-text-lg py-2.5 w-full rounded-lg bg-[#003373] hover:bg-[#002657] transition-colors duration-200"
               >
                 Đăng nhập
               </button>

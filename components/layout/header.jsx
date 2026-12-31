@@ -864,7 +864,7 @@ const Header = () => {
               width={100}
               height={45}
               quality={100}
-              className='w-[90px] h-auto object-contain'
+              className='h-[50px] xl:h-[56px] w-auto object-contain'
               loading='lazy'
               crossOrigin='anonymous'
               placeholder='blur'
